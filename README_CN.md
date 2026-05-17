@@ -56,6 +56,8 @@ OpenClaw 是一个优秀的多通道 AI 助手 — 但它的 TypeScript 单体�
 
 ## 🚀 快速开始
 
+> **超出 2 分钟上手范围？** 跳到 [§ 配置 & 部署](#️-配置--部署) 查阅完整指南：本地 dev、单实例 Docker、3-worker active-active、多用户隔离、沙箱、MCP 服务器、工具审批。
+
 ### 作为飞书机器人 — 2 分钟
 
 ```bash
@@ -66,6 +68,8 @@ python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 ./scripts/start.sh
 ```
 
+> 📖 **更多**：完整 `pyclaw.json` schema 见 [配置参考](./docs/zh/configuration.md), 或直接复制 [`configs/pyclaw.example.json`](./configs/pyclaw.example.json)。生产单实例部署：[部署指南 § 单 Docker](./docs/zh/deployment.md)。
+
 ### 作为 Web Agent — 2 分钟
 
 ```bash
@@ -74,6 +78,8 @@ open http://localhost:8000        # 登录（默认 admin / changeme）
 ```
 
 Web 渠道开箱即用：流式聊天（含执行轨迹面板：工具调用 + 记忆命中 + token 用量） · 多模态输入（粘贴 / 拖拽 / 选择图片） · `⌘K` 命令面板 · 全局快捷键 · 会话重命名 + 删除 · 双主题（明暗） · 工具审批 UI · OpenAI 兼容 API（可对接第三方客户端）。
+
+> 📖 **更多**：调整三档权限模型（`read-only` / `approval` / `yolo`）见 [权限指南](./docs/zh/permissions.md)。挂 MCP 服务器（GitHub、filesystem 等）见 [MCP 指南](./docs/zh/mcp.md)。多用户团队部署 + per-user tier 隔离见 [多用户部署](./docs/zh/multi-user-deployment.md)。
 
 ### 作为库使用
 
@@ -87,6 +93,8 @@ runner = build_agent_runner(settings)
 async for event in runner.run("帮我看一下这个 Python 报错..."):
     print(event)
 ```
+
+> 📖 **更多**：Settings 类型、Hook、Agent 主循环 API 见 [架构决策](./docs/zh/architecture-decisions.md)（D1–D26）和 [Context Engine](./docs/zh/context-engine.md)。
 
 ---
 
@@ -362,11 +370,18 @@ make affinity-status   # 任意时刻查 Redis 亲和状态
 
 PyClaw 用单个 `pyclaw.json` 描述所有运行时配置，按 `./pyclaw.json`、`configs/pyclaw.json`、`~/.openclaw/pyclaw.json` 顺序查找。配置参考文档按 5 个使用场景组织：本地开发、生产单实例、多实例 active-active、Feishu 机器人、记忆 + 自演化。
 
-- **[配置参考（中文）](./docs/zh/configuration.md)** · **[Configuration reference (EN)](./docs/en/configuration.md)** — 所有 Settings 字段、env-var 覆盖映射、按场景的最小可用 JSON
+**配置与运维：**
+
+- **[配置参考（中文）](./docs/zh/configuration.md)** · **[Configuration reference (EN)](./docs/en/configuration.md)** — 所有 Settings 字段、env-var 覆盖映射、按场景的最小可用 JSON（5 个场景）
 - **[部署指南（中文）](./docs/zh/deployment.md)** · **[Deployment guide (EN)](./docs/en/deployment.md)** — 本地 dev、单实例 Docker、3-worker active-active（含可跑的 [`deploy/docker-compose.multi.yml`](./deploy/docker-compose.multi.yml)）、无 Docker 的 `make worker[1-3]`
-- **[权限与工具审批（中文）](./docs/zh/permissions.md)** · **[Permissions & tool approval (EN)](./docs/en/permissions.md)** — 三档权限（`read-only` / `approval` / `yolo`）、各 channel UX（Web modal vs 飞书 CardKit）、audit log schema
-- **[MCP 服务器（中文）](./docs/zh/mcp.md)** · **[MCP servers (EN)](./docs/en/mcp.md)** — Anthropic Model Context Protocol 集成：stdio server 配置、`{env:VAR}` 密钥、per-server `forced_tier`（仅可降级）、`/mcp list/restart/logs`、非阻塞启动、安全要点
+- **[多用户部署（中文）](./docs/zh/multi-user-deployment.md)** · **[Multi-user deployment (EN)](./docs/en/multi-user-deployment.md)** — `UserProfile` schema、per-user 默认 tier、role-based 权限（admin / member）、`/admin user` slash 命令
 - **[`configs/pyclaw.example.json`](./configs/pyclaw.example.json)** — 完整可执行模板（167 行）
+
+**安全与集成：**
+
+- **[权限与工具审批（中文）](./docs/zh/permissions.md)** · **[Permissions & tool approval (EN)](./docs/en/permissions.md)** — 三档权限（`read-only` / `approval` / `yolo`）、各 channel UX（Web modal vs 飞书 CardKit）、audit log schema
+- **[沙箱（中文）](./docs/zh/sandbox.md)** · **[Sandbox (EN)](./docs/en/sandbox.md)** — `@anthropic-ai/sandbox-runtime`（srt）集成：macOS Seatbelt / Linux bubblewrap+seccomp、`BashTool` 与 MCP 子进程隔离、8 条不变量 manifest、`production_require_sandbox` 开关
+- **[MCP 服务器（中文）](./docs/zh/mcp.md)** · **[MCP servers (EN)](./docs/en/mcp.md)** — Anthropic Model Context Protocol 集成：stdio server 配置、`{env:VAR}` 密钥、per-server `forced_tier`（仅可降级）、`/mcp list/restart/logs`、非阻塞启动、安全要点
 
 ---
 

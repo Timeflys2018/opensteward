@@ -56,6 +56,8 @@ OpenClaw is a powerful multi-channel AI assistant — but its TypeScript monolit
 
 ## 🚀 Quick Start
 
+> **Going beyond 2-minute setup?** Jump to [§ Configuration & Deployment](#️-configuration--deployment) for full guides on local dev, single-instance Docker, 3-worker active-active, multi-user isolation, sandboxing, MCP servers, and tool approval.
+
 ### As a Feishu (Lark) Bot — 2 minutes
 
 ```bash
@@ -70,6 +72,8 @@ python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 ./scripts/start.sh
 ```
 
+> 📖 **More**: full `pyclaw.json` schema in the [configuration reference](./docs/en/configuration.md), or copy [`configs/pyclaw.example.json`](./configs/pyclaw.example.json). Production single-instance deploy: see [deployment guide § Single Docker](./docs/en/deployment.md).
+
 ### As a Web Agent — 2 minutes
 
 ```bash
@@ -78,6 +82,8 @@ open http://localhost:8000        # Login (default: admin / changeme)
 ```
 
 Web channel ships with: streaming chat with inline execution trace (tool calls + memory hits + token usage), multimodal input (paste / drop / attach images), `⌘K` command palette, keyboard shortcuts, session rename + delete, dual-theme (light/dark), tool approval modal, OpenAI-compatible API for third-party clients.
+
+> 📖 **More**: tune the 3-tier permission model (`read-only` / `approval` / `yolo`) in the [permissions guide](./docs/en/permissions.md). Add MCP servers (GitHub, filesystem, etc.) via the [MCP guide](./docs/en/mcp.md). Multi-user team deploy with per-user tier isolation: see [multi-user deployment](./docs/en/multi-user-deployment.md).
 
 ### As a Library
 
@@ -91,6 +97,8 @@ runner = build_agent_runner(settings)
 async for event in runner.run("Help me debug this Python error..."):
     print(event)
 ```
+
+> 📖 **More**: settings types, hooks, and the agent loop API live in [architecture decisions](./docs/en/architecture-decisions.md) (D1–D26) and [context engine](./docs/en/context-engine.md).
 
 ---
 
@@ -364,11 +372,18 @@ Series codes: **A** (project) · **B** (competitive) · **C** (context) · **D**
 
 PyClaw is configured via a single `pyclaw.json` discovered in `./pyclaw.json`, `configs/pyclaw.json`, or `~/.openclaw/pyclaw.json`. Five common scenarios are documented in the configuration reference: local dev, single-instance production, multi-instance active-active, Feishu bot, memory + self-evolution.
 
-- **[Configuration reference (EN)](./docs/en/configuration.md)** · **[配置参考 (中文)](./docs/zh/configuration.md)** — every Settings field, env-var override map, scenario-driven examples
+**Setup & operations:**
+
+- **[Configuration reference (EN)](./docs/en/configuration.md)** · **[配置参考 (中文)](./docs/zh/configuration.md)** — every Settings field, env-var override map, scenario-driven examples (5 scenarios)
 - **[Deployment guide (EN)](./docs/en/deployment.md)** · **[部署指南 (中文)](./docs/zh/deployment.md)** — local dev, single Docker, 3-worker active-active with [`deploy/docker-compose.multi.yml`](./deploy/docker-compose.multi.yml), no-Docker `make worker[1-3]`
-- **[Permissions & tool approval (EN)](./docs/en/permissions.md)** · **[权限与工具审批 (中文)](./docs/zh/permissions.md)** — three permission tiers (`read-only` / `approval` / `yolo`), per-channel UX (Web modal vs Feishu CardKit), audit log schema
-- **[MCP servers (EN)](./docs/en/mcp.md)** · **[MCP 服务器 (中文)](./docs/zh/mcp.md)** — Anthropic Model Context Protocol integration: stdio server config, `{env:VAR}` secrets, per-server `forced_tier` (de-escalation only), `/mcp list/restart/logs`, non-blocking startup, security warnings
+- **[Multi-user deployment (EN)](./docs/en/multi-user-deployment.md)** · **[多用户部署 (中文)](./docs/zh/multi-user-deployment.md)** — `UserProfile` schema, per-user default tier, role-based permissions (admin / member), `/admin user` slash commands
 - **[`configs/pyclaw.example.json`](./configs/pyclaw.example.json)** — complete runnable template
+
+**Security & integrations:**
+
+- **[Permissions & tool approval (EN)](./docs/en/permissions.md)** · **[权限与工具审批 (中文)](./docs/zh/permissions.md)** — three permission tiers (`read-only` / `approval` / `yolo`), per-channel UX (Web modal vs Feishu CardKit), audit log schema
+- **[Sandbox (EN)](./docs/en/sandbox.md)** · **[沙箱 (中文)](./docs/zh/sandbox.md)** — `@anthropic-ai/sandbox-runtime` (srt) integration: macOS Seatbelt / Linux bubblewrap+seccomp, `BashTool` and MCP subprocess isolation, 8-invariant manifest, `production_require_sandbox` flag
+- **[MCP servers (EN)](./docs/en/mcp.md)** · **[MCP 服务器 (中文)](./docs/zh/mcp.md)** — Anthropic Model Context Protocol integration: stdio server config, `{env:VAR}` secrets, per-server `forced_tier` (de-escalation only), `/mcp list/restart/logs`, non-blocking startup, security warnings
 
 ---
 
