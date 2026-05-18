@@ -361,6 +361,10 @@ make affinity-status   # 任意时刻查 Redis 亲和状态
 | D1 | [你的 AI Agent 为什么总是"失忆"？](https://mp.weixin.qq.com/s/f_hUmwMpTFEPqstC7fBOww) | PyClaw 的 4 层记忆架构设计 |
 | D2 | [给 AI Agent 的记忆系统通上电](https://mp.weixin.qq.com/s/T15stlOpvfF1Jd5sQJ4B_g) | 工具设计 + Hook 驱动 + APSW/jieba FTS5 修复 |
 | E1 | [给 Agent 加一个"心脏起搏器"：TaskManager 设计](https://mp.weixin.qq.com/s/1q67jEmQzvFJ8Dd6Tq_Ujg) | 异步任务生命周期管理 |
+| E11 | [Slash 命令系统：4 层分工驯服 21 个命令](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247483884&idx=1&sn=98ef67ae00eb9c9fedcf78b727e5ad2c&scene=21#wechat_redirect) | CommandRegistry + ProtocolOp + Hook 多层分工 |
+| E12 | [Session Affinity Gateway：N worker 水平扩展](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247483904&idx=1&sn=e0ab6d023825f5ea48510bbda74e4ddc&scene=21#wechat_redirect) | Affinity 双层 stickiness + (N-1)/N 转发 |
+| E17 | [权限系统：4 层 tier × per-user × per-MCP-server](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484004&idx=1&sn=afa215cd98ebaf7e5c94a34fa4e0b8d8&scene=21#wechat_redirect) | 工具审批系统四阶段演化 |
+| E18 | [运行时沙箱：基于 Anthropic srt 的系统实现](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484020&idx=1&sn=65972af44e09dcd6b16577f0c08d111e&scene=21#wechat_redirect) | 8 条架构不变量 + SandboxPolicy Protocol 三件套 |
 
 系列代号：**A**（项目认知）· **B**（竞品解析）· **C**（上下文）· **D**（记忆+进化）· **E**（架构+安全）· **F**（方法论）
 
@@ -501,8 +505,14 @@ PyClaw 当前的隔离模型是**单租户或可信团队** — Session 数据�
 - ✅ **Session 亲和网关** — Active-active 多 worker、Redis 亲和注册 + PubSub 转发（2026-05-14 真机 smoke 验证通过）
 - ✅ **Web UI MVP** — Linear/Cursor 风视觉重构：Zustand 状态切片 + 虚拟列表 + 内联执行轨迹 + Shiki 代码高亮 + 多模态（图片粘贴/拖拽）+ ⌘K 命令面板 + 全局快捷键 + 会话 CRUD（2026-05-15 ship，详见[报告](./reports/optimize-web-ui-mvp-ship-2026-05-15.md)）
 - ✅ **MCP 客户端** — Anthropic Model Context Protocol 集成：stdio 服务器、双名 adapter 模式、per-server `forced_tier`（仅可降级）、`/mcp list/restart/logs`、非阻塞启动、`/health` advisory `mcp` 字段、日志密钥 redact（Sprint 2）
+- ✅ **用户隔离 + srt 沙箱** — Per-user tier profile + 角色权限 + `@anthropic-ai/sandbox-runtime`（macOS Seatbelt / Linux bubblewrap+seccomp）、11 条架构不变量（Sprint 3，2026-05-16 ship）
+- ✅ **Tier 2 内置工具** — `web_fetch` / `grep` / `glob` in-process 工具 + `.claude/skills/` 跨生态 7 源发现（Sprint 4'，2026-05-18 ship）
+- 🔲 **Sub-Agent 系统 (A')** — 专业化 agent persona（Markdown + YAML frontmatter）、5 层 discovery、depth-1 enforcement、parent-tier 继承；**下一个 sprint**（`openspec/changes/add-subagent-system/`）
 - 🔲 **Dreaming 引擎** — Light/Deep/REM 三阶段记忆整理（提取 → 聚类 → 图谱）
 - 🔲 **PostgreSQL+pgvector** — 生产级记忆后端（多 pod K8s 部署）
+- 🔲 **Plugin 平台 (B)** — 跨 5 类注册表的统一扩展协议；**V2+ backlog**，触发条件 ≥3 个第三方 plugin 需求 或 PyClaw 用户数 ≥ 10k（参见 [strategic roadmap §四反模式第 3 条](./DailyWork/planning/exploration/2026-05-15-strategic-roadmap-coding-agent.md) "marketplace 基建 < 10k 用户 premature"）
+
+> **路线图权威来源**：[`DailyWork/planning/ROADMAP.md`](./DailyWork/planning/ROADMAP.md)（私有）。上面列表只是顶层镜像；sprint 状态、依赖图、ship 报告以 ROADMAP.md 为准。
 
 完整路线图见 [`openspec/`](./openspec/)。
 

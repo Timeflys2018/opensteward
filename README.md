@@ -185,7 +185,7 @@ flowchart LR
 | Day 30 | Unused SOPs flagged as stale (still active, CLI visible) |
 | Day 60 | Agent actively forgets outdated SOPs via `forget` tool |
 | Day 90 | Curator auto-archives remaining unused SOPs |
-| Day 90+ | *(Planned)* High-frequency SOPs graduate to SKILL.md |
+| Day 90+ | High-frequency SOPs (use_count ≥ N + age ≥ M days) auto-graduate to SKILL.md via Curator (template or LLM-enrich mode) |
 
 **Key design decisions:**
 - **Strict rejection bias** — better to miss a valid SOP than learn a bad one
@@ -252,7 +252,7 @@ graph TB
 | **Skill Hub** | ✅ | ClawHub-compatible, progressive disclosure, 5-layer discovery, `pyclaw-skill` CLI |
 | **Prompt Engineering** | ✅ | `PromptBudgetConfig`, frozen prefix caching, priority truncation |
 | **TaskManager** | ✅ | Centralized async lifecycle, K8s-grade graceful shutdown |
-| **Self-Evolution** | ✅ | SOP extraction + Curator lifecycle (30d/90d) + ForgetTool + CLI audit |
+| **Self-Evolution** | ✅ | SOP extraction + Curator lifecycle (30d/90d) + ForgetTool + Skill Graduation (high-frequency SOPs → SKILL.md) + CLI audit |
 | **Session Affinity Gateway** | ✅ | Active-active multi-worker scaling, Redis affinity + PubSub forwarding, failover via PUBLISH-0 fallback |
 | **Dreaming Engine** | 🔲 | Planned: Light/Deep/REM memory consolidation |
 
@@ -363,6 +363,10 @@ See [`make help`](./Makefile) for all dev shortcuts and [`reports/affinity-gatew
 | D1 | [你的 AI Agent 为什么总是"失忆"？](https://mp.weixin.qq.com/s/f_hUmwMpTFEPqstC7fBOww) | The 4-layer memory architecture design |
 | D2 | [给 AI Agent 的记忆系统通上电](https://mp.weixin.qq.com/s/T15stlOpvfF1Jd5sQJ4B_g) | Memory system end-to-end: tool design + hooks + APSW/jieba FTS5 fix |
 | E1 | [给 Agent 加一个"心脏起搏器"：TaskManager 设计](https://mp.weixin.qq.com/s/1q67jEmQzvFJ8Dd6Tq_Ujg) | Async task lifecycle for agents |
+| E11 | [Slash 命令系统：4 层分工驯服 21 个命令](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247483884&idx=1&sn=98ef67ae00eb9c9fedcf78b727e5ad2c&scene=21#wechat_redirect) | CommandRegistry + ProtocolOp + Hook 多层分工 |
+| E12 | [Session Affinity Gateway: N worker 水平扩展](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247483904&idx=1&sn=e0ab6d023825f5ea48510bbda74e4ddc&scene=21#wechat_redirect) | Affinity 双层 stickiness + (N-1)/N forward |
+| E17 | [权限系统：4 层 tier × per-user × per-MCP-server](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484004&idx=1&sn=afa215cd98ebaf7e5c94a34fa4e0b8d8&scene=21#wechat_redirect) | Tool approval system 四阶段演化 |
+| E18 | [运行时沙箱：基于 Anthropic srt 的系统实现](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484020&idx=1&sn=65972af44e09dcd6b16577f0c08d111e&scene=21#wechat_redirect) | 8 条架构不变量 + SandboxPolicy Protocol 三件套 |
 
 Series codes: **A** (project) · **B** (competitive) · **C** (context) · **D** (memory + evolution) · **E** (architecture + safety) · **F** (methodology)
 
@@ -503,9 +507,15 @@ Chinese docs: [docs/zh/](./docs/zh/)
 - ✅ **Session Affinity Gateway** — Active-active multi-worker via Redis affinity + PubSub forwarding (smoke-verified 2026-05-14)
 - ✅ **Web UI MVP** — Linear/Cursor visual refactor: Zustand state + virtualized message list + inline execution trace + Shiki code highlighting + multimodal (image paste/drop) + ⌘K command palette + global shortcuts + session CRUD (shipped 2026-05-15, see [report](./reports/optimize-web-ui-mvp-ship-2026-05-15.md))
 - ✅ **MCP Client** — Anthropic Model Context Protocol integration: stdio servers, dual-name adapter pattern, per-server `forced_tier` (de-escalation only), `/mcp list/restart/logs`, non-blocking startup, `/health` advisory `mcp` field, secret redaction in logs (Sprint 2)
-- 🔲 **Skill Graduation** — High-frequency SOPs → SKILL.md (progressive disclosure)
+- ✅ **User Isolation + srt Sandbox** — Per-user tier profile + role-based permissions + `@anthropic-ai/sandbox-runtime` (macOS Seatbelt / Linux bubblewrap+seccomp), 11 architecture invariants (Sprint 3, shipped 2026-05-16)
+- ✅ **Builtin Tier 2 Tools** — `web_fetch` / `grep` / `glob` in-process tools + `.claude/skills/` cross-ecosystem 7-source discovery (Sprint 4', shipped 2026-05-18)
+- ✅ **Skill Graduation** — High-frequency SOPs auto-graduate to SKILL.md (template / LLM-enrich modes, `pyclaw-skill curator graduate`, shipped 2026-05-07)
+- 🔲 **Sub-Agent System (A')** — Specialized agent personas (Markdown + YAML frontmatter), 5-layer discovery, depth-1 enforcement, parent-tier inheritance; **next sprint** (`openspec/changes/add-subagent-system/`)
 - 🔲 **Dreaming Engine** — Light/Deep/REM memory consolidation (extract → cluster → graph)
 - 🔲 **PostgreSQL+pgvector** — production-grade memory backend (multi-pod K8s deployment)
+- 🔲 **Plugin Platform (B)** — Unified extension protocol across 5 registries; **V2+ backlog**, triggered by ≥3 third-party plugin requests OR PyClaw user count ≥ 10k (per [strategic roadmap §四 anti-pattern #3](./DailyWork/planning/exploration/2026-05-15-strategic-roadmap-coding-agent.md): "marketplace infrastructure < 10k users is premature")
+
+> **Canonical roadmap source**: [`DailyWork/planning/ROADMAP.md`](./DailyWork/planning/ROADMAP.md) (private). The list above is a high-level mirror only; for sprint status, dependency graph, and ship reports consult ROADMAP.md.
 
 See [`openspec/`](./openspec/) for active changes and architectural specs.
 
