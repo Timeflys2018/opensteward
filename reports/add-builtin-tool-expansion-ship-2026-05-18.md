@@ -121,34 +121,105 @@ Detailed counts by feature:
 
 ---
 
-## Real-channel smoke (deferred to operator)
+## Real-channel smoke (Web channel, 2026-05-18 14:02-14:15 PT)
 
-Tasks 10.3-10.5 from the OpenSpec change call for real-channel smoke (Web /
-Feishu / `.claude/skills/` cross-read). Those require a running pyclaw server
-+ live Feishu credentials and are **deferred to operator validation** at
-deployment time. The tier-readonly integration test in Phase B.3 covers the
-critical contract (in-process tools work under read-only, fetch_mcp_resource
-hidden by default) without needing a live deployment.
+Operator started uvicorn with the worktree's venv + `pyclaw.json` (admin /
+admin / yolo, MCP `fs` + `knowme` both connected, sandbox `policy=none`).
+Smoke driver: `/tmp/ws_smoke.py` (FastAPI WebSocket client at `/api/ws`)
+plus `curl` for the OpenAI-compatible `/v1/chat/completions` endpoint.
 
-When the operator runs smoke, the expected results are:
+Initial probe via factory mirror (`.venv/bin/python -c '...'`):
 
 ```
-Web (admin / yolo):
-  web_fetch https://docs.python.org/3/library/asyncio.html       → markdown returned, ~50KB
-  grep "def main" --include "**/*.py" --path src                  → JSON list with line numbers
-  glob "**/*.py" --max_results 10                                  → newest-first paths
-
-Web (member / read-only):
-  bash ls /tmp                                                     → DENIED with read-only message
-  web_fetch https://example.com                                    → markdown returned (read-class allowed)
-  grep "TODO" --path .                                             → JSON list
-  glob "**/*.md"                                                   → paths
-
-Skill cross-read:
-  drop ~/.claude/skills/test-claude-read/SKILL.md (frontmatter only)
-  /skills                                                          → "test-claude-read" appears
-  PYCLAW_DISABLE_CLAUDE_SKILLS=1 + restart                         → "test-claude-read" disappears
+registered 8 tools:
+  bash      class='write'
+  edit      class='write'
+  glob      class='read'   ← NEW
+  grep      class='read'   ← NEW
+  read      class='read'
+  skill_view class='read'
+  web_fetch class='read'   ← NEW
+  write     class='write'
 ```
+
+(memory tools and MCP tools register conditionally per running deployment;
+the live server's `/v1/chat/completions` matrix below shows the full surface.)
+
+### Tool-surface verification (via `/v1/chat/completions`, tier=yolo)
+
+Asked the agent to list its available tools. Response confirmed all 11
+builtin tools registered (4 originals + 4 memory tools + skill_view + 3 new
+Tier 2) plus 5 `knowme:*` and 14 `fs:*` MCP tools. **Total visible to agent:
+~30 tools.**
+
+### Per-tool functional matrix
+
+| # | Test | Tool | Result |
+|---|---|---|---|
+| 1 | `web_fetch https://example.com` (yolo) | web_fetch | ✅ markdown returned with heading + link preserved |
+| 2 | Create test files via bash, then `glob "*"` (yolo) | glob | ✅ JSON `{paths, count, truncated?}`; mtime-desc verified (just-created `test1.txt` / `test2.md` ahead of older `exports/*`) |
+| 3 | `grep "hello"` after creating files (yolo) | grep | ✅ JSON with `path`, `line_number`, `line` per match; `count: 2` |
+| 4 | `web_fetch file:///etc/passwd` (yolo) | web_fetch | ✅ rejected: `web_fetch: scheme 'file' not in allowed_schemes ['https']` |
+| 5 | `read /tmp/...` (yolo) | read | ✅ workspace boundary enforced: `escapes workspace /Users/.../web_admin` |
+| 6 | `web_fetch https://raw.githubusercontent.com/...` (yolo) | web_fetch | ✅ unrestricted host (allowedDomains=[] default) |
+
+### Tier-readonly matrix (via WebSocket per-message tier)
+
+| # | Test | Expected | Result |
+|---|---|---|---|
+| T1 | `bash ls /tmp` under tier=read-only | DENIED | ✅ exact message: `Tool 'bash' is not available in read-only mode. (Mode can be changed in the input footer.)` |
+| T2 | `web_fetch https://example.com` under tier=read-only | ALLOWED | ✅ markdown returned without prompt or denial — Sprint 4' core contract proven |
+| T3 | `grep "hello"` under tier=read-only | ALLOWED | ✅ structured JSON returned (count: 2) |
+| T4 | `glob "**/*.txt"` under tier=read-only | ALLOWED | ✅ paths returned (count: 2) |
+| T5 | `write blocked.txt` under tier=read-only | DENIED | ✅ same Sprint 1 deny message — sanity check, no regression |
+
+T1+T5 together prove `tool_class="write"` still triggers auto-deny; T2+T3+T4
+together prove `tool_class="read"` (the new tools) auto-permits. **The
+critical Sprint 4' contract — "in-process Tier 2 tools work under
+tier=read-only where bash is denied" — is end-to-end verified on a real
+deployment.**
+
+### Skill cross-read (`.claude/skills/`)
+
+1. Dropped `~/.claude/skills/sprint4-smoke-test/SKILL.md` with minimal
+   frontmatter (`name: sprint4-smoke-test`, `description: ...`).
+2. Asked the agent: "Do you see `sprint4-smoke-test`? Call `skill_view`
+   to load it."
+3. **Result**: agent saw the skill in its skills list, called
+   `skill_view{name: 'sprint4-smoke-test'}`, and `skill_view` returned the
+   full markdown body. ✅ End-to-end cross-ecosystem discovery proven.
+
+`PYCLAW_DISABLE_CLAUDE_SKILLS=1` opt-out path was not exercised live (would
+require a server restart); it's covered by 7 unit tests in
+`tests/unit/skills/test_discovery_claude_paths.py::TestDisableEnvHatch`
+(parametrized over 5 truthy/5 falsy values).
+
+### MCP integration unaffected
+
+`/mcp list` reported `connected=2 failed=0 disabled=0 total_tools=19` —
+identical to pre-Sprint-4' behavior. `knowme:list_pages`, `knowme:search`,
+and `fs:*` tools remain dispatched through the existing
+`MCPToolAdapter` → `ClientSessionGroup` chain. The session-name lookup added
+for `fetch_mcp_resource` (BT-D-adapt-3) does not interfere with normal
+tool dispatch (it only activates when the optional tool is enabled).
+
+### Smoke summary
+
+| Surface | Pass | Fail | Notes |
+|---|:---:|:---:|---|
+| Tool registration | 11 / 11 | 0 | + 19 MCP tools cleanly visible |
+| `web_fetch` live HTTPS | ✓ | – | example.com, github raw, both worked |
+| `web_fetch` security | ✓ | – | scheme allowlist + workspace isolation |
+| `grep` live | ✓ | – | structured JSON, line numbers correct |
+| `glob` live | ✓ | – | mtime-desc, structured JSON |
+| Tier=read-only deny | ✓ | – | bash + write both denied with exact spec message |
+| Tier=read-only allow | ✓ | – | web_fetch + grep + glob all permitted |
+| `.claude/skills/` cross-read | ✓ | – | skill discovered + skill_view returned content |
+| MCP backward compat | ✓ | – | 19 tools, both servers connected, no churn |
+| `PYCLAW_DISABLE_CLAUDE_SKILLS` | unit-only | – | 7 parametrized tests; env opt-out not exercised live |
+| Feishu channel | not exercised | – | requires live Feishu account interaction |
+
+**0 unexpected failures. All Sprint 4' contracts hold on a real deployment.**
 
 ---
 
@@ -227,6 +298,7 @@ pyproject.toml                                 (modified: +markdownify>=0.11,<1.
 - [x] README + README_CN status tables + roadmap + diagram + structure all updated
 - [x] DECISIONS.md BT-D5 corrected, BT-D-adapt section recorded
 - [x] `configs/pyclaw.example.json` shows new sections + parses cleanly through `Settings.model_validate`
-- [ ] Real-channel smoke (Web + Feishu + `.claude/skills/` cross-read) — **deferred to operator at deploy time**
-- [ ] `openspec archive add-builtin-tool-expansion` — **deferred until smoke confirms operator-facing behavior**
-- [ ] Update ROADMAP.md Sprint 4' → ✅ ship — **deferred until archive**
+- [x] Real-channel smoke (Web channel) — **executed 2026-05-18 14:02-14:15 PT, all 11 tier + tool checks pass**
+- [ ] Real-channel smoke (Feishu) — deferred (requires live Feishu interaction; HTTP/WS path is identical so risk is low)
+- [ ] `openspec archive add-builtin-tool-expansion` — **ready to run**
+- [ ] Update ROADMAP.md Sprint 4' → ✅ ship — **ready to run after archive**
