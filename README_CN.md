@@ -202,7 +202,7 @@ graph TB
     subgraph Compute["☁️ 计算层 — 无状态 Worker"]
         direction TB
         Runner["Agent Runner · 770 行单循环<br/>Frozen Prefix · Per-Turn Suffix · Prompt 预算"]
-        Tools["工具: bash · read · write · edit · memorize · forget<br/>update_working_memory · skill_view"]
+        Tools["工具: bash · read · write · edit · grep · glob · web_fetch<br/>memorize · forget · update_working_memory · skill_view"]
         Hooks["Hook: WorkingMemory · MemoryNudge · ToolApproval · SopTracker"]
         CE["Context Engine: assemble + 记忆检索 + compact"]
         Infra["基础设施: TaskManager · Curator · Skill Graduation · Settings"]
@@ -237,7 +237,7 @@ graph TB
 
 | 模块 | 状态 | 亮点 |
 |------|------|------|
-| **Agent Core** | ✅ | 770 行单循环、7 个工具、Hook 系统、5 文件压缩子系统 |
+| **Agent Core** | ✅ | 770 行单循环、11 个内置工具(Tier 2:`web_fetch` / `grep` / `glob`)、Hook 系统、5 文件压缩子系统 |
 | **记忆系统** | ✅ | 4 层（L1/L2/L3/L4）、FTS5 + jieba、sqlite-vec、trigram → jieba 自动迁移 |
 | **上下文引擎** | ✅ | Frozen/Per-Turn 拆分、记忆检索、L1 snapshot、Prompt 预算 |
 | **会话存储** | ✅ | Redis（生产）+ InMemory（开发）、SessionKey/SessionId 轮换、DAG 树 |
@@ -245,7 +245,8 @@ graph TB
 | **Web 渠道** | ✅ | React 19 SPA · Linear/Cursor 视觉 · 执行轨迹 · 多模态 · ⌘K 命令面板 · 键盘快捷键 · 会话 CRUD · OpenAI 兼容 SSE · JWT 认证 · **工具审批 modal + 三档权限 (read-only / approval / yolo)** |
 | **工具审批** | ✅ | 端到端接通: WebToolApprovalHook + 飞书 CardKit 交互卡片 (originator-only 授权) · per-turn 切档 · 结构化 JSON audit log。见[权限指南](./docs/zh/permissions.md) |
 | **MCP 客户端** | ✅ | stdio 服务器 · `{server}:{tool}` 命名空间 · 信任级别映射含 operator override（仅可降级）· `/mcp list / restart / logs` · 非阻塞启动 + `/health` advisory · `{env:VAR}` 密钥占位符。见 [MCP 指南](./docs/zh/mcp.md) |
-| **Skill Hub** | ✅ | ClawHub 兼容、渐进式披露、5 层目录发现、`pyclaw-skill` CLI |
+| **Skill Hub** | ✅ | ClawHub 兼容、渐进式披露、**7 层目录发现(含 `.claude/skills/` 跨生态读)**、`pyclaw-skill` CLI。见 [skill-hub-compatibility.md](./docs/zh/skill-hub-compatibility.md#发现顺序高--低优先级) |
+| **内置 Tier 2 工具** | ✅ | 进程内 `web_fetch`(httpx + markdownify)、`grep`(Python `re`,沙箱友好)、`glob`(按 mtime 排序)、可选 `fetch_mcp_resource`。全部 `tool_class="read"`,在 `bash` 被拒的 `tier=read-only` 下仍能用。见 [builtin-tools.md](./docs/zh/builtin-tools.md) |
 | **Prompt 工程** | ✅ | `PromptBudgetConfig`、Frozen 缓存、优先级截断 |
 | **TaskManager** | ✅ | 集中式异步任务生命周期、K8s 级优雅关闭 |
 | **自我进化** | ✅ | SOP 提取 + Curator 生命周期（30d/90d）+ ForgetTool + Skill Graduation + CLI |
@@ -438,7 +439,7 @@ src/pyclaw/
 │   ├── agent/
 │   │   ├── runner.py         # 770 行单循环
 │   │   ├── system_prompt.py  # Frozen + Per-Turn 构建器
-│   │   ├── tools/            # bash, read, write, edit, memorize, forget, update_working_memory, skill_view
+│   │   ├── tools/            # bash, read, write, edit, grep, glob, web_fetch, memorize, forget, update_working_memory, skill_view (+ fetch_mcp_resource opt-in)
 │   │   ├── hooks/            # WorkingMemoryHook, MemoryNudgeHook
 │   │   ├── compaction/       # 压缩子系统（planning, dedup, hardening, checkpoint, reasons）
 │   │   └── factory.py        # 自动装配记忆工具 + Hook
@@ -488,7 +489,8 @@ PyClaw 当前的隔离模型是**单租户或可信团队** — Session 数据�
 - [架构决策（D1–D26）](./docs/zh/architecture-decisions.md) — 全部设计选择与理由
 - [会话系统设计](./docs/zh/session-design.md) — SessionKey/SessionId、命令、空闲重置
 - [上下文引擎](./docs/zh/context-engine.md) — assemble/ingest/compact Protocol
-- [Skill Hub 兼容性](./docs/zh/skill-hub-compatibility.md) — ClawHub 集成
+- [内置工具](./docs/zh/builtin-tools.md) — 11 个内置工具、Tier 2 web_fetch / grep / glob、沙箱旁路约定
+- [Skill Hub 兼容性](./docs/zh/skill-hub-compatibility.md) — ClawHub 集成 + 7 层跨生态发现
 - [开发路线图](./docs/zh/roadmap.md)
 
 英文文档：[docs/en/](./docs/en/)
@@ -506,7 +508,7 @@ PyClaw 当前的隔离模型是**单租户或可信团队** — Session 数据�
 - ✅ **Web UI MVP** — Linear/Cursor 风视觉重构：Zustand 状态切片 + 虚拟列表 + 内联执行轨迹 + Shiki 代码高亮 + 多模态（图片粘贴/拖拽）+ ⌘K 命令面板 + 全局快捷键 + 会话 CRUD（2026-05-15 ship，详见[报告](./reports/optimize-web-ui-mvp-ship-2026-05-15.md)）
 - ✅ **MCP 客户端** — Anthropic Model Context Protocol 集成：stdio 服务器、双名 adapter 模式、per-server `forced_tier`（仅可降级）、`/mcp list/restart/logs`、非阻塞启动、`/health` advisory `mcp` 字段、日志密钥 redact（Sprint 2）
 - ✅ **用户隔离 + srt 沙箱** — Per-user tier profile + 角色权限 + `@anthropic-ai/sandbox-runtime`（macOS Seatbelt / Linux bubblewrap+seccomp）、11 条架构不变量（Sprint 3，2026-05-16 ship）
-- ✅ **Tier 2 内置工具** — `web_fetch` / `grep` / `glob` in-process 工具 + `.claude/skills/` 跨生态 7 源发现（Sprint 4'，2026-05-18 ship）
+- ✅ **Tier 2 内置工具** — 进程内 `web_fetch` / `grep` / `glob`（沙箱友好，在 `tier=read-only` 下仍可用），可选 `fetch_mcp_resource`（默认关闭），加 `.claude/skills/` 跨生态 7 源发现 —— 跨读 superpowers / Claude Code / OpenCode / Crush / Cursor 2.4 / DeepSeek-TUI 生态（Sprint 4'，2026-05-18 ship）
 - 🔲 **Sub-Agent 系统 (A')** — 专业化 agent persona（Markdown + YAML frontmatter）、5 层 discovery、depth-1 enforcement、parent-tier 继承；**下一个 sprint**（`openspec/changes/add-subagent-system/`）
 - 🔲 **Dreaming 引擎** — Light/Deep/REM 三阶段记忆整理（提取 → 聚类 → 图谱）
 - 🔲 **PostgreSQL+pgvector** — 生产级记忆后端（多 pod K8s 部署）

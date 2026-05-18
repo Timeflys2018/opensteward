@@ -335,8 +335,10 @@ class WorkspaceSettings(BaseSettings):
 class SkillSettings(BaseSettings):
     workspace_skills_dir: str = "skills"
     project_agents_skills_dir: str = ".agents/skills"
+    project_claude_skills_dir: str = ".claude/skills"
     managed_skills_dir: str = "~/.openclaw/skills"
     personal_agents_skills_dir: str = "~/.agents/skills"
+    personal_claude_skills_dir: str = "~/.claude/skills"
     bundled_skills_dir: str | None = None
     clawhub_base_url: str = "https://clawhub.ai"
     max_skills_in_prompt: int = 150
@@ -347,6 +349,44 @@ class SkillSettings(BaseSettings):
     progressive_disclosure: bool = Field(
         default=True,
         alias="progressiveDisclosure",
+    )
+
+    model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
+
+
+class BuiltinToolSettings(BaseSettings):
+    """Per-tool feature flags for the Tier 2 builtin expansion (Sprint 4').
+
+    All four tools default to enabled except ``fetch_mcp_resource`` which
+    ships disabled (BT-D11): the code path is present and tested, but the
+    tool is not registered with ``ToolRegistry`` until operators light it up.
+    """
+
+    web_fetch_enabled: bool = Field(default=True, alias="webFetchEnabled")
+    grep_enabled: bool = Field(default=True, alias="grepEnabled")
+    glob_enabled: bool = Field(default=True, alias="globEnabled")
+    fetch_mcp_resource_enabled: bool = Field(
+        default=False, alias="fetchMcpResourceEnabled"
+    )
+
+    model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
+
+
+class WebFetchSettings(BaseSettings):
+    """Configuration for the in-process ``web_fetch`` builtin tool.
+
+    See ``add-builtin-tool-expansion`` design.md BT-D2 / BT-D3 for the
+    rationale behind the defaults (https-only schemes, optional domain
+    allowlist, IMDS protected at the host process layer not here).
+    """
+
+    timeout_seconds: float = Field(default=30.0, gt=0.0, alias="timeoutSeconds")
+    max_chars: int = Field(default=200_000, gt=0, alias="maxChars")
+    allowed_schemes: list[str] = Field(
+        default_factory=lambda: ["https"], alias="allowedSchemes"
+    )
+    allowed_domains: list[str] = Field(
+        default_factory=list, alias="allowedDomains"
     )
 
     model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
@@ -432,6 +472,12 @@ class Settings(BaseSettings):
     affinity: AffinitySettings = Field(default_factory=lambda: AffinitySettings())
     sandbox: SandboxSettings = Field(default_factory=lambda: SandboxSettings())
     mcp: McpSettings = Field(default_factory=_default_mcp_settings)
+    builtin_tools: BuiltinToolSettings = Field(
+        default_factory=lambda: BuiltinToolSettings(), alias="builtinTools"
+    )
+    web_fetch: WebFetchSettings = Field(
+        default_factory=lambda: WebFetchSettings(), alias="webFetch"
+    )
     admin_user_ids: list[str] = Field(default_factory=list)
     # Graceful shutdown timeout in seconds.  Matches the default K8s
     # SIGTERM→SIGKILL window (30 s) so that TaskManager drain completes

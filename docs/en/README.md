@@ -12,7 +12,8 @@
 - [architecture-decisions.md](./architecture-decisions.md) — Key design decisions (D1-D26)
 - [session-design.md](./session-design.md) — Session system design: SessionKey/SessionId separation, command system, idle reset
 - [context-engine.md](./context-engine.md) — Context Engine design
-- [skill-hub-compatibility.md](./skill-hub-compatibility.md) — ClawHub integration
+- [builtin-tools.md](./builtin-tools.md) — 11 builtin tools (Tier 2 web_fetch / grep / glob), tool_class taxonomy, in-process sandbox-bypass contract
+- [skill-hub-compatibility.md](./skill-hub-compatibility.md) — ClawHub integration + 7-layer cross-ecosystem discovery (incl. `.claude/skills/`)
 
 ## Reference & comparison
 

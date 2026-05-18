@@ -206,7 +206,7 @@ graph TB
     subgraph Compute["☁️ Compute Layer — Stateless Workers"]
         direction TB
         Runner["Agent Runner · 770-line loop<br/>Frozen Prefix · Per-Turn Suffix · Prompt Budget"]
-        Tools["Tools: bash · read · write · edit · memorize · forget<br/>update_working_memory · skill_view"]
+        Tools["Tools: bash · read · write · edit · grep · glob · web_fetch<br/>memorize · forget · update_working_memory · skill_view"]
         Hooks["Hooks: WorkingMemory · MemoryNudge · ToolApproval · SopTracker"]
         CE["Context Engine: assemble + memory search + compact"]
         Infra["Infra: TaskManager · Curator · Skill Graduation · Settings"]
@@ -241,7 +241,7 @@ graph TB
 
 | Layer | Status | Highlights |
 |-------|--------|-----------|
-| **Agent Core** | ✅ | 770-line single loop, 7 tools, hook system, 5-file compaction subsystem |
+| **Agent Core** | ✅ | 770-line single loop, 11 builtin tools (Tier 2: `web_fetch` / `grep` / `glob`), hook system, 5-file compaction subsystem |
 | **Memory System** | ✅ | 4-layer (L1/L2/L3/L4), FTS5 + jieba, sqlite-vec, auto-migration from trigram |
 | **Context Engine** | ✅ | Frozen/per-turn split, memory search, L1 snapshot, prompt budget |
 | **Session Store** | ✅ | Redis (production) + InMemory (dev), SessionKey/SessionId rotation, DAG tree |
@@ -249,7 +249,8 @@ graph TB
 | **Web Channel** | ✅ | React 19 SPA · Linear/Cursor visual · execution trace · multimodal · ⌘K palette · keyboard shortcuts · session CRUD · OpenAI-compat SSE · JWT auth · **tool approval modal + 3-tier permissions (read-only / approval / yolo)** |
 | **Tool Approval** | ✅ | End-to-end: WebToolApprovalHook + Feishu CardKit interactive card (originator-only authorization) · per-turn tier override · structured JSON audit log. See [permissions guide](./docs/en/permissions.md) |
 | **MCP Client** | ✅ | stdio servers · `{server}:{tool}` namespace · trust-tier mapping with operator overrides (de-escalation only) · `/mcp list / restart / logs` · non-blocking startup with `/health` advisory · `{env:VAR}` secret placeholders. See [MCP guide](./docs/en/mcp.md) |
-| **Skill Hub** | ✅ | ClawHub-compatible, progressive disclosure, 5-layer discovery, `pyclaw-skill` CLI |
+| **Skill Hub** | ✅ | ClawHub-compatible, progressive disclosure, **7-layer discovery (incl. `.claude/skills/` cross-ecosystem read)**, `pyclaw-skill` CLI. See [skill-hub-compatibility.md](./docs/en/skill-hub-compatibility.md#discovery-order-high--low-priority) |
+| **Builtin Tier 2 tools** | ✅ | In-process `web_fetch` (httpx + markdownify), `grep` (Python `re`, sandbox-friendly), `glob` (mtime-sorted), optional `fetch_mcp_resource`. All `tool_class="read"` so they work under `tier=read-only` where `bash` is denied. See [builtin-tools.md](./docs/en/builtin-tools.md) |
 | **Prompt Engineering** | ✅ | `PromptBudgetConfig`, frozen prefix caching, priority truncation |
 | **TaskManager** | ✅ | Centralized async lifecycle, K8s-grade graceful shutdown |
 | **Self-Evolution** | ✅ | SOP extraction + Curator lifecycle (30d/90d) + ForgetTool + Skill Graduation (high-frequency SOPs → SKILL.md) + CLI audit |
@@ -440,7 +441,7 @@ src/pyclaw/
 │   ├── agent/
 │   │   ├── runner.py         # Single 770-line agent loop
 │   │   ├── system_prompt.py  # Frozen + per-turn builders
-│   │   ├── tools/            # bash, read, write, edit, memorize, forget, update_working_memory, skill_view
+│   │   ├── tools/            # bash, read, write, edit, grep, glob, web_fetch, memorize, forget, update_working_memory, skill_view (+ fetch_mcp_resource opt-in)
 │   │   ├── hooks/            # WorkingMemoryHook, MemoryNudgeHook, SopTrackerHook
 │   │   ├── compaction/       # 5-file subsystem (planning, dedup, hardening, checkpoint, reasons)
 │   │   └── factory.py        # Auto-wires memory tools + hooks
@@ -491,7 +492,8 @@ See [D26: User Isolation Model](./docs/en/architecture-decisions.md#d26-user-iso
 - [Context Engine](./docs/en/context-engine.md) — assemble/ingest/compact Protocol
 - [Compaction Guide](./docs/en/compaction-guide.md) — multi-stage context summarization
 - [Timeouts & Abort](./docs/en/timeouts-and-abort.md) — run/idle/tool timeout design
-- [Skill Hub Compatibility](./docs/en/skill-hub-compatibility.md) — ClawHub integration
+- [Builtin Tools](./docs/en/builtin-tools.md) — 11 builtin tools, Tier 2 web_fetch / grep / glob, sandbox-bypass contract
+- [Skill Hub Compatibility](./docs/en/skill-hub-compatibility.md) — ClawHub integration + 7-layer cross-ecosystem discovery
 
 Chinese docs: [docs/zh/](./docs/zh/)
 
@@ -508,7 +510,7 @@ Chinese docs: [docs/zh/](./docs/zh/)
 - ✅ **Web UI MVP** — Linear/Cursor visual refactor: Zustand state + virtualized message list + inline execution trace + Shiki code highlighting + multimodal (image paste/drop) + ⌘K command palette + global shortcuts + session CRUD (shipped 2026-05-15, see [report](./reports/optimize-web-ui-mvp-ship-2026-05-15.md))
 - ✅ **MCP Client** — Anthropic Model Context Protocol integration: stdio servers, dual-name adapter pattern, per-server `forced_tier` (de-escalation only), `/mcp list/restart/logs`, non-blocking startup, `/health` advisory `mcp` field, secret redaction in logs (Sprint 2)
 - ✅ **User Isolation + srt Sandbox** — Per-user tier profile + role-based permissions + `@anthropic-ai/sandbox-runtime` (macOS Seatbelt / Linux bubblewrap+seccomp), 11 architecture invariants (Sprint 3, shipped 2026-05-16)
-- ✅ **Builtin Tier 2 Tools** — `web_fetch` / `grep` / `glob` in-process tools + `.claude/skills/` cross-ecosystem 7-source discovery (Sprint 4', shipped 2026-05-18)
+- ✅ **Builtin Tier 2 Tools** — In-process `web_fetch` / `grep` / `glob` (sandbox-friendly, work under `tier=read-only`), optional `fetch_mcp_resource` (default-off), plus `.claude/skills/` cross-ecosystem 7-source discovery — cross-reads superpowers / Claude Code / OpenCode / Crush / Cursor 2.4 / DeepSeek-TUI ecosystems (Sprint 4', shipped 2026-05-18)
 - ✅ **Skill Graduation** — High-frequency SOPs auto-graduate to SKILL.md (template / LLM-enrich modes, `pyclaw-skill curator graduate`, shipped 2026-05-07)
 - 🔲 **Sub-Agent System (A')** — Specialized agent personas (Markdown + YAML frontmatter), 5-layer discovery, depth-1 enforcement, parent-tier inheritance; **next sprint** (`openspec/changes/add-subagent-system/`)
 - 🔲 **Dreaming Engine** — Light/Deep/REM memory consolidation (extract → cluster → graph)

@@ -8,6 +8,9 @@ import time
 
 logger = logging.getLogger(__name__)
 
+_REGISTER_PRUNE_FLOOR_SECONDS = 30 * 86400
+_LAZY_PRUNE_MULTIPLIER = 10
+
 
 def generate_worker_id() -> str:
     """Generate a unique worker identifier for this process.
@@ -48,7 +51,12 @@ class WorkerRegistry:
     async def register(self) -> None:
         if not self.available:
             return
-        await self._redis.zadd(self._key, {self._worker_id: time.time()})
+        now = time.time()
+        floor_cutoff = now - _REGISTER_PRUNE_FLOOR_SECONDS
+        pipe = self._redis.pipeline()
+        pipe.zadd(self._key, {self._worker_id: now})
+        pipe.zremrangebyscore(self._key, "-inf", floor_cutoff)
+        await pipe.execute()
 
     async def heartbeat(self) -> None:
         await self.register()
@@ -62,8 +70,16 @@ class WorkerRegistry:
         if not self.available:
             return [{"id": self._worker_id, "last_heartbeat": time.time(), "status": "healthy"}]
 
-        members = await self._redis.zrangebyscore(self._key, "-inf", "+inf", withscores=True)
         now = time.time()
+        lazy_cutoff = now - stale_threshold * _LAZY_PRUNE_MULTIPLIER
+        try:
+            await self._redis.zremrangebyscore(self._key, "-inf", lazy_cutoff)
+        except Exception:
+            logger.debug(
+                "worker_registry.lazy_prune failed (non-fatal)", exc_info=True
+            )
+
+        members = await self._redis.zrangebyscore(self._key, "-inf", "+inf", withscores=True)
         result = []
         for member, score in members or []:
             worker_id = member.decode() if isinstance(member, bytes) else member

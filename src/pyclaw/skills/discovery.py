@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 from pyclaw.infra.settings import SkillSettings
@@ -10,6 +11,13 @@ from pyclaw.skills.parser import parse_skill_file
 logger = logging.getLogger(__name__)
 
 _BLOCKED_NAMES = frozenset({"node_modules"})
+
+_DISABLE_CLAUDE_SKILLS_ENV = "PYCLAW_DISABLE_CLAUDE_SKILLS"
+_TRUTHY = frozenset({"1", "true", "True", "TRUE", "yes", "Yes", "YES", "on", "On", "ON"})
+
+
+def _claude_skills_disabled() -> bool:
+    return os.environ.get(_DISABLE_CLAUDE_SKILLS_ENV, "") in _TRUTHY
 
 
 def _is_valid_skill_dir(entry_name: str) -> bool:
@@ -104,10 +112,18 @@ def discover_skills(
 
     ws = Path(workspace_path)
 
+    claude_disabled = _claude_skills_disabled()
+
     sources: list[tuple[str, Path | None]] = [
         (
             "bundled",
             Path(settings.bundled_skills_dir) if settings.bundled_skills_dir else None,
+        ),
+        (
+            "personal-claude",
+            None
+            if claude_disabled
+            else Path(settings.personal_claude_skills_dir).expanduser(),
         ),
         (
             "personal-agents",
@@ -116,6 +132,12 @@ def discover_skills(
         (
             "managed",
             Path(settings.managed_skills_dir).expanduser(),
+        ),
+        (
+            "project-claude",
+            None
+            if claude_disabled
+            else ws / settings.project_claude_skills_dir,
         ),
         (
             "project-agents",

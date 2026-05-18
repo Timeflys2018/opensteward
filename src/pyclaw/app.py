@@ -125,6 +125,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         lock_manager=lock_manager,
         mcp_death_handler=mcp_death_handler,
         external_tool_registrar=external_tool_registrar,
+        mcp_manager=mcp_manager,
     )
     app.state.runner_deps = runner_deps
 

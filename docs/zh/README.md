@@ -12,7 +12,8 @@
 - [architecture-decisions.md](./architecture-decisions.md) — 关键架构决策（D1-D26）
 - [session-design.md](./session-design.md) — 会话系统设计：SessionKey/SessionId 分离、命令系统、空闲重置
 - [context-engine.md](./context-engine.md) — Context Engine 设计
-- [skill-hub-compatibility.md](./skill-hub-compatibility.md) — ClawHub 集成
+- [builtin-tools.md](./builtin-tools.md) — 11 个内置工具(Tier 2 web_fetch / grep / glob)、tool_class 分类、进程内沙箱旁路约定
+- [skill-hub-compatibility.md](./skill-hub-compatibility.md) — ClawHub 集成 + 7 层跨生态发现(含 `.claude/skills/`)
 
 ## 参考与对比
 
