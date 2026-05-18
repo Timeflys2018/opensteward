@@ -27,8 +27,6 @@ import logging
 from pathlib import Path
 from typing import Callable, TypeVar
 
-from pyclaw.skills.models import SkillParseError
-
 logger = logging.getLogger(__name__)
 
 _BLOCKED_NAMES = frozenset({"node_modules"})
@@ -52,17 +50,14 @@ def _validate_path_containment(child_path: Path, root: Path) -> bool:
 
 
 def _extract_frontmatter(content: str) -> tuple[str, str]:
-    """Split a Markdown file with YAML frontmatter into ``(yaml_str, body)``.
+    # Raises SkillParseError (not ValueError) for backward compat with skill
+    # callers that catch the typed exception. Lazy import avoids a circular
+    # dependency: pyclaw.skills.__init__ imports pyclaw.skills.discovery, which
+    # in turn imports from this helpers module — pulling SkillParseError at
+    # module-init time creates a cycle when this module is loaded by
+    # pyclaw.core.agent.subagent.parser before pyclaw.skills is initialized.
+    from pyclaw.skills.models import SkillParseError
 
-    Preserves the exact behavior previously implemented in
-    ``src/pyclaw/skills/parser.py:21``:
-
-    - Raises ``SkillParseError`` (not a generic ``ValueError``) so existing skill
-      callers and tests remain unchanged.
-    - Returns the YAML frontmatter as a *string* (caller is responsible for
-      ``yaml.safe_load`` + dict conversion).
-    - Strips surrounding whitespace from both segments.
-    """
     if not content.startswith("---"):
         raise SkillParseError("No YAML frontmatter found (file must start with ---)")
 
@@ -153,6 +148,10 @@ def _scan_directory(
                 root,
             )
             continue
+
+        from pyclaw.skills.models import SkillParseError
+
+        from pyclaw.skills.models import SkillParseError
 
         try:
             manifest = parse(manifest_path)
