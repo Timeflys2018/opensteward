@@ -45,6 +45,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Literal
 
 import anyio
+import mcp
 import mcp.types as mcp_types
 from mcp.client.session_group import ClientSessionGroup
 from mcp.client.stdio import StdioServerParameters
@@ -114,7 +115,7 @@ class MCPClientManager:
         self._stderr_buffers: dict[str, deque[str]] = {}
         self._supervisor_task_id: str | None = None
         self._group: ClientSessionGroup = ClientSessionGroup()
-        self._sessions: dict[str, mcp_types.Implementation] = {}
+        self._sessions: dict[str, mcp.ClientSession] = {}
         self._sandbox_policy: Any = None
         self._sandbox_advisories_emitted: bool = False
         self.ready: asyncio.Event = asyncio.Event()
@@ -358,6 +359,7 @@ class MCPClientManager:
 
             adapters = self._build_adapters_for_session(name, config, session)
             self._adapters[name] = adapters
+            self._sessions[name] = session
             if self._registry is not None:
                 for adapter in adapters:
                     self._registry.register(adapter)
@@ -463,6 +465,12 @@ class MCPClientManager:
     def list_servers(self) -> list[ServerStatus]:
         return [self._servers[name] for name in self._settings.servers]
 
+    def get_session(self, name: str) -> "mcp.ClientSession | None":
+        status = self._servers.get(name)
+        if status is None or status.status != "connected":
+            return None
+        return self._sessions.get(name)
+
     def is_ready(self) -> bool:
         return self.ready.is_set()
 
@@ -490,6 +498,7 @@ class MCPClientManager:
                 if self._registry is not None:
                     self._registry.unregister(adapter.name)
             self._adapters[name] = []
+            self._sessions.pop(name, None)
             self._servers[name] = ServerStatus(
                 name=name,
                 status="failed",

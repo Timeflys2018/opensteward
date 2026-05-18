@@ -96,8 +96,10 @@
   "skills": {
     "workspaceSkillsDir": "skills",
     "projectAgentsSkillsDir": ".agents/skills",
+    "projectClaudeSkillsDir": ".claude/skills",
     "managedSkillsDir": "~/.openclaw/skills",
     "personalAgentsSkillsDir": "~/.agents/skills",
+    "personalClaudeSkillsDir": "~/.claude/skills",
     "bundledSkillsDir": null,
     "clawhubBaseUrl": "https://clawhub.ai",
     "maxSkillsInPrompt": 150,
@@ -106,6 +108,18 @@
     "maxCandidatesPerRoot": 300,
     "maxSkillsLoadedPerSource": 200,
     "progressiveDisclosure": true
+  },
+  "builtinTools": {
+    "webFetchEnabled": true,
+    "grepEnabled": true,
+    "globEnabled": true,
+    "fetchMcpResourceEnabled": false
+  },
+  "webFetch": {
+    "timeoutSeconds": 30.0,
+    "maxChars": 200000,
+    "allowedSchemes": ["https"],
+    "allowedDomains": []
   },
   "evolution": {
     "enabled": true,

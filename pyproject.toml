@@ -21,6 +21,7 @@ dependencies = [
     "apscheduler>=3.10.0",
     "lark-oapi>=1.6.2,<2.0.0",
     "mcp>=1.12.4,<2.0",
+    "markdownify>=0.11.0,<1.0",
 ]
 
 [project.optional-dependencies]

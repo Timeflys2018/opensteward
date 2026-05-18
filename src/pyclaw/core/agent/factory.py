@@ -4,7 +4,10 @@ from pathlib import Path
 
 from pyclaw.core.agent.llm import LLMClient, LLMError, resolve_provider_for_model
 from pyclaw.core.agent.runner import AgentRunnerDeps
-from pyclaw.core.agent.tools.builtin import register_builtin_tools
+from pyclaw.core.agent.tools.builtin import (
+    register_builtin_tools,
+    register_tier2_builtin_tools,
+)
 from pyclaw.core.agent.tools.registry import ToolRegistry
 from pyclaw.core.agent.tools.workspace import WorkspaceResolver
 from pyclaw.core.context_engine import DefaultContextEngine
@@ -28,6 +31,7 @@ async def create_agent_runner_deps(
     tool_approval_hook: ToolApprovalHook | None = None,
     mcp_death_handler=None,
     external_tool_registrar=None,
+    mcp_manager=None,
 ) -> AgentRunnerDeps:
     llm = LLMClient(
         default_model=settings.agent.default_model,
@@ -58,6 +62,13 @@ async def create_agent_runner_deps(
 
     tools = ToolRegistry()
     register_builtin_tools(tools, resolver)
+    register_tier2_builtin_tools(
+        tools,
+        resolver,
+        settings.builtin_tools,
+        settings.web_fetch,
+        mcp_manager=mcp_manager,
+    )
 
     config = AgentRunConfig.model_validate(
         {

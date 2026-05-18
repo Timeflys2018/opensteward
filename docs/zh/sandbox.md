@@ -142,6 +142,32 @@ allowlist 影响。这避免 admin（或被盗的 admin token）通过
 `/admin sandbox check` 标记为 `failed`，但**不会阻塞 PyClaw 主进程启动**。
 其他 server 仍然可用。
 
+## 进程内工具按设计绕开沙箱(Sprint 4')
+
+Sprint 4' 加了 4 个 read 类工具(`web_fetch`、`grep`、`glob`、
+`fetch_mcp_resource`),它们以**纯 Python 进程内函数**形式运行 —— 不 spawn 子进程,
+所以 `srt` 不包它们。这是有意的:
+
+- 沙箱是为 write 类子进程准备的(`bash`、MCP stdio servers),那里跑任意代码有
+  任意副作用。PyClaw 自己 Python 写的纯读操作不需要这层边界。
+- `tier=read-only` 时 `bash` 被自动拒。如果 `grep` 也被沙箱包裹,read-only 调研
+  会话就没法搜代码 —— read-only tier 的核心价值是"安全探索",进程内 read 工具
+  就是让这件事真正可用的关键。
+- `srt` 每次 spawn 的开销(生成 settings 文件 + 进程启动)~30 ms;进程内 ~0.1 ms。
+  简单搜索时 wrapper 开销会盖过实际工作。
+
+进程内工具的边界是 **workspace + tier 分类**,不是 srt:
+
+| 关注点 | `bash` / MCP 子进程 | 进程内 Tier 2 工具 |
+|---|---|---|
+| 文件系统边界 | srt `allowWrite` / `denyRead` | `WorkspaceResolver.resolve_within` |
+| 网络出站 | srt `allowedDomains` / `deniedDomains` | `web_fetch.allowedSchemes` / `allowedDomains`(工具内部) |
+| Tier 强制 | runner `tool_class` 查询 | runner `tool_class` 查询(同一路径) |
+
+如果需要给 `web_fetch` 做 OS 层出站控制,在主机层跑 PyClaw 进 NetworkPolicy /
+出站代理。IMDS 防护默认(`169.254.169.254` denylist)在主机进程的网络配置,
+不在 `web_fetch` 里。完整的工具契约见 [builtin-tools.md](./builtin-tools.md)。
+
 ## Sprint 2 → Sprint 3 升级
 
 如果你从 Sprint 2.0.1 升级且 `pyclaw.json` 里**没有** `sandbox` 段：

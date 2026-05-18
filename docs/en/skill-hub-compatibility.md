@@ -63,9 +63,63 @@ PyClaw reads from `~/.openclaw/skills/` — the same directory OpenClaw uses for
 
 ## Discovery Order (high → low priority)
 
-1. `{workspace}/skills/` (workspace-local)
-2. `~/.openclaw/skills/` (user-level, shared with OpenClaw)
-3. Bundled skills (shipped with PyClaw)
+PyClaw scans seven layered sources in priority order. When the same skill `name`
+appears in multiple sources, the highest-priority source wins. The "closer to
+user / project" → "further from user / vendor" axis is preserved at every
+layer.
+
+| # | Source | Default path | Tier |
+|---|---|---|---|
+| 1 | workspace | `{workspace}/skills/` | project |
+| 2 | project-agents | `{workspace}/.agents/skills/` | project |
+| 3 | project-claude | `{workspace}/.claude/skills/` | project |
+| 4 | managed | `~/.openclaw/skills/` | user / team |
+| 5 | personal-agents | `~/.agents/skills/` | personal |
+| 6 | personal-claude | `~/.claude/skills/` | personal |
+| 7 | bundled | `<package>/skills/` (none by default) | vendor |
+
+Within each tier (project / personal), `.agents/skills/` wins over
+`.claude/skills/`. The reasoning: `.claude/skills/` is the de facto cross-
+ecosystem default — it's where Claude Code, Cursor 2.4+, OpenCode, Crush, and
+DeepSeek-TUI place skills out of the box. `.agents/skills/` is the explicit
+opt-in cross-ecosystem normalization, so when a user has both, treating their
+explicit move as authoritative matches intent.
+
+### Cross-ecosystem compatibility (Sprint 4')
+
+PyClaw reads `~/.claude/skills/` and `{workspace}/.claude/skills/` natively.
+Anything written for the [Anthropic Agent Skills v1.0](https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/overview)
+SKILL.md spec works without modification — including the
+[superpowers](https://github.com/obra/superpowers) skill library and any
+project-local `.claude/skills/` directory checked into git.
+
+Operators in regulated environments who do not want PyClaw reading
+`.claude/skills/` paths can opt out via env var (no JSON edit required):
+
+```bash
+export PYCLAW_DISABLE_CLAUDE_SKILLS=1
+```
+
+When set, both `personal-claude` and `project-claude` sources are skipped
+entirely. The other five sources continue to scan normally.
+
+### Configuration
+
+All seven path roots are configurable in `pyclaw.json`:
+
+```jsonc
+{
+  "skills": {
+    "workspace_skills_dir": "skills",
+    "project_agents_skills_dir": ".agents/skills",
+    "project_claude_skills_dir": ".claude/skills",
+    "managed_skills_dir": "~/.openclaw/skills",
+    "personal_agents_skills_dir": "~/.agents/skills",
+    "personal_claude_skills_dir": "~/.claude/skills",
+    "bundled_skills_dir": null
+  }
+}
+```
 
 ## Prompt Injection Format
 

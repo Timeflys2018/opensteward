@@ -144,6 +144,38 @@ When `sandbox.enabled=true` but `srt` is missing, the server is marked
 `failed` in `/health.mcp` (and `/admin sandbox check`) without blocking the
 PyClaw main process. Other servers stay reachable.
 
+## In-Process Tools Bypass Sandbox (Sprint 4')
+
+Sprint 4' added four read-class tools (`web_fetch`, `grep`, `glob`,
+`fetch_mcp_resource`) that run as **pure-Python in-process functions** — no
+subprocess spawn, so `srt` does not wrap them. This is intentional:
+
+- Sandboxing is for write-class subprocesses (`bash`, MCP stdio servers) where
+  arbitrary code can run with arbitrary side effects. Pure read operations
+  written in PyClaw's own Python don't need that boundary.
+- Under `tier=read-only`, `bash` is auto-denied. If `grep` were sandboxed
+  under the same wrapper, a read-only research session would have no way to
+  search code. The whole point of read-only tier is "safe exploration"; the
+  in-process read tools are what make it actually useful.
+- Per-spawn `srt` overhead (settings file generation + process startup) is
+  ~30 ms; in-process is ~0.1 ms. For trivial searches the wrapper would
+  dominate the work.
+
+The boundary for in-process tools is **the workspace + tier classification**,
+not srt:
+
+| Concern | `bash` / MCP subprocesses | In-process Tier 2 tools |
+|---|---|---|
+| Filesystem boundary | srt `allowWrite` / `denyRead` | `WorkspaceResolver.resolve_within` |
+| Network egress | srt `allowedDomains` / `deniedDomains` | `web_fetch.allowedSchemes` / `allowedDomains` (in-tool) |
+| Tier enforcement | runner `tool_class` lookup | runner `tool_class` lookup (same path) |
+
+If you need OS-level egress controls for `web_fetch`, run PyClaw inside a
+NetworkPolicy / egress proxy. The IMDS-protect default
+(`169.254.169.254` denylist) lives in the host process's network setup, not in
+`web_fetch`. See [builtin-tools.md](./builtin-tools.md) for the full per-tool
+contract.
+
 ## Sprint 2 → Sprint 3 Migration
 
 If you upgraded from Sprint 2.0.1 with no `sandbox` block in `pyclaw.json`:

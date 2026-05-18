@@ -63,9 +63,59 @@ PyClaw 读取 `~/.openclaw/skills/` — 与 OpenClaw 管理技能的目录相同
 
 ## 发现顺序（高 → 低优先级）
 
-1. `{workspace}/skills/`（workspace 本地）
-2. `~/.openclaw/skills/`（用户级，与 OpenClaw 共享）
-3. Bundled 技能（随 PyClaw 发布）
+PyClaw 按优先级扫 7 个分层 source。同名 skill 在多个 source 都存在时,优先级最高
+的赢。每一层都遵循"越靠近用户/项目越优先 → 越靠近厂商越靠后"的轴。
+
+| # | Source | 默认路径 | 层级 |
+|---|---|---|---|
+| 1 | workspace | `{workspace}/skills/` | 项目 |
+| 2 | project-agents | `{workspace}/.agents/skills/` | 项目 |
+| 3 | project-claude | `{workspace}/.claude/skills/` | 项目 |
+| 4 | managed | `~/.openclaw/skills/` | 用户/团队 |
+| 5 | personal-agents | `~/.agents/skills/` | 个人 |
+| 6 | personal-claude | `~/.claude/skills/` | 个人 |
+| 7 | bundled | `<package>/skills/`(默认无) | 厂商 |
+
+每个层级内部(项目层 / 个人层),`.agents/skills/` 胜过 `.claude/skills/`。
+原因:`.claude/skills/` 是事实上的跨生态默认 —— Claude Code、Cursor 2.4+、
+OpenCode、Crush、DeepSeek-TUI 出厂就用这个目录。`.agents/skills/` 是显式 opt-in
+的跨生态规范化路径,所以两者都存在时,优先用户的显式选择更符合意图。
+
+### 跨生态兼容(Sprint 4')
+
+PyClaw 原生读 `~/.claude/skills/` 和 `{workspace}/.claude/skills/`。任何按
+[Anthropic Agent Skills v1.0](https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/overview)
+SKILL.md 规范写的 skill 不用改就能用 —— 包括
+[superpowers](https://github.com/obra/superpowers) skill 库,和任何 git 里
+checked-in 的项目级 `.claude/skills/` 目录。
+
+合规要求严的部署可以通过环境变量关掉 PyClaw 对 `.claude/skills/` 路径的读取
+(不用改 JSON):
+
+```bash
+export PYCLAW_DISABLE_CLAUDE_SKILLS=1
+```
+
+设了之后,`personal-claude` 和 `project-claude` 两个 source 完全跳过。
+其余 5 个 source 照常扫。
+
+### 配置
+
+所有 7 个路径根都可在 `pyclaw.json` 配置:
+
+```jsonc
+{
+  "skills": {
+    "workspace_skills_dir": "skills",
+    "project_agents_skills_dir": ".agents/skills",
+    "project_claude_skills_dir": ".claude/skills",
+    "managed_skills_dir": "~/.openclaw/skills",
+    "personal_agents_skills_dir": "~/.agents/skills",
+    "personal_claude_skills_dir": "~/.claude/skills",
+    "bundled_skills_dir": null
+  }
+}
+```
 
 ## Prompt 注入格式
 

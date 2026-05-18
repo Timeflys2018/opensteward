@@ -372,3 +372,32 @@ def register_builtin_tools(registry, resolver: WorkspaceResolver) -> None:
     registry.register(ReadTool(resolver))
     registry.register(WriteTool(resolver))
     registry.register(EditTool(resolver))
+
+
+def register_tier2_builtin_tools(
+    registry,
+    resolver: WorkspaceResolver,
+    builtin_tool_settings: Any,
+    web_fetch_settings: Any,
+    *,
+    mcp_manager: Any = None,
+) -> None:
+    if getattr(builtin_tool_settings, "web_fetch_enabled", True):
+        from pyclaw.core.agent.tools.web_fetch import WebFetchTool
+
+        registry.register(WebFetchTool(web_fetch_settings))
+    if getattr(builtin_tool_settings, "grep_enabled", True):
+        from pyclaw.core.agent.tools.grep import GrepTool
+
+        registry.register(GrepTool(resolver))
+    if getattr(builtin_tool_settings, "glob_enabled", True):
+        from pyclaw.core.agent.tools.glob import GlobTool
+
+        registry.register(GlobTool(resolver))
+    if (
+        getattr(builtin_tool_settings, "fetch_mcp_resource_enabled", False)
+        and mcp_manager is not None
+    ):
+        from pyclaw.core.agent.tools.fetch_mcp_resource import FetchMcpResourceTool
+
+        registry.register(FetchMcpResourceTool(mcp_manager))
