@@ -20,12 +20,16 @@ def parse_agent_md(path: str | Path) -> AgentManifest:
     frontmatter_str, body = _extract_frontmatter(content)
 
     try:
-        frontmatter: dict[str, Any] = yaml.safe_load(frontmatter_str) or {}
+        loaded = yaml.safe_load(frontmatter_str)
     except yaml.YAMLError as exc:
         raise ValueError(f"invalid YAML frontmatter in {resolved}: {exc}") from exc
 
-    if not isinstance(frontmatter, dict):
+    if loaded is None:
+        frontmatter: dict[str, Any] = {}
+    elif not isinstance(loaded, dict):
         raise ValueError(f"frontmatter is not a YAML mapping in {resolved}")
+    else:
+        frontmatter = loaded
 
     manifest_name = frontmatter.get("name")
     expected_name = resolved.stem
