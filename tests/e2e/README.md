@@ -30,7 +30,8 @@ PYCLAW_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/test_subagent_real_llm.py -
 - [`test_agent_e2e.py`](./test_agent_e2e.py) — Main agent runner against real LLM.
 - [`test_curator_e2e.py`](./test_curator_e2e.py) — Curator lifecycle + LLM extraction.
 - [`test_subagent_real_llm.py`](./test_subagent_real_llm.py) — Sub-agent executor I/O
-  contract (success path, isolated session_id, timeout truncation).
+  contract (success path, isolated session_id, timeout truncation, multi-turn
+  tool_call_id propagation regression — see commit 306a489).
 
 ## Marker
 
