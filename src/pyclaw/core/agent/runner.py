@@ -1098,6 +1098,10 @@ def _emit_runner_audit(
     user_id: str | None = None,
     role: str | None = None,
     sandbox_backend: str | None = None,
+    subagent_name: str | None = None,
+    subagent_source: str | None = None,
+    parent_session_id: str | None = None,
+    subagent_depth: int | None = None,
 ) -> None:
     audit = getattr(deps, "audit_logger", None)
     if audit is None:
@@ -1123,6 +1127,14 @@ def _emit_runner_audit(
             kwargs["role"] = role
         if sandbox_backend is not None:
             kwargs["sandbox_backend"] = sandbox_backend
+        if subagent_name is not None:
+            kwargs["subagent_name"] = subagent_name
+        if subagent_source is not None:
+            kwargs["subagent_source"] = subagent_source
+        if parent_session_id is not None:
+            kwargs["parent_session_id"] = parent_session_id
+        if subagent_depth is not None:
+            kwargs["subagent_depth"] = subagent_depth
         try:
             audit.log_decision(**kwargs)
         except TypeError:
@@ -1132,6 +1144,10 @@ def _emit_runner_audit(
                 "user_id",
                 "role",
                 "sandbox_backend",
+                "subagent_name",
+                "subagent_source",
+                "parent_session_id",
+                "subagent_depth",
             ):
                 kwargs.pop(new_field, None)
             audit.log_decision(**kwargs)
