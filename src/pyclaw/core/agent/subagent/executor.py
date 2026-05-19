@@ -81,6 +81,9 @@ class SubAgentExecutor:
         memory_store: Any = None,
         audit_logger: logging.Logger | None = None,
         default_model: str | None = None,
+        tool_approval_hook: Any = None,
+        decision_audit_logger: Any = None,
+        channel: str = "web",
     ) -> None:
         self._tools = tool_registry
         self._settings = settings
@@ -90,6 +93,9 @@ class SubAgentExecutor:
             llm_client, "default_model", None
         )
         self._audit = audit_logger or logging.getLogger(_AUDIT_LOGGER_NAME)
+        self._approval_hook = tool_approval_hook
+        self._decision_audit = decision_audit_logger
+        self._channel = channel
 
     async def run(
         self,
@@ -100,6 +106,13 @@ class SubAgentExecutor:
         call_id: str = "",
     ) -> SubAgentRunResult:
         sub_ctx = self._build_sub_context(manifest, parent_ctx)
+
+        if self._approval_hook is None:
+            self._approval_hook = parent_ctx.extras.get("tool_approval_hook")
+        if self._decision_audit is None:
+            self._decision_audit = parent_ctx.extras.get("decision_audit_logger")
+        if "channel" in parent_ctx.extras:
+            self._channel = parent_ctx.extras.get("channel", self._channel)
 
         effective_model = self._resolve_model(manifest)
         max_turns = manifest.max_turns or self._settings.default_max_turns
@@ -123,6 +136,8 @@ class SubAgentExecutor:
                     max_turns=max_turns,
                     allowed_tools=allowed_tools,
                     sub_ctx=sub_ctx,
+                    parent_ctx=parent_ctx,
+                    manifest=manifest,
                 ),
                 timeout=timeout_s,
             )
@@ -260,6 +275,8 @@ class SubAgentExecutor:
         max_turns: int,
         allowed_tools: set[str] | None,
         sub_ctx: ToolContext,
+        parent_ctx: ToolContext,
+        manifest: AgentManifest,
     ) -> tuple[SubagentOutcome, int, dict[str, int]]:
         usage_acc = {"input_tokens": 0, "output_tokens": 0}
         turns = 0
@@ -304,7 +321,7 @@ class SubAgentExecutor:
                 break
 
             tool_results = await self._dispatch_tool_calls(
-                tool_calls, allowed_tools, sub_ctx
+                tool_calls, allowed_tools, sub_ctx, parent_ctx, manifest
             )
 
             for call, result in zip(tool_calls, tool_results, strict=False):
@@ -343,9 +360,13 @@ class SubAgentExecutor:
         tool_calls: list[dict[str, Any]],
         allowed_tools: set[str] | None,
         sub_ctx: ToolContext,
+        parent_ctx: ToolContext,
+        manifest: AgentManifest,
     ) -> list[ToolResult]:
-        gated_calls: list[dict[str, Any]] = []
+        from pyclaw.core.agent import approval_gate
+
         prebuilt_results: dict[int, ToolResult] = {}
+        survived: list[tuple[int, dict[str, Any]]] = []
 
         for idx, call in enumerate(tool_calls):
             fn = call.get("function") or {}
@@ -377,19 +398,98 @@ class SubAgentExecutor:
                 )
                 continue
 
-            gated_calls.append(call)
+            survived.append((idx, call))
+
+        parent_tier = parent_ctx.extras.get("permission_tier", "approval")
+        subagent_extras = {
+            "subagent_name": manifest.name,
+            "subagent_source": manifest.source,
+            "parent_session_id": parent_ctx.session_id,
+            "subagent_depth": sub_ctx.subagent_depth,
+        }
+
+        parsed_for_helper: list[
+            tuple[dict[str, Any], str, dict[str, Any]]
+        ] = []
+        for _idx, call in survived:
+            fn = call.get("function") or {}
+            requested = fn.get("name") or ""
+            raw_args = fn.get("arguments") or {}
+            if isinstance(raw_args, str):
+                import json as _json
+
+                try:
+                    raw_args = _json.loads(raw_args)
+                except Exception:
+                    raw_args = {"_raw": raw_args}
+            parsed_for_helper.append((call, requested, raw_args))
+
+        gate_outcome = approval_gate.evaluate_calls(
+            parsed_calls=parsed_for_helper,
+            tools=self._tools,
+            tool_ctx=sub_ctx,
+            per_turn_tier=parent_tier,
+            per_turn_source="inherited-from-parent",
+            tool_approval_hook=self._approval_hook,
+            audit_logger=self._decision_audit,
+            channel=self._channel,
+            session_id=sub_ctx.session_id,
+            user_id=parent_ctx.user_id,
+            role=parent_ctx.role,
+            sandbox_backend=getattr(parent_ctx.sandbox_policy, "backend", None),
+            subagent_extras=subagent_extras,
+        )
+
+        if gate_outcome.needs_hook and self._approval_hook is None:
+            approval_gate.apply_no_hook_denials(
+                outcome=gate_outcome,
+                audit_logger=self._decision_audit,
+                channel=self._channel,
+                session_id=sub_ctx.session_id,
+                user_id=parent_ctx.user_id,
+                role=parent_ctx.role,
+                sandbox_backend=getattr(parent_ctx.sandbox_policy, "backend", None),
+                subagent_extras=subagent_extras,
+            )
+        elif gate_outcome.needs_hook:
+            await approval_gate.invoke_hook_and_apply_decisions(
+                outcome=gate_outcome,
+                tool_approval_hook=self._approval_hook,
+                session_id=sub_ctx.session_id,
+            )
+
+        approved_ids = {c.get("id", "") for c in gate_outcome.auto_approved}
+        denied_ids = gate_outcome.auto_denied
+
+        for idx, call in survived:
+            cid = call.get("id", "")
+            if cid in denied_ids:
+                prebuilt_results[idx] = error_result(cid, denied_ids[cid])
+
+        approved_calls = [
+            call for _idx, call in survived if call.get("id", "") in approved_ids
+        ]
 
         executed: list[ToolResult] = []
-        if gated_calls:
-            executed = await execute_tool_calls(self._tools, gated_calls, sub_ctx)
+        if approved_calls:
+            executed = await execute_tool_calls(self._tools, approved_calls, sub_ctx)
+
+        executed_by_id: dict[str, ToolResult] = {}
+        for call, result in zip(approved_calls, executed, strict=False):
+            executed_by_id[call.get("id", "")] = result
 
         results: list[ToolResult] = []
-        executed_iter = iter(executed)
         for idx in range(len(tool_calls)):
             if idx in prebuilt_results:
                 results.append(prebuilt_results[idx])
             else:
-                results.append(next(executed_iter))
+                cid = tool_calls[idx].get("id", "")
+                if cid in executed_by_id:
+                    results.append(executed_by_id[cid])
+                else:
+                    results.append(
+                        error_result(cid, "internal: missing dispatch result")
+                    )
         return results
 
     @staticmethod

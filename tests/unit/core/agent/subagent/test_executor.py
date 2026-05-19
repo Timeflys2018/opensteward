@@ -517,3 +517,255 @@ class TestToolCallIdPropagation:
             "(Anthropic Bedrock requires tool_use_id <-> tool_result match), "
             "NOT the tool's internal call_id which is empty by design"
         )
+
+
+@pytest.mark.asyncio
+class TestApprovalHookIntegration:
+    """Verifies that sub-agent inner tool calls flow through ToolApprovalHook
+    (fix-subagent-approval-hook). V1 of sub-agent system bypassed the hook
+    entirely; this class pins that the new helper is invoked."""
+
+    async def test_hook_invoked_with_sub_session_id(self, tmp_path: Path) -> None:
+        tools = ToolRegistry()
+        bash = _CaptureTool("bash", tool_class="write", side_effect=True)
+        tools.register(bash)
+
+        class _Hook:
+            def __init__(self) -> None:
+                self.before_calls = []
+
+            def should_gate(self, name, ctx=None):
+                return True
+
+            async def before_tool_execution(self, tool_calls, *, session_id, tier):
+                self.before_calls.append({"session_id": session_id, "tier": tier})
+                return ["approve"]
+
+        hook = _Hook()
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="",
+                    tool_calls=[_llm_tool_call(call_id="b1", name="bash")],
+                ),
+                _StubLLMResponse(text="done"),
+            ]
+        )
+        executor = SubAgentExecutor(
+            tool_registry=tools,
+            settings=_settings(),
+            llm_client=llm,
+            tool_approval_hook=hook,
+        )
+        manifest = AgentManifest(name="oracle", description="x")
+        parent = _ctx(workspace_path=tmp_path, permission_tier="approval")
+
+        await executor.run(manifest, "t", parent, call_id="c1")
+
+        assert len(hook.before_calls) == 1
+        assert "#sub:" in hook.before_calls[0]["session_id"]
+        assert hook.before_calls[0]["tier"] == "approval"
+
+    async def test_denied_call_returns_error_result(self, tmp_path: Path) -> None:
+        tools = ToolRegistry()
+        bash = _CaptureTool("bash", tool_class="write", side_effect=True)
+        tools.register(bash)
+
+        class _Hook:
+            def should_gate(self, name, ctx=None):
+                return True
+
+            async def before_tool_execution(self, tool_calls, *, session_id, tier):
+                return ["deny"]
+
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="",
+                    tool_calls=[_llm_tool_call(call_id="b1", name="bash")],
+                ),
+                _StubLLMResponse(text="done"),
+            ]
+        )
+        executor = SubAgentExecutor(
+            tool_registry=tools,
+            settings=_settings(),
+            llm_client=llm,
+            tool_approval_hook=_Hook(),
+        )
+        manifest = AgentManifest(name="oracle", description="x")
+        parent = _ctx(workspace_path=tmp_path, permission_tier="approval")
+
+        await executor.run(manifest, "t", parent, call_id="c1")
+
+        assert bash.invocations == [], "denied call must NOT reach BashTool.execute"
+
+    async def test_no_hook_with_forced_tier_denies(
+        self, tmp_path: Path
+    ) -> None:
+        """Byte-equivalent to runner.py: no hook + non-forced approval call =
+        auto-approve (decided_by='auto:not-gated'); no hook + forced_tier
+        call = auto-deny (decided_by='auto:no-hook')."""
+
+        tools = ToolRegistry()
+
+        @dataclass
+        class _ServerCfg:
+            forced_tier: str = "approval"
+
+        forced_tool = _CaptureTool(
+            "untrusted:do_thing", tool_class="write", side_effect=True
+        )
+        forced_tool.server_config = _ServerCfg()
+        forced_tool.server_name = "untrusted"
+        tools.register(forced_tool)
+
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="",
+                    tool_calls=[
+                        _llm_tool_call(call_id="b1", name="untrusted:do_thing")
+                    ],
+                ),
+                _StubLLMResponse(text="done"),
+            ]
+        )
+        executor = _build_executor(tools=tools, llm=llm)
+        manifest = AgentManifest(
+            name="oracle",
+            description="x",
+            allowed_tools=["untrusted:do_thing"],
+        )
+        parent = _ctx(workspace_path=tmp_path, permission_tier="yolo")
+
+        await executor.run(manifest, "t", parent, call_id="c1")
+
+        assert forced_tool.invocations == [], (
+            "forced_tier=approval with no hook must deny (no-hook fail-closed "
+            "for the gated subset, matches runner.py:804-818)"
+        )
+
+    async def test_read_only_parent_auto_denies_write_in_subagent(
+        self, tmp_path: Path
+    ) -> None:
+        tools = ToolRegistry()
+        bash = _CaptureTool("bash", tool_class="write", side_effect=True)
+        tools.register(bash)
+        read = _CaptureTool("read", tool_class="read")
+        tools.register(read)
+
+        class _Hook:
+            def should_gate(self, name, ctx=None):
+                return True
+
+            async def before_tool_execution(self, tool_calls, *, session_id, tier):
+                raise AssertionError("should not be called for read-only auto-deny")
+
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="",
+                    tool_calls=[_llm_tool_call(call_id="b1", name="bash")],
+                ),
+                _StubLLMResponse(text="done"),
+            ]
+        )
+        executor = SubAgentExecutor(
+            tool_registry=tools,
+            settings=_settings(),
+            llm_client=llm,
+            tool_approval_hook=_Hook(),
+        )
+        manifest = AgentManifest(name="oracle", description="x")
+        parent = _ctx(workspace_path=tmp_path, permission_tier="read-only")
+
+        await executor.run(manifest, "t", parent, call_id="c1")
+
+        assert bash.invocations == [], (
+            "read-only parent must auto-deny write-class tool inside sub-agent "
+            "without invoking the hook"
+        )
+
+    async def test_audit_includes_subagent_enrichment_fields(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        import json
+        import logging as _logging
+
+        tools = ToolRegistry()
+        read = _CaptureTool("read", tool_class="read")
+        tools.register(read)
+        from pyclaw.infra.audit_logger import AuditLogger as _AL
+
+        decision_audit = _AL()
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="",
+                    tool_calls=[_llm_tool_call(call_id="r1", name="read")],
+                ),
+                _StubLLMResponse(text="done"),
+            ]
+        )
+        executor = SubAgentExecutor(
+            tool_registry=tools,
+            settings=_settings(),
+            llm_client=llm,
+            decision_audit_logger=decision_audit,
+        )
+        manifest = AgentManifest(name="oracle", description="x")
+        parent = _ctx(workspace_path=tmp_path, permission_tier="yolo")
+
+        with caplog.at_level(_logging.INFO, logger="pyclaw.audit.tool_approval"):
+            await executor.run(manifest, "t", parent, call_id="c1")
+
+        records = [
+            r for r in caplog.records if r.name == "pyclaw.audit.tool_approval"
+        ]
+        assert len(records) >= 1
+        payload = json.loads(records[0].message)
+        assert payload["subagent_name"] == "oracle"
+        assert payload["subagent_source"] == "user"
+        assert payload["parent_session_id"] == parent.session_id
+        assert payload["subagent_depth"] == 1
+
+    async def test_hook_pulled_from_parent_extras_when_executor_unset(
+        self, tmp_path: Path
+    ) -> None:
+        tools = ToolRegistry()
+        bash = _CaptureTool("bash", tool_class="write", side_effect=True)
+        tools.register(bash)
+
+        class _Hook:
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def should_gate(self, name, ctx=None):
+                return True
+
+            async def before_tool_execution(self, tool_calls, *, session_id, tier):
+                self.calls += 1
+                return ["approve"]
+
+        hook = _Hook()
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="",
+                    tool_calls=[_llm_tool_call(call_id="b1", name="bash")],
+                ),
+                _StubLLMResponse(text="done"),
+            ]
+        )
+        executor = _build_executor(tools=tools, llm=llm)
+        manifest = AgentManifest(name="oracle", description="x")
+        parent = _ctx(workspace_path=tmp_path, permission_tier="approval")
+        parent.extras["tool_approval_hook"] = hook
+
+        await executor.run(manifest, "t", parent, call_id="c1")
+
+        assert hook.calls == 1, (
+            "executor with __init__ tool_approval_hook=None should fall back to "
+            "parent_ctx.extras['tool_approval_hook'] at run() time"
+        )

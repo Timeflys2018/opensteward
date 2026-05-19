@@ -166,6 +166,8 @@ async def create_agent_runner_deps(
                 llm_client=llm,
                 memory_store=memory_store,
                 default_model=settings.agent.default_model,
+                tool_approval_hook=tool_approval_hook,
+                decision_audit_logger=None,
             )
             tools.register(
                 SubAgentTool(
