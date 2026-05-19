@@ -39,14 +39,15 @@ def test_invariant_01_should_gate_signature_sync() -> None:
 
 
 def test_invariant_02_actually_gated_partition_in_runner() -> None:
-    src = Path("src/pyclaw/core/agent/runner.py").read_text()
-    assert "actually_gated" in src
-    assert "ToolApprovalRequest" in src
-    assert "auto:not-gated" in src
+    runner_src = Path("src/pyclaw/core/agent/runner.py").read_text()
+    gate_src = Path("src/pyclaw/core/agent/approval_gate.py").read_text()
+    assert "needs_hook" in gate_src
+    assert "ToolApprovalRequest" in runner_src
+    assert "auto:not-gated" in gate_src
 
 
 def test_invariant_03_forced_tier_de_escalation_rank_unchanged() -> None:
-    src = Path("src/pyclaw/core/agent/runner.py").read_text()
+    src = Path("src/pyclaw/core/agent/approval_gate.py").read_text()
     assert '"read-only": 2' in src
     assert '"approval": 1' in src
     assert '"yolo": 0' in src
@@ -54,7 +55,7 @@ def test_invariant_03_forced_tier_de_escalation_rank_unchanged() -> None:
 
 
 def test_invariant_04_tier_source_literal_preserved() -> None:
-    src = Path("src/pyclaw/core/agent/runner.py").read_text()
+    src = Path("src/pyclaw/core/agent/approval_gate.py").read_text()
     assert '"forced-by-server-config"' in src
 
 

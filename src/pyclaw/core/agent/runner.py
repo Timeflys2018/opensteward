@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from pyclaw.core.agent import approval_gate
 from pyclaw.core.agent.compaction import estimate_messages_tokens, take_checkpoint
 from pyclaw.core.agent.incomplete_turn import classify_turn, retry_message_for
 from pyclaw.core.agent.llm import (
@@ -297,6 +298,11 @@ async def run_agent_stream(
             tool_ctx.extras.setdefault("task_manager", deps.task_manager)
         if deps.mcp_death_handler is not None:
             tool_ctx.extras.setdefault("mcp_death_handler", deps.mcp_death_handler)
+        if deps.audit_logger is not None:
+            tool_ctx.extras.setdefault("decision_audit_logger", deps.audit_logger)
+        if deps.tool_approval_hook is not None:
+            tool_ctx.extras.setdefault("tool_approval_hook", deps.tool_approval_hook)
+        tool_ctx.extras.setdefault("channel", deps.channel)
 
         skills_prompt_str: str | None = None
         if tool_workspace_path and deps.skill_provider:
@@ -683,37 +689,6 @@ async def run_agent_stream(
                 "per-turn" if request.permission_tier_override is not None else "channel-default"
             )
 
-            _RANK = {"read-only": 2, "approval": 1, "yolo": 0}
-
-            per_call_evaluated: list[
-                tuple[dict[str, Any], str, dict[str, Any], str, PermissionTier, str, str | None]
-            ] = []
-            for call, llm_tool_name, raw_args in parsed_calls:
-                tool_obj = deps.tools.get(llm_tool_name) if llm_tool_name else None
-                canonical_name = (
-                    getattr(tool_obj, "name", llm_tool_name) if tool_obj is not None else llm_tool_name
-                )
-                forced = None
-                cfg = getattr(tool_obj, "server_config", None) if tool_obj is not None else None
-                if cfg is not None:
-                    forced = getattr(cfg, "forced_tier", None)
-                if forced is not None and _RANK[forced] > _RANK[per_turn_tier]:
-                    call_tier: PermissionTier = forced
-                    tier_source = "forced-by-server-config"
-                    forced_server = getattr(tool_obj, "server_name", None)
-                else:
-                    call_tier = per_turn_tier
-                    tier_source = per_turn_source
-                    forced_server = None
-                per_call_evaluated.append(
-                    (call, llm_tool_name, raw_args, canonical_name, call_tier, tier_source, forced_server)
-                )
-
-            denied_ids: dict[str, str] = {}
-            actually_gated: list[
-                tuple[dict[str, Any], str, dict[str, Any], str, str | None]
-            ] = []
-
             audit_user_id = request.user_id
             audit_role = request.role
             audit_sandbox_backend = (
@@ -722,121 +697,49 @@ async def run_agent_stream(
                 else None
             )
 
-            for call, llm_tool_name, raw_args, canonical_name, call_tier, tier_source, forced_server in per_call_evaluated:
-                cid = call.get("id", "")
-                if call_tier == "yolo":
-                    _emit_runner_audit(
-                        deps, request.session_id, deps.channel,
-                        canonical_name, cid, call_tier,
-                        decision="approve", decided_by="auto:yolo",
-                        tier_source=tier_source, forced_server=forced_server,
-                        user_id=audit_user_id, role=audit_role,
-                        sandbox_backend=audit_sandbox_backend,
-                    )
-                elif call_tier == "read-only":
-                    tool_obj = deps.tools.get(llm_tool_name) if llm_tool_name else None
-                    cls = getattr(tool_obj, "tool_class", "write")
-                    if cls == "write":
-                        denied_ids[cid] = (
-                            f"Tool '{canonical_name}' is not available in read-only mode. "
-                            "(Mode can be changed in the input footer.)"
-                        )
-                        _emit_runner_audit(
-                            deps, request.session_id, deps.channel,
-                            canonical_name, cid, call_tier,
-                            decision="deny", decided_by="auto:read-only",
-                            tier_source=tier_source, forced_server=forced_server,
-                            user_id=audit_user_id, role=audit_role,
-                            sandbox_backend=audit_sandbox_backend,
-                        )
-                    else:
-                        _emit_runner_audit(
-                            deps, request.session_id, deps.channel,
-                            canonical_name, cid, call_tier,
-                            decision="approve", decided_by="auto:read-only",
-                            tier_source=tier_source, forced_server=forced_server,
-                            user_id=audit_user_id, role=audit_role,
-                            sandbox_backend=audit_sandbox_backend,
-                        )
-                else:
-                    is_forced = tier_source == "forced-by-server-config"
-                    hook = deps.tool_approval_hook
-                    if is_forced:
-                        actually_gated.append(
-                            (call, canonical_name, raw_args, tier_source, forced_server)
-                        )
-                    elif hook is not None:
-                        try:
-                            try:
-                                gate = hook.should_gate(canonical_name, tool_ctx)
-                            except TypeError:
-                                gate = hook.should_gate(canonical_name)
-                        except Exception:
-                            import logging
-                            logging.getLogger(__name__).exception(
-                                "should_gate raised for %s; treating as gated (fail-closed)",
-                                canonical_name,
-                            )
-                            gate = True
-                        if gate:
-                            actually_gated.append(
-                                (call, canonical_name, raw_args, tier_source, forced_server)
-                            )
-                        else:
-                            _emit_runner_audit(
-                                deps, request.session_id, deps.channel,
-                                canonical_name, cid, call_tier,
-                                decision="approve", decided_by="auto:not-gated",
-                                tier_source=tier_source, forced_server=forced_server,
-                                user_id=audit_user_id, role=audit_role,
-                                sandbox_backend=audit_sandbox_backend,
-                            )
-                    else:
-                        _emit_runner_audit(
-                            deps, request.session_id, deps.channel,
-                            canonical_name, cid, call_tier,
-                            decision="approve", decided_by="auto:not-gated",
-                            tier_source=tier_source, forced_server=forced_server,
-                            user_id=audit_user_id, role=audit_role,
-                            sandbox_backend=audit_sandbox_backend,
-                        )
+            gate_outcome = approval_gate.evaluate_calls(
+                parsed_calls=parsed_calls,
+                tools=deps.tools,
+                tool_ctx=tool_ctx,
+                per_turn_tier=per_turn_tier,
+                per_turn_source=per_turn_source,
+                tool_approval_hook=deps.tool_approval_hook,
+                audit_logger=deps.audit_logger,
+                channel=deps.channel,
+                session_id=request.session_id,
+                user_id=audit_user_id,
+                role=audit_role,
+                sandbox_backend=audit_sandbox_backend,
+                subagent_extras=None,
+            )
 
-            if actually_gated and deps.tool_approval_hook is None:
-                for call, canonical_name, _raw, tier_source, forced_server in actually_gated:
-                    cid = call.get("id", "")
-                    denied_ids[cid] = (
-                        f"Tool '{canonical_name}' requires approval but no approval hook "
-                        "is configured for this channel."
-                    )
-                    _emit_runner_audit(
-                        deps, request.session_id, deps.channel,
-                        canonical_name, cid, "approval",
-                        decision="deny", decided_by="auto:no-hook",
-                        tier_source=tier_source, forced_server=forced_server,
-                        user_id=audit_user_id, role=audit_role,
-                        sandbox_backend=audit_sandbox_backend,
-                    )
-
-            if actually_gated and deps.tool_approval_hook is not None:
-                for call, canonical_name, raw_args, _ts, _fs in actually_gated:
+            if gate_outcome.needs_hook and deps.tool_approval_hook is None:
+                approval_gate.apply_no_hook_denials(
+                    outcome=gate_outcome,
+                    audit_logger=deps.audit_logger,
+                    channel=deps.channel,
+                    session_id=request.session_id,
+                    user_id=audit_user_id,
+                    role=audit_role,
+                    sandbox_backend=audit_sandbox_backend,
+                    subagent_extras=None,
+                )
+            elif gate_outcome.needs_hook:
+                for call, canonical_name, raw_args in approval_gate.gated_calls_for_event_emission(
+                    gate_outcome
+                ):
                     yield ToolApprovalRequest(
                         tool_call_id=call.get("id", ""),
                         tool_name=canonical_name,
                         args=raw_args,
                     )
-                decisions = await deps.tool_approval_hook.before_tool_execution(
-                    [
-                        {"id": c.get("id", ""), "name": cn, "args": ra}
-                        for c, cn, ra, _ts, _fs in actually_gated
-                    ],
+                await approval_gate.invoke_hook_and_apply_decisions(
+                    outcome=gate_outcome,
+                    tool_approval_hook=deps.tool_approval_hook,
                     session_id=request.session_id,
-                    tier="approval",
                 )
-                for idx, decision in enumerate(decisions):
-                    call, canonical_name, _ra, _ts, _fs = actually_gated[idx]
-                    if decision == "deny":
-                        cid = call.get("id", "")
-                        denied_ids[cid] = f"Tool '{canonical_name}' was denied by approval hook."
+
+            denied_ids: dict[str, str] = gate_outcome.auto_denied
 
             if denied_ids:
                 response.tool_calls = [
