@@ -251,6 +251,7 @@ graph TB
 | **TaskManager** | ✅ | 集中式异步任务生命周期、K8s 级优雅关闭 |
 | **自我进化** | ✅ | SOP 提取 + Curator 生命周期（30d/90d）+ ForgetTool + Skill Graduation + CLI |
 | **Session 亲和网关** | ✅ | Active-active 多 worker 水平扩展、Redis 亲和注册 + PubSub 转发、PUBLISH-0 检测自动 failover |
+| **子代理系统** | ✅ | 5 层 discovery、`.md + frontmatter` 清单、独立上下文窗口、tier/sandbox/memory 继承、depth-1 限制、`/agents` 斜杠命令。MIT 许可清洁（零打包 persona）。见[子代理指南](./docs/zh/subagents.md)。 |
 | **Dreaming 引擎** | 🔲 | 规划中：Light/Deep/REM 三阶段记忆整理 |
 
 **测试统计：** 2168 单元/集成测试 + 10 E2E · ~12K 行 Python · 110 个源文件
@@ -509,7 +510,7 @@ PyClaw 当前的隔离模型是**单租户或可信团队** — Session 数据�
 - ✅ **MCP 客户端** — Anthropic Model Context Protocol 集成：stdio 服务器、双名 adapter 模式、per-server `forced_tier`（仅可降级）、`/mcp list/restart/logs`、非阻塞启动、`/health` advisory `mcp` 字段、日志密钥 redact（Sprint 2）
 - ✅ **用户隔离 + srt 沙箱** — Per-user tier profile + 角色权限 + `@anthropic-ai/sandbox-runtime`（macOS Seatbelt / Linux bubblewrap+seccomp）、11 条架构不变量（Sprint 3，2026-05-16 ship）
 - ✅ **Tier 2 内置工具** — 进程内 `web_fetch` / `grep` / `glob`（沙箱友好，在 `tier=read-only` 下仍可用），可选 `fetch_mcp_resource`（默认关闭），加 `.claude/skills/` 跨生态 7 源发现 —— 跨读 superpowers / Claude Code / OpenCode / Crush / Cursor 2.4 / DeepSeek-TUI 生态（Sprint 4'，2026-05-18 ship）
-- 🔲 **Sub-Agent 系统 (A')** — 专业化 agent persona（Markdown + YAML frontmatter）、5 层 discovery、depth-1 enforcement、parent-tier 继承；**下一个 sprint**（`openspec/changes/add-subagent-system/`）
+- ✅ **Sub-Agent 系统 (A')** — 专业化 agent persona（Markdown + YAML frontmatter）、5 层 discovery、depth-1 enforcement、parent-tier 继承、`/agents` 斜杠命令、MIT 许可清洁分发（Sprint 5，2026-05-18 上线）
 - 🔲 **Dreaming 引擎** — Light/Deep/REM 三阶段记忆整理（提取 → 聚类 → 图谱）
 - 🔲 **PostgreSQL+pgvector** — 生产级记忆后端（多 pod K8s 部署）
 - 🔲 **Plugin 平台 (B)** — 跨 5 类注册表的统一扩展协议；**V2+ backlog**，触发条件 ≥3 个第三方 plugin 需求 或 PyClaw 用户数 ≥ 10k（参见 [strategic roadmap §四反模式第 3 条](./DailyWork/planning/exploration/2026-05-15-strategic-roadmap-coding-agent.md) "marketplace 基建 < 10k 用户 premature"）

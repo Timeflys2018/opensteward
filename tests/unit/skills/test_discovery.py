@@ -9,7 +9,7 @@ import pytest
 from pyclaw.infra.settings import SkillSettings
 from pyclaw.skills.discovery import (
     _is_valid_skill_dir,
-    _scan_directory,
+    _scan_skills_directory as _scan_directory,
     _validate_path_containment,
     discover_skills,
 )

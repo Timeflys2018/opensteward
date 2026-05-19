@@ -248,3 +248,17 @@ The Web channel **intentionally does not** use Layer 2 — the Web SPA's tier pi
 Feishu has no UI widget, only a `/tier <tier>` slash command. Layer 2 lets a Feishu user send `/tier yolo` once in a chat → writes `pyclaw:feishu:tier:{sessionKey}` Redis key (TTL 7d) → all subsequent messages in that chat use `yolo`, **without leaking** to other chats / other users, and `/new` doesn't reset (Sprint 1 invariant).
 
 If a future iteration adds a `/tier` slash command to Web, `web/chat.py:445` must be updated to read `get_session_tier` simultaneously.
+
+## Sub-Agent Tier Inheritance
+
+When the main agent spawns a sub-agent (per [sub-agents guide](./subagents.md)),
+every tool call inside the sub-agent loop evaluates against the **parent's**
+effective tier at spawn time. Sub-agents have **no per-turn override of their
+own** — there is no `chat.send` event for a sub-agent (the spawn is internal),
+so layers 1–2 above never apply to sub-agent inner calls. Sub-agents inherit
+the parent's resolved tier as the sole baseline, and `forced_tier` from MCP
+server config still applies (de-escalation only).
+
+Escalation is **impossible by construction**: `AgentManifest` has no
+`permission_tier` field, and `SubAgentExecutor.run()` does not accept a tier
+kwarg. A `read-only` parent never spawns a `yolo` sub-agent.

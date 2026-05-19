@@ -226,3 +226,16 @@ Web 渠道**故意不**用 Layer 2 — 因为 Web SPA 有 tier pill 控件,local
 Feishu 没有 UI 控件,只有 `/tier <tier>` slash 命令。Layer 2 让飞书用户在某个 chat 里发一次 `/tier yolo` → 写入 `pyclaw:feishu:tier:{sessionKey}` Redis key (TTL 7 天)→ 后续这个 chat 所有消息都 yolo,**不传染**到其他 chat / 其他用户,`/new` 不重置(Sprint 1 invariant)。
 
 如果将来 Web 增加 `/tier` slash 命令,需要同时把 `web/chat.py` 第 445 行的 `session_tier=None` 改成读 `get_session_tier`。
+
+## 子代理的 Tier 继承
+
+主 agent 派生子代理时（详见 [子代理指南](./subagents.md)），子代理循环内的
+每个工具调用评估的是**派生那一刻父代理的有效 tier**。子代理**没有自己的
+per-turn override** —— 子代理不存在 `chat.send` 事件（派生是 agent 内部
+行为），所以上面的 layer 1–2 永远不应用于子代理的内部调用。子代理把父代理
+解析出的 tier 作为唯一基线继承，MCP server 的 `forced_tier` 仍然生效（仅
+能 de-escalate）。
+
+升级是**结构性不可能**：`AgentManifest` 没有 `permission_tier` 字段，
+`SubAgentExecutor.run()` 不接受 tier kwarg。`read-only` 父代理永远不会
+派生 `yolo` 子代理。

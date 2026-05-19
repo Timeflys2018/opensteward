@@ -457,6 +457,33 @@ class SandboxSettings(BaseSettings):
     )
 
 
+class SubAgentSettings(BaseSettings):
+    enabled: bool = True
+    workspace_subagents_dir: str = Field("agents", alias="workspaceSubagentsDir")
+    project_subagents_dir: str = Field(".agents/agents", alias="projectSubagentsDir")
+    project_claude_subagents_dir: str = Field(
+        ".claude/agents", alias="projectClaudeSubagentsDir"
+    )
+    personal_subagents_dir: str = Field(
+        "~/.agents/agents", alias="personalSubagentsDir"
+    )
+    managed_subagents_dir: str = Field(
+        "~/.openclaw/agents", alias="managedSubagentsDir"
+    )
+    model_routing: dict[str, str] = Field(
+        default_factory=dict, alias="modelRouting"
+    )
+    default_max_turns: int = Field(30, alias="defaultMaxTurns")
+    default_timeout_seconds: float = Field(300.0, alias="defaultTimeoutSeconds")
+    max_depth: int = Field(1, alias="maxDepth")
+
+    model_config = SettingsConfigDict(
+        env_prefix="PYCLAW_SUBAGENT_",
+        populate_by_name=True,
+        extra="ignore",
+    )
+
+
 class Settings(BaseSettings):
     server: ServerSettings = Field(default_factory=lambda: ServerSettings())
     redis: RedisSettings = Field(default_factory=lambda: RedisSettings())
@@ -471,6 +498,7 @@ class Settings(BaseSettings):
     evolution: EvolutionSettings = Field(default_factory=lambda: EvolutionSettings())
     affinity: AffinitySettings = Field(default_factory=lambda: AffinitySettings())
     sandbox: SandboxSettings = Field(default_factory=lambda: SandboxSettings())
+    subagent: SubAgentSettings = Field(default_factory=lambda: SubAgentSettings())
     mcp: McpSettings = Field(default_factory=_default_mcp_settings)
     builtin_tools: BuiltinToolSettings = Field(
         default_factory=lambda: BuiltinToolSettings(), alias="builtinTools"

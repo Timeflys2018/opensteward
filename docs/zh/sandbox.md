@@ -211,3 +211,14 @@ PyClaw 会输出 CRITICAL 警告，且 `/health.sandbox.warning` 会带上 overr
 ```bash
 journalctl -u pyclaw | grep tool_approval_decision | jq 'select(.sandbox_backend == "srt")'
 ```
+
+## 子代理共享 Sandbox
+
+子代理（详见 [子代理指南](./subagents.md)）**按引用共享父代理的
+`sandbox_policy`**。清单里没有 sandbox 覆盖字段，executor 也不接受相关参数。
+父代理运行在 `sandbox.policy = "srt"` 时，子代理循环内每次 `bash` 调用都被
+同一个 `SrtPolicy` 实例包裹，**零新代码**。
+
+`production_require_sandbox = true` 因此可以传递性传播：
+`NoSandboxPolicy` 在启动时拒绝加载，所以主代理和子代理在生产环境都无法
+脱离沙箱运行。

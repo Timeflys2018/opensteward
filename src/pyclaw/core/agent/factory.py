@@ -148,6 +148,33 @@ async def create_agent_runner_deps(
     if external_tool_registrar is not None:
         external_tool_registrar(tools)
 
+    if settings.subagent.enabled:
+        from pyclaw.core.agent.subagent import (
+            SubAgentExecutor,
+            SubAgentRegistry,
+            SubAgentTool,
+        )
+
+        subagent_workspace_path = resolver.resolve("default")
+        subagent_registry = SubAgentRegistry(
+            settings.subagent, workspace_path=subagent_workspace_path
+        )
+        if subagent_registry.list_all():
+            subagent_executor = SubAgentExecutor(
+                tool_registry=tools,
+                settings=settings.subagent,
+                llm_client=llm,
+                memory_store=memory_store,
+                default_model=settings.agent.default_model,
+            )
+            tools.register(
+                SubAgentTool(
+                    executor=subagent_executor,
+                    registry=subagent_registry,
+                    settings=settings.subagent,
+                )
+            )
+
     return AgentRunnerDeps(
         llm=llm,
         tools=tools,

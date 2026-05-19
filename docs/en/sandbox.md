@@ -221,3 +221,15 @@ Every tool decision under sandbox emits an audit line including
 ```bash
 journalctl -u pyclaw | grep tool_approval_decision | jq 'select(.sandbox_backend == "srt")'
 ```
+
+## Sub-Agent Sandbox Sharing
+
+Sub-agents (per [sub-agents guide](./subagents.md)) **share the parent
+agent's `sandbox_policy` by reference**. There is no per-manifest sandbox
+override and no executor parameter that accepts one. If the parent runs
+under `sandbox.policy = "srt"`, every `bash` call inside a sub-agent loop
+is wrapped by the same `SrtPolicy` instance with zero new code.
+
+`production_require_sandbox = true` therefore propagates transitively:
+`NoSandboxPolicy` refuses to load at boot, so neither the main agent nor
+any sub-agent can run unsandboxed in production.

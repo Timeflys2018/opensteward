@@ -864,3 +864,17 @@ def register_builtin_commands(registry: CommandRegistry) -> None:
             requires_idle=False,
         )
     )
+
+    from pyclaw.core.commands.agents import cmd_agents
+
+    registry.register(
+        CommandSpec(
+            name="/agents",
+            handler=cmd_agents,
+            category="subagent",
+            help_text="管理 sub-agent 注册（列出/查看详情/重载 .md 清单）",
+            args_hint="list | info <name> | reload",
+            channels=ALL_CHANNELS,
+            requires_idle=False,
+        )
+    )

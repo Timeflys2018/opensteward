@@ -56,6 +56,10 @@ class AuditLogger:
         role: Literal["admin", "member"] | None = None,
         sandbox_backend: Literal["srt", "none"] | None = None,
         reason: str | None = None,
+        subagent_name: str | None = None,
+        subagent_source: str | None = None,
+        parent_session_id: str | None = None,
+        subagent_depth: int | None = None,
     ) -> None:
         """Emit one audit line. ``decided_by`` is one of :data:`DecidedBy` or
         a user identifier string (Web ``user_id`` or Feishu ``open_id``).
@@ -96,6 +100,14 @@ class AuditLogger:
             payload["sandbox_backend"] = sandbox_backend
         if reason is not None:
             payload["reason"] = reason
+        if subagent_name is not None:
+            payload["subagent_name"] = subagent_name
+        if subagent_source is not None:
+            payload["subagent_source"] = subagent_source
+        if parent_session_id is not None:
+            payload["parent_session_id"] = parent_session_id
+        if subagent_depth is not None:
+            payload["subagent_depth"] = subagent_depth
 
         self._logger.info(json.dumps(payload, separators=(",", ":"), sort_keys=False))
 

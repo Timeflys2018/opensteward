@@ -6,6 +6,7 @@ from typing import Any
 
 import yaml
 
+from pyclaw.discovery_helpers import _extract_frontmatter
 from pyclaw.skills.models import (
     InstallSpec,
     SkillManifest,
@@ -18,17 +19,7 @@ logger = logging.getLogger(__name__)
 _VALID_INSTALL_KINDS = frozenset({"brew", "node", "uv", "go", "download"})
 
 
-def _extract_frontmatter(content: str) -> tuple[str, str]:
-    if not content.startswith("---"):
-        raise SkillParseError("No YAML frontmatter found (file must start with ---)")
-
-    end_index = content.find("---", 3)
-    if end_index == -1:
-        raise SkillParseError("No closing --- for YAML frontmatter")
-
-    frontmatter = content[3:end_index].strip()
-    body = content[end_index + 3 :].strip()
-    return frontmatter, body
+__all__ = ["parse_skill_file", "_extract_frontmatter"]
 
 
 def _parse_install_specs(raw_list: list[Any]) -> list[InstallSpec]:
