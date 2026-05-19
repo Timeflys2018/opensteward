@@ -38,6 +38,7 @@ class ToolContext:
     role: Literal["admin", "member"] | None = None
     user_profile: Any = None
     sandbox_policy: Any = field(default_factory=_default_sandbox_policy)
+    subagent_depth: int = 0
 
 
 @runtime_checkable
