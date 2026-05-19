@@ -481,3 +481,39 @@ class TestSubAgentToolBlockedInsideLoop:
         names = {t["function"]["name"] for t in sent_tools}
         assert "sub_agent" not in names
         assert "read" in names
+
+
+@pytest.mark.asyncio
+class TestToolCallIdPropagation:
+    async def test_tool_result_message_uses_llm_call_id_not_tool_internal_id(
+        self, tmp_path: Path
+    ) -> None:
+        tools = ToolRegistry()
+        capture = _CaptureTool("read", tool_class="read", return_text="contents")
+        tools.register(capture)
+
+        original_call_id = "toolu_bdrk_01ABCxyz"
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="",
+                    tool_calls=[_llm_tool_call(call_id=original_call_id, name="read")],
+                ),
+                _StubLLMResponse(text="done"),
+            ]
+        )
+        executor = _build_executor(tools=tools, llm=llm)
+        manifest = AgentManifest(name="oracle", description="x")
+
+        await executor.run(
+            manifest, "task", _ctx(workspace_path=tmp_path), call_id="parent_c1"
+        )
+
+        second_call_messages = llm.call_log[1]["messages"]
+        tool_msgs = [m for m in second_call_messages if m.get("role") == "tool"]
+        assert len(tool_msgs) == 1
+        assert tool_msgs[0]["tool_call_id"] == original_call_id, (
+            "tool message must echo the LLM's original tool_use id "
+            "(Anthropic Bedrock requires tool_use_id <-> tool_result match), "
+            "NOT the tool's internal call_id which is empty by design"
+        )

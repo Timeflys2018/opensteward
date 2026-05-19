@@ -307,11 +307,11 @@ class SubAgentExecutor:
                 tool_calls, allowed_tools, sub_ctx
             )
 
-            for result in tool_results:
+            for call, result in zip(tool_calls, tool_results, strict=False):
                 messages.append(
                     {
                         "role": "tool",
-                        "tool_call_id": result.tool_call_id,
+                        "tool_call_id": call.get("id", "") or result.tool_call_id,
                         "content": tool_result_to_llm_content(result),
                     }
                 )
