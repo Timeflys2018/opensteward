@@ -335,6 +335,7 @@ async def test_register_builtin_includes_all_commands() -> None:
     primary = sorted(s.name for s in registry.list_all())
     assert primary == [
         "/admin",
+        "/agents",
         "/btw",
         "/compact",
         "/context",
