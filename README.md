@@ -255,6 +255,7 @@ graph TB
 | **TaskManager** | ✅ | Centralized async lifecycle, K8s-grade graceful shutdown |
 | **Self-Evolution** | ✅ | SOP extraction + Curator lifecycle (30d/90d) + ForgetTool + Skill Graduation (high-frequency SOPs → SKILL.md) + CLI audit |
 | **Session Affinity Gateway** | ✅ | Active-active multi-worker scaling, Redis affinity + PubSub forwarding, failover via PUBLISH-0 fallback |
+| **Sub-Agent System** | ✅ | 5-layer discovery, `.md + frontmatter` manifest, isolated context window, tier/sandbox/memory inheritance, depth-1 limit, `/agents` slash command. License-clean (zero bundled personas). See [subagents guide](./docs/en/subagents.md). |
 | **Dreaming Engine** | 🔲 | Planned: Light/Deep/REM memory consolidation |
 
 **Test stats:** 2168 unit/integration tests + 10 real-LLM E2E tests · ~12K lines Python · 110 source files
@@ -512,7 +513,7 @@ Chinese docs: [docs/zh/](./docs/zh/)
 - ✅ **User Isolation + srt Sandbox** — Per-user tier profile + role-based permissions + `@anthropic-ai/sandbox-runtime` (macOS Seatbelt / Linux bubblewrap+seccomp), 11 architecture invariants (Sprint 3, shipped 2026-05-16)
 - ✅ **Builtin Tier 2 Tools** — In-process `web_fetch` / `grep` / `glob` (sandbox-friendly, work under `tier=read-only`), optional `fetch_mcp_resource` (default-off), plus `.claude/skills/` cross-ecosystem 7-source discovery — cross-reads superpowers / Claude Code / OpenCode / Crush / Cursor 2.4 / DeepSeek-TUI ecosystems (Sprint 4', shipped 2026-05-18)
 - ✅ **Skill Graduation** — High-frequency SOPs auto-graduate to SKILL.md (template / LLM-enrich modes, `pyclaw-skill curator graduate`, shipped 2026-05-07)
-- 🔲 **Sub-Agent System (A')** — Specialized agent personas (Markdown + YAML frontmatter), 5-layer discovery, depth-1 enforcement, parent-tier inheritance; **next sprint** (`openspec/changes/add-subagent-system/`)
+- ✅ **Sub-Agent System (A')** — Specialized agent personas (Markdown + YAML frontmatter), 5-layer discovery, depth-1 enforcement, parent-tier inheritance, `/agents` slash command, license-clean MIT distribution (Sprint 5, shipped 2026-05-18)
 - 🔲 **Dreaming Engine** — Light/Deep/REM memory consolidation (extract → cluster → graph)
 - 🔲 **PostgreSQL+pgvector** — production-grade memory backend (multi-pod K8s deployment)
 - 🔲 **Plugin Platform (B)** — Unified extension protocol across 5 registries; **V2+ backlog**, triggered by ≥3 third-party plugin requests OR PyClaw user count ≥ 10k (per [strategic roadmap §四 anti-pattern #3](./DailyWork/planning/exploration/2026-05-15-strategic-roadmap-coding-agent.md): "marketplace infrastructure < 10k users is premature")
