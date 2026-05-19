@@ -215,3 +215,96 @@ async def test_subagent_grep_then_summarize_two_turn_tool_call_id_propagation(
     assert "PyClaw" in text or "pyclaw" in text.lower(), (
         f"summary should mention PyClaw matches; got: {text[:200]}"
     )
+
+
+@pytest.mark.e2e
+@pytest.mark.asyncio
+async def test_subagent_approval_hook_invoked_inside_loop(
+    llm_client: LLMClient, workspace: Path
+) -> None:
+    """Regression test for fix-subagent-approval-hook.
+
+    Sub-agent V1 (Sprint 5) bypassed ToolApprovalHook entirely — sub-agent
+    inner tool calls executed without invoking before_tool_execution. This
+    test pins that the hook IS invoked: oracle persona under approval-tier
+    parent calling grep MUST trigger the stub hook exactly once with
+    session_id containing #sub: substring.
+
+    Will FAIL if the hook wiring in SubAgentExecutor is reverted.
+    """
+    target = workspace / "data.md"
+    target.write_text("PyClaw is a Python AI agent framework.\n", encoding="utf-8")
+
+    tools = ToolRegistry()
+    config = WorkspaceConfig(workspaces={"default": str(workspace)})
+    resolver = WorkspaceResolver(config)
+    tools.register(GrepTool(resolver))
+
+    class _StubHook:
+        def __init__(self) -> None:
+            self.before_calls: list[dict] = []
+
+        def should_gate(self, name, ctx=None):
+            return name in {"grep", "bash", "write", "edit"}
+
+        async def before_tool_execution(self, tool_calls, *, session_id, tier):
+            self.before_calls.append(
+                {
+                    "session_id": session_id,
+                    "tier": tier,
+                    "tool_names": [c["name"] for c in tool_calls],
+                }
+            )
+            return ["approve"] * len(tool_calls)
+
+    hook = _StubHook()
+    executor = SubAgentExecutor(
+        tool_registry=tools,
+        settings=SubAgentSettings(default_max_turns=4, default_timeout_seconds=60),
+        llm_client=llm_client,
+        tool_approval_hook=hook,
+    )
+    manifest = AgentManifest(
+        name="oracle",
+        description=(
+            "A research specialist. When asked to find information, you MUST "
+            "use the grep tool to search the workspace, then summarize the "
+            "findings."
+        ),
+        allowed_tools=["grep"],
+        max_turns=4,
+        timeout_seconds=60.0,
+    )
+    parent_ctx = ToolContext(
+        workspace_id="ws_e2e",
+        workspace_path=workspace,
+        session_id="ses_e2e_approval",
+        abort=asyncio.Event(),
+        extras={"permission_tier": "approval"},
+    )
+
+    result = await executor.run(
+        manifest,
+        "Use grep to find 'PyClaw' in the workspace, then tell me how many lines matched.",
+        parent_ctx,
+        call_id="c1",
+    )
+
+    assert result.outcome == "success", (
+        f"sub-agent did not complete; outcome={result.outcome}. "
+        f"This may indicate the approval hook fix regressed."
+    )
+    assert len(hook.before_calls) >= 1, (
+        "ToolApprovalHook.before_tool_execution was NEVER invoked from inside "
+        "sub-agent loop. This is the V1 bypass bug — fix-subagent-approval-hook "
+        "regressed."
+    )
+    first = hook.before_calls[0]
+    assert "#sub:" in first["session_id"], (
+        f"hook session_id must be sub-agent's <parent>#sub:<uuid> form, got: "
+        f"{first['session_id']}"
+    )
+    assert first["tier"] == "approval", (
+        f"hook tier must be inherited from parent ('approval'), got: {first['tier']}"
+    )
+    assert "grep" in first["tool_names"]
