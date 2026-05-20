@@ -21,9 +21,9 @@ interface UseChatSocketResult {
   forceReconnect: () => void
 }
 
-export function useChatSocket(token: string | null): UseChatSocketResult {
+export function useChatSocket(token: string | null, onAuthFailure?: () => void): UseChatSocketResult {
   const { wsState, send, lastMessage, conversations, setConversations } =
-    useWebSocket(token)
+    useWebSocket(token, onAuthFailure)
 
   const setConvList = useSessionStore((s) => s.setConversations)
   const failedReconnectsRef = useRef(0)

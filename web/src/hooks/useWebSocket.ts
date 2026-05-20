@@ -9,11 +9,13 @@ import type {
 const MIN_BACKOFF = 500
 const MAX_BACKOFF = 30_000
 
+const AUTH_FAILURE_CODES = new Set([4001, 4002, 4003])
+
 function jitter(ms: number): number {
   return ms + Math.random() * ms * 0.3
 }
 
-export function useWebSocket(token: string | null) {
+export function useWebSocket(token: string | null, onAuthFailure?: () => void) {
   const [wsState, setWsState] = useState<WSState>('disconnected')
   const [lastMessage, setLastMessage] = useState<WSServerMessage | null>(null)
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -22,6 +24,8 @@ export function useWebSocket(token: string | null) {
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const tokenRef = useRef(token)
   tokenRef.current = token
+  const onAuthFailureRef = useRef(onAuthFailure)
+  onAuthFailureRef.current = onAuthFailure
 
   const send = useCallback((msg: WSClientMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -72,9 +76,15 @@ export function useWebSocket(token: string | null) {
       setLastMessage(msg)
     }
 
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
       wsRef.current = null
       setWsState('disconnected')
+
+      if (AUTH_FAILURE_CODES.has(ev.code)) {
+        onAuthFailureRef.current?.()
+        return
+      }
+
       if (tokenRef.current) {
         const delay = jitter(backoffRef.current)
         backoffRef.current = Math.min(backoffRef.current * 2, MAX_BACKOFF)

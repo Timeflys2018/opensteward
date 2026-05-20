@@ -118,16 +118,19 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     try:
         raw = await asyncio.wait_for(websocket.receive_json(), timeout=30)
     except (TimeoutError, WebSocketDisconnect):
+        logger.warning("ws close 4001: identify timeout (client did not send identify within 30s)")
         await websocket.close(4001, "Identify timeout")
         return
 
     parsed = parse_client_message(raw)
     if not isinstance(parsed, IdentifyMessage):
+        logger.warning("ws close 4002: first message not identify, got type=%s", raw.get("type") if isinstance(raw, dict) else type(raw).__name__)
         await websocket.close(4002, "First message must be identify")
         return
 
     user_id = verify_jwt(parsed.token, settings.jwt_secret)
     if user_id is None:
+        logger.warning("ws auth failed: token=%s... (first 20 chars)", parsed.token[:20] if parsed.token else "EMPTY")
         await websocket.close(4003, "Invalid token")
         return
 

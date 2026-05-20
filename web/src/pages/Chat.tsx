@@ -40,7 +40,7 @@ function splitContent(content: string | ContentBlock[]): {
 
 export default function Chat() {
   const { token, userId, logout } = useAuth()
-  const { wsState, send, failedReconnects, forceReconnect } = useChatSocket(token)
+  const { wsState, send, failedReconnects, forceReconnect } = useChatSocket(token, logout)
   const { loadMessagesFor } = useSessionLoader(token, wsState)
   const [loadingHistoryFor, setLoadingHistoryFor] = useState<string | null>(null)
   const [isCreatingSession, setIsCreatingSession] = useState(false)
