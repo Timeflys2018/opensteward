@@ -7,7 +7,11 @@
     "keyPrefix": "pyclaw:",
     "transcriptRetentionDays": 7
   },
+  "_comment_affinity": "Session Affinity Gateway (Sprint 8). Set enabled=true for multi-worker active-active deployment. Single-worker dev: leave disabled.",
+  "affinity": { "enabled": false },
   "storage": { "session_backend": "memory", "memory_backend": "sqlite", "lock_backend": "file" },
+  "_comment_admin_user_ids": "Optional list of user IDs (web user.id or feishu openId) granted admin role globally. Per-channel users[].role='admin' takes precedence.",
+  "admin_user_ids": [],
   "memory": {
     "base_dir": "~/.pyclaw/memory",
     "l1_max_entries": 30,
@@ -157,6 +161,20 @@
       "groupContext": "recent",
       "groupContextSize": 20,
       "idleMinutes": 0,
+      "_comment_users_and_tier": "Sprint 3 multi-user permission features. Mirrors web.users structure. Empty users[] = single-tenant mode (whole bot uses defaultPermissionTier).",
+      "defaultPermissionTier": "approval",
+      "users": [
+        {
+          "openId": "ou_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "role": "admin",
+          "tier_default": "yolo"
+        },
+        {
+          "openId": "ou_yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+          "role": "member",
+          "tier_default": "read-only"
+        }
+      ],
       "streaming": {
         "printFrequencyMs": 50,
         "printStep": 2,

@@ -527,6 +527,35 @@ PyClaw 受 [OpenClaw](https://github.com/openclaw/openclaw) 启发，并设计�
 
 ---
 
+## 🧩 姊妹项目：KnowMe / 知我（暂未发布）
+
+PyClaw 和 **KnowMe / 知我** 是同一作者的姊妹项目，命名都遵循「拼音 + 技术词」模式。两者解决的是 **agent-memory 故事的互补两半**：
+
+- **PyClaw** — **Agent 运行时**（本仓）：多通道（飞书 / Web）、4 层 L1-L4 记忆、Sub-agent 系统、沙箱、MCP client。
+- **KnowMe** — **MCP-native 本地优先知识库**：SQLite + jieba FTS5、Markdown、Obsidian 兼容，对外暴露 5 个只读 MCP tool。
+
+> **说明**：KnowMe 目前是**私有仓库**（未发布），公开发布预计跟着 v1 ship（约 2026-07）。公开后本节会补上仓库链接。在那之前，把 KnowMe 当作 PyClaw MCP-extension 路线的架构上下文来看就行。
+
+**两者怎么协作**（KnowMe 公开 + 在 `pyclaw.json` 里启用之后）：
+
+```
+PyClaw agent  ──MCP 查询──▶  KnowMe vault          (今天已通,只读,
+                                                    内部冒烟通过)
+            ◀──MCP 写入──   KnowMe                  (规划中,KnowMe v1.5+)
+            ─memorize─▶ PyClaw L4 写到 KnowMe vault (规划中)
+```
+
+PyClaw 今天就支持把 KnowMe 当 MCP server 接 — 接线骨架在 [`configs/pyclaw.json`](./configs/pyclaw.json) 的 `mcp.servers.knowme`，**默认注释掉 / 关闭**，等 KnowMe 公开后启用。内部冒烟（2026-05-18）：`list_pages` 返已索引 wiki 页、`search "pyclaw"` 返 jieba 分词后的全文命中。
+
+**边界契约**（两个项目独立 ship）：
+
+- PyClaw 的 MCP client 把 KnowMe 当作**有版本号的外部依赖** —— KnowMe tool schema 任何破坏性变更必须先公示再做破坏性提交，changelog 会随 KnowMe 仓公开发布。
+- 反向（PyClaw 把自己**包装成 MCP server**，让 KnowMe 未来的 agent panel 可以调 PyClaw）是一个**待立项的 PyClaw OpenSpec change** —— 内部跟踪为 `pyclaw-mcp-server-package`，还没启动。
+
+**为什么是这个架构**：KB 能力原本是 PyClaw 的 Sprint 4，2026-05-18 改交给 KnowMe，让 PyClaw 专注 agent runtime、KnowMe 专注 vault，MCP 是两者之间的协议。
+
+---
+
 ## 📡 关注我们
 
 **微信公众号：Time留痕** — 持续分享 PyClaw 开发历程、AI Agent 架构设计、记忆系统、上下文工程。

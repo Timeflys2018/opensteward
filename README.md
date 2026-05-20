@@ -530,6 +530,35 @@ PyClaw is inspired by [OpenClaw](https://github.com/openclaw/openclaw) and desig
 
 ---
 
+## 🧩 Pairs With: KnowMe (sibling project, pre-release)
+
+PyClaw and **KnowMe / 知我** are sibling projects by the same author. Both follow the "pinyin + technical word" naming pattern. They solve **complementary halves of the agent-memory story**:
+
+- **PyClaw** — the **agent runtime** (this repo): multi-channel (Feishu / Web), 4-layer L1-L4 memory, sub-agent system, sandbox, MCP client.
+- **KnowMe** — the **MCP-native local-first knowledge vault**: SQLite + jieba FTS5, Markdown, Obsidian-compatible, exposes 5 read-only MCP tools.
+
+> **Note**: KnowMe is currently a **private repository** (pre-release). Public launch is planned around v1 ship (~2026-07). When public, this section will link to the repo. Until then, treat KnowMe as architectural context for PyClaw's MCP-extension design.
+
+**How they will compose** (once KnowMe is public + linked into PyClaw's `pyclaw.json`):
+
+```
+PyClaw agent  ──MCP query──▶  KnowMe vault          (today, read-only,
+                                                     internal smoke verified)
+            ◀──MCP write──   KnowMe                  (planned, KnowMe v1.5+)
+            ─memorize─▶ PyClaw L4 in KnowMe vault    (planned)
+```
+
+PyClaw already supports KnowMe as an MCP server today — the wiring lives in [`configs/pyclaw.json`](./configs/pyclaw.json) under `mcp.servers.knowme`, but is **commented out / disabled by default** until KnowMe goes public. Internal smoke (2026-05-18): `list_pages` returns indexed wiki pages, `search "pyclaw"` returns jieba-tokenized full-text hits.
+
+**Boundary contract** (because both projects ship independently):
+
+- PyClaw's MCP client treats KnowMe as a **versioned external dependency** — any breaking change in KnowMe's tool schema must be announced before the breaking commit, with a documented changelog in the KnowMe repo (visible once KnowMe goes public).
+- The reverse direction (PyClaw exposing itself **as** an MCP server, so KnowMe's future agent panel can call PyClaw) is a planned PyClaw OpenSpec change — tracked internally as `pyclaw-mcp-server-package`, not yet started.
+
+**Why this exists at all**: the KB capability was originally Sprint 4 in PyClaw's roadmap; on 2026-05-18 it was reassigned to KnowMe so that PyClaw stays focused on the agent loop while KnowMe owns the vault. MCP is the protocol between them.
+
+---
+
 ## 📡 Follow Us
 
 **WeChat Official Account: Time留痕** — Deep dives on PyClaw development, AI Agent architecture, memory systems, and context engineering.
