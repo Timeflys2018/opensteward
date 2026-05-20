@@ -35,6 +35,11 @@ HARDCODED_DENY_NAMES: frozenset[str] = frozenset(
         "DYLD_INSERT_LIBRARIES",
         "DYLD_LIBRARY_PATH",
         "DYLD_FALLBACK_LIBRARY_PATH",
+        "DATABASE_URL",
+        "REDIS_URL",
+        "DOCKER_HOST",
+        "VAULT_TOKEN",
+        "VAULT_ADDR",
     }
 )
 

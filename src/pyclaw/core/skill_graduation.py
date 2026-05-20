@@ -11,6 +11,42 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,60}$")
+_AUTO_GENERATED_RE = re.compile(r"^auto_generated:\s*true\s*$", re.MULTILINE)
+
+
+def _is_auto_generated(skill_text: str) -> bool:
+    return bool(_AUTO_GENERATED_RE.search(skill_text))
+
+
+def _content_body_unchanged(old_text: str, new_text: str) -> bool:
+    old_body = _strip_frontmatter(old_text)
+    new_body = _strip_frontmatter(new_text)
+    return old_body.strip() == new_body.strip()
+
+
+def _strip_frontmatter(text: str) -> str:
+    if not text.startswith("---"):
+        return text
+    newline_after_open = text.find("\n", 3)
+    if newline_after_open == -1:
+        return text
+    close_pos = text.find("\n---", newline_after_open)
+    if close_pos == -1:
+        return text
+    end_of_close_line = text.find("\n", close_pos + 1)
+    if end_of_close_line == -1:
+        return ""
+    return text[end_of_close_line:]
+
+
+def _backup_previous_version(skill_file: Path) -> Path:
+    history_dir = skill_file.parent / "skill_history"
+    history_dir.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    backup_name = f"SKILL.md.{timestamp}"
+    backup_path = history_dir / backup_name
+    backup_path.write_text(skill_file.read_text(encoding="utf-8"), encoding="utf-8")
+    return backup_path
 
 
 def parse_sop_content(content: str) -> tuple[str, str, str] | None:
@@ -147,8 +183,30 @@ def graduate_single_sop(
     skill_file = skill_dir / "SKILL.md"
 
     if skill_file.exists():
-        logger.debug("SKILL.md already exists at %s, skipping", skill_file)
-        return False, None
+        existing_text = skill_file.read_text(encoding="utf-8")
+        if not _is_auto_generated(existing_text):
+            logger.debug(
+                "SKILL.md at %s is user-authored, skipping overwrite", skill_file
+            )
+            return False, None
+        new_content = generate_skill_md_template(
+            name, description, procedure, session_key
+        )
+        if _content_body_unchanged(existing_text, new_content):
+            logger.debug("SKILL.md at %s unchanged, skipping", skill_file)
+            return False, None
+        backup_path = _backup_previous_version(skill_file)
+        logger.info(
+            "Upgrading auto-generated SKILL.md '%s' (backed up to %s)",
+            name,
+            backup_path,
+        )
+        try:
+            skill_file.write_text(new_content, encoding="utf-8")
+        except OSError as exc:
+            logger.error("Failed to overwrite SKILL.md at %s: %s", skill_file, exc)
+            return False, None
+        return True, str(skill_file)
 
     # Cross-layer collision check: skip if skill name exists from another source
     from pyclaw.skills.discovery import discover_skills

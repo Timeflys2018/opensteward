@@ -171,3 +171,39 @@ class TestParseAgentMd:
         m = parse_agent_md(path)
         assert m.name == "claude-style"
         assert m.system_prompt == "Body content."
+
+    def test_omit_toggles_default_false(self) -> None:
+        m = AgentManifest(name="oracle", description="x")
+        assert m.omit_memory_context is False
+        assert m.omit_skills_catalog is False
+        assert m.omit_working_memory is False
+
+    def test_omit_toggles_from_frontmatter(self, tmp_path: Path) -> None:
+        path = _write_agent_md(
+            tmp_path,
+            "summarizer",
+            dedent(
+                """\
+                ---
+                name: summarizer
+                description: Summarize content
+                omit_memory_context: true
+                omit_skills_catalog: true
+                omit_working_memory: true
+                ---
+                You are a summarizer.
+                """
+            ),
+        )
+        m = parse_agent_md(path)
+        assert m.omit_memory_context is True
+        assert m.omit_skills_catalog is True
+        assert m.omit_working_memory is True
+
+    def test_omit_partial_toggles(self) -> None:
+        m = AgentManifest(
+            name="oracle", description="x", omit_memory_context=True
+        )
+        assert m.omit_memory_context is True
+        assert m.omit_skills_catalog is False
+        assert m.omit_working_memory is False

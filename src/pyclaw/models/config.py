@@ -94,6 +94,10 @@ class ToolsConfig(BaseModel):
         default=25_000,
         description="Default cap for tool result content length (per-tool may override).",
     )
+    enable_output_compression: bool = Field(
+        default=True,
+        description="Apply rule-based compression to tool output before entering LLM messages.",
+    )
 
 
 class PromptBudgetConfig(BaseModel):

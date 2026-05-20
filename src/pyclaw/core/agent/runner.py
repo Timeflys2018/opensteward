@@ -36,6 +36,7 @@ from pyclaw.core.agent.tool_result_truncation import (
     resolve_max_output_chars,
     truncate_tool_result,
 )
+from pyclaw.core.agent.tools.output_compressor import compress_tool_result
 from pyclaw.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
@@ -784,6 +785,24 @@ async def run_agent_stream(
                 )
                 truncated_results.append(truncate_tool_result(result, cap))
             results = truncated_results
+
+            if deps.config.tools.enable_output_compression:
+                compressed_results: list[ToolResult] = []
+                for call, result in zip(response.tool_calls, results, strict=False):
+                    tool_name = ((call or {}).get("function") or {}).get("name") or ""
+                    tool_args = ((call or {}).get("function") or {}).get("arguments")
+                    compressed, _stats = compress_tool_result(
+                        result, tool_name, tool_args
+                    )
+                    if _stats.saved_chars > 0:
+                        logger.debug(
+                            "output_compressor: tool=%s saved %d chars (%.0f%% reduction)",
+                            tool_name,
+                            _stats.saved_chars,
+                            _stats.compression_ratio * 100,
+                        )
+                    compressed_results.append(compressed)
+                results = compressed_results
 
             for call, result in zip(response.tool_calls, results, strict=False):
                 tool_entry = MessageEntry(

@@ -42,6 +42,15 @@ def _detect_srt_version() -> str | None:
     return None
 
 
+def _parse_semver(version_str: str) -> tuple[int, int, int] | None:
+    import re
+
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", version_str)
+    if match:
+        return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    return None
+
+
 class SandboxStartupError(RuntimeError):
     """Raised when ``production_require_sandbox=true`` but srt missing."""
 
@@ -79,6 +88,20 @@ def resolve_sandbox_state(settings: SandboxSettings) -> SandboxState:
         from pyclaw.sandbox.srt import SrtBinaryNotFound, SrtPolicy
 
         srt_version = _detect_srt_version()
+
+        version_warning: str | None = None
+        if srt_version is not None:
+            parsed = _parse_semver(srt_version)
+            if parsed is not None and parsed < (1, 0, 0):
+                version_warning = (
+                    f"srt version {srt_version} is below minimum 1.0.0; "
+                    f"behavior may be inconsistent. "
+                    f"Upgrade: npm install -g @anthropic-ai/sandbox-runtime"
+                )
+                logger.warning(version_warning)
+                if settings.production_require_sandbox:
+                    raise SandboxStartupError(version_warning)
+
         try:
             policy = SrtPolicy(
                 settings=settings,
@@ -105,7 +128,7 @@ def resolve_sandbox_state(settings: SandboxSettings) -> SandboxState:
             policy=policy,
             backend="srt",
             srt_version=srt_version,
-            warning=None,
+            warning=version_warning,
             override_active=False,
         )
 

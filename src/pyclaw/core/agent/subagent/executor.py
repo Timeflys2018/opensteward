@@ -119,7 +119,7 @@ class SubAgentExecutor:
         timeout_s = self._resolve_timeout(manifest)
         allowed_tools = self._resolve_allowed_tools(manifest)
 
-        memory_block = await self._collect_memory_injection(parent_ctx, task)
+        memory_block = await self._collect_memory_injection(parent_ctx, task, manifest)
         system_prompt = self._compose_system_prompt(manifest, memory_block)
 
         messages: list[dict[str, Any]] = [
@@ -227,8 +227,10 @@ class SubAgentExecutor:
         return set(manifest.allowed_tools)
 
     async def _collect_memory_injection(
-        self, parent_ctx: ToolContext, task: str
+        self, parent_ctx: ToolContext, task: str, manifest: AgentManifest
     ) -> str:
+        if manifest.omit_memory_context:
+            return ""
         if self._memory_store is None:
             return ""
         searcher = getattr(self._memory_store, "search", None)

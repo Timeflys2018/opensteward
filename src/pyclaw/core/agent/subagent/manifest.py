@@ -18,6 +18,10 @@ class AgentManifest(BaseModel):
     max_turns: int | None = None
     timeout_seconds: float | None = None
 
+    omit_memory_context: bool = False
+    omit_skills_catalog: bool = False
+    omit_working_memory: bool = False
+
     system_prompt: str = ""
     source: str = "user"
 

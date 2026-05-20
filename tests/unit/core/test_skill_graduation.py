@@ -174,12 +174,12 @@ class TestGraduateSingleSop:
         assert "name: deploy-app" in text
         assert "1. Build\n2. Push\n3. Deploy" in text
 
-    def test_collision_skips(self, tmp_path: Path):
+    def test_collision_skips_user_authored(self, tmp_path: Path):
         content = "deploy-app\nDeploy application\n1. Build\n2. Push"
         workspace_id = "feishu_cli_xxx_ou_yyy"
         skill_dir = tmp_path / workspace_id / "skills" / "deploy-app"
         skill_dir.mkdir(parents=True)
-        (skill_dir / "SKILL.md").write_text("existing", encoding="utf-8")
+        (skill_dir / "SKILL.md").write_text("user authored content", encoding="utf-8")
 
         success, path = graduate_single_sop(
             entry_id="uuid-456",
@@ -189,6 +189,58 @@ class TestGraduateSingleSop:
         )
         assert success is False
         assert path is None
+        assert (skill_dir / "SKILL.md").read_text() == "user authored content"
+
+    def test_auto_generated_upgraded_when_content_changed(self, tmp_path: Path):
+        workspace_id = "feishu_cli_xxx_ou_yyy"
+        skill_dir = tmp_path / workspace_id / "skills" / "deploy-app"
+        skill_dir.mkdir(parents=True)
+        old_content = (
+            "---\nname: deploy-app\nauto_generated: true\n---\n\n"
+            "# deploy-app\n\nOld description\n\n## Procedure\n\n1. Old step"
+        )
+        (skill_dir / "SKILL.md").write_text(old_content, encoding="utf-8")
+
+        new_sop = "deploy-app\nImproved deploy\n1. Build image\n2. Push to registry\n3. Apply manifests"
+        success, path = graduate_single_sop(
+            entry_id="uuid-upgrade",
+            content=new_sop,
+            session_key="feishu:cli_xxx:ou_yyy",
+            workspace_base_dir=tmp_path,
+        )
+        assert success is True
+        assert path is not None
+        new_text = Path(path).read_text(encoding="utf-8")
+        assert "Improved deploy" in new_text
+        assert "Apply manifests" in new_text
+
+        history_dir = skill_dir / "skill_history"
+        assert history_dir.exists()
+        backups = list(history_dir.iterdir())
+        assert len(backups) == 1
+        backup_text = backups[0].read_text(encoding="utf-8")
+        assert "Old description" in backup_text
+
+    def test_auto_generated_unchanged_content_skips(self, tmp_path: Path):
+        content = "deploy-app\nDeploy application\n1. Build\n2. Push"
+        workspace_id = "feishu_cli_xxx_ou_yyy"
+        skill_dir = tmp_path / workspace_id / "skills" / "deploy-app"
+        skill_dir.mkdir(parents=True)
+
+        first_gen = generate_skill_md_template(
+            "deploy-app", "Deploy application", "1. Build\n2. Push", "feishu:cli_xxx:ou_yyy"
+        )
+        (skill_dir / "SKILL.md").write_text(first_gen, encoding="utf-8")
+
+        success, path = graduate_single_sop(
+            entry_id="uuid-nochange",
+            content=content,
+            session_key="feishu:cli_xxx:ou_yyy",
+            workspace_base_dir=tmp_path,
+        )
+        assert success is False
+        assert path is None
+        assert not (skill_dir / "skill_history").exists()
 
     def test_invalid_content_returns_false(self, tmp_path: Path):
         success, path = graduate_single_sop(

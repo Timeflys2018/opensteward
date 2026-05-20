@@ -517,11 +517,13 @@ class Settings(BaseSettings):
     @model_validator(mode="before")
     @classmethod
     def _flatten_admin(cls, data):
-        if isinstance(data, dict) and "admin" in data and isinstance(data["admin"], dict):
-            admin_block = data.pop("admin")
-            user_ids = admin_block.get("userIds") or admin_block.get("user_ids") or []
-            if "admin_user_ids" not in data:
-                data["admin_user_ids"] = list(user_ids)
+        if isinstance(data, dict):
+            data = {k: v for k, v in data.items() if not k.startswith("_comment")}
+            if "admin" in data and isinstance(data["admin"], dict):
+                admin_block = data.pop("admin")
+                user_ids = admin_block.get("userIds") or admin_block.get("user_ids") or []
+                if "admin_user_ids" not in data:
+                    data["admin_user_ids"] = list(user_ids)
         return data
 
 

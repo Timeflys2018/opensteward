@@ -769,3 +769,54 @@ class TestApprovalHookIntegration:
             "executor with __init__ tool_approval_hook=None should fall back to "
             "parent_ctx.extras['tool_approval_hook'] at run() time"
         )
+
+
+class TestOmitToggles:
+    async def test_omit_memory_context_skips_memory_search(self, tmp_path: Path) -> None:
+        class _TrackingMemoryStore:
+            def __init__(self):
+                self.search_called = False
+
+            async def search(self, session_id, query):
+                self.search_called = True
+                return ["fact: PyClaw uses Python 3.12"]
+
+        mem_store = _TrackingMemoryStore()
+        llm = _ScriptedLLM([_StubLLMResponse(text="done")])
+        tools = ToolRegistry()
+        executor = _build_executor(tools=tools, llm=llm, memory_store=mem_store)
+
+        manifest = AgentManifest(
+            name="oracle", description="x", omit_memory_context=True
+        )
+        parent = _ctx(workspace_path=tmp_path)
+        await executor.run(manifest, "analyze this", parent, call_id="c1")
+
+        assert not mem_store.search_called, (
+            "omit_memory_context=True should skip memory search entirely"
+        )
+        assert "<memory>" not in llm.call_log[0].get("system", "")
+
+    async def test_memory_injected_when_not_omitted(self, tmp_path: Path) -> None:
+        class _MemStore:
+            async def search(self, session_id, query):
+                return ["fact: PyClaw uses Python 3.12"]
+
+        llm = _ScriptedLLM([_StubLLMResponse(text="done")])
+        tools = ToolRegistry()
+        executor = _build_executor(tools=tools, llm=llm, memory_store=_MemStore())
+
+        manifest = AgentManifest(
+            name="oracle", description="x", omit_memory_context=False
+        )
+        parent = _ctx(workspace_path=tmp_path)
+        await executor.run(manifest, "analyze this", parent, call_id="c1")
+
+        system = llm.call_log[0].get("system", "")
+        assert "<memory>" in system
+
+    async def test_omit_toggles_backward_compatible_default(self, tmp_path: Path) -> None:
+        manifest = AgentManifest(name="oracle", description="x")
+        assert manifest.omit_memory_context is False
+        assert manifest.omit_skills_catalog is False
+        assert manifest.omit_working_memory is False
