@@ -467,3 +467,53 @@ class TestEventEmissionHelper:
         assert call["id"] == "c1"
         assert name == "bash"
         assert raw_args == {}
+
+
+class TestLegacyOneArgShouldGate:
+    """S3-F7 fix: regression coverage for 1-arg should_gate fallback path.
+
+    Some pre-Sprint 3 hooks define ``should_gate(self, name)`` without
+    accepting ``ctx``. The approval gate uses ``inspect.signature`` to
+    detect this and call the 1-arg form. If a future refactor accidentally
+    removes that compat branch, this test catches it.
+    """
+
+    @pytest.mark.asyncio
+    async def test_legacy_1arg_hook_still_invoked(
+        self, tmp_path: Path, audit: AuditLogger
+    ) -> None:
+        class _LegacyHook:
+            def __init__(self) -> None:
+                self.calls: list[str] = []
+
+            def should_gate(self, name: str) -> bool:
+                self.calls.append(name)
+                return True
+
+            async def before_tool_execution(
+                self,
+                tool_calls: list[Any],
+                *,
+                session_id: str,
+                tier: str,
+            ) -> list[str]:
+                return ["approve"] * len(tool_calls)
+
+        tools = ToolRegistry()
+        tools.register(_StubTool("bash", tool_class="write", side_effect=True))
+        hook = _LegacyHook()
+
+        outcome = evaluate_calls(
+            parsed_calls=[_call("c1", "bash")],
+            tools=tools,
+            tool_ctx=_ctx(tmp_path),
+            per_turn_tier="approval",
+            per_turn_source="per-turn",
+            tool_approval_hook=hook,
+            audit_logger=audit,
+            channel="web",
+            session_id="ses_main",
+        )
+
+        assert hook.calls == ["bash"]
+        assert len(outcome.needs_hook) == 1

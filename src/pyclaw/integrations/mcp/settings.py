@@ -26,14 +26,19 @@ PermissionTier = Literal["read-only", "approval", "yolo"]
 def _command_auto_exempts_sandbox(command: str) -> bool:
     """Whether ``command``'s basename matches the npx/uvx auto-exempt list.
 
-    Path semantics: only the final basename is compared (so
-    ``/usr/local/bin/npx`` matches but ``/Users/alice/npx-tools/bin/server``
-    does not). 4-slot review F1 fix.
+    Path semantics: the final basename is compared with extension stripped, so
+    POSIX ``/usr/local/bin/npx``, Windows ``C:\\path\\to\\npx.cmd``, and bare
+    ``npx`` all match; ``/Users/alice/npx-tools/bin/server`` does not.
+    Handles both ``/`` and ``\\`` separators (S3-F2 Windows fix).
     """
     if not command:
         return False
-    last = command.rstrip("/").rsplit("/", 1)[-1]
-    return last in _AUTO_EXEMPT_BASENAMES
+    import os as _os
+
+    normalized = command.rstrip("/").rstrip("\\")
+    last = _os.path.basename(normalized.replace("\\", "/"))
+    stem, _ext = _os.path.splitext(last)
+    return stem in _AUTO_EXEMPT_BASENAMES
 
 
 class McpSandboxConfig(BaseModel):

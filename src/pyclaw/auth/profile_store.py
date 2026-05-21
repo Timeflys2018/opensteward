@@ -43,41 +43,51 @@ class UserProfileStore(Protocol):
     async def discard(self, channel: str, user_id: str) -> bool: ...
 
 
-def _serialize(profile: UserProfile) -> str:
-    return json.dumps(
-        {
-            "channel": profile.channel,
-            "user_id": profile.user_id,
-            "role": profile.role,
-            "tier_default": profile.tier_default,
-            "tools_requiring_approval": profile.tools_requiring_approval,
-            "env_allowlist": profile.env_allowlist,
-            "sandbox_overrides": profile.sandbox_overrides,
-        },
-        ensure_ascii=False,
-    )
+_KNOWN_FIELDS = frozenset({
+    "channel",
+    "user_id",
+    "role",
+    "tier_default",
+    "tools_requiring_approval",
+    "env_allowlist",
+    "sandbox_overrides",
+})
 
 
-def _deserialize(raw: bytes | str) -> UserProfile | None:
+def _serialize(profile: UserProfile, raw_payload: dict | None = None) -> str:
+    payload: dict = dict(raw_payload) if raw_payload else {}
+    payload.update({
+        "channel": profile.channel,
+        "user_id": profile.user_id,
+        "role": profile.role,
+        "tier_default": profile.tier_default,
+        "tools_requiring_approval": profile.tools_requiring_approval,
+        "env_allowlist": profile.env_allowlist,
+        "sandbox_overrides": profile.sandbox_overrides,
+    })
+    return json.dumps(payload, ensure_ascii=False)
+
+
+def _deserialize(raw: bytes | str) -> tuple[UserProfile, dict] | tuple[None, None]:
     try:
         text = raw.decode("utf-8") if isinstance(raw, bytes) else raw
         payload = json.loads(text)
     except Exception:
         logger.warning("UserProfile JSON decode failed", exc_info=True)
-        return None
+        return None, None
     if not isinstance(payload, dict):
-        return None
+        return None, None
     channel = payload.get("channel")
     user_id = payload.get("user_id")
     if channel not in ("web", "feishu") or not isinstance(user_id, str) or not user_id:
-        return None
+        return None, None
     role = payload.get("role", "member")
     if role not in ("admin", "member"):
         role = "member"
     tier_default = payload.get("tier_default")
     if tier_default not in (None, "read-only", "approval", "yolo"):
         tier_default = None
-    return UserProfile(
+    profile = UserProfile(
         channel=channel,
         user_id=user_id,
         role=role,
@@ -86,6 +96,8 @@ def _deserialize(raw: bytes | str) -> UserProfile | None:
         env_allowlist=payload.get("env_allowlist"),
         sandbox_overrides=payload.get("sandbox_overrides"),
     )
+    unknown = {k: v for k, v in payload.items() if k not in _KNOWN_FIELDS}
+    return profile, unknown
 
 
 class RedisJsonStore:
@@ -117,8 +129,12 @@ class RedisJsonStore:
                 )
                 raw = None
             if raw is not None:
-                profile = _deserialize(raw)
+                profile, unknown = _deserialize(raw)
                 if profile is not None:
+                    if unknown:
+                        profile = profile.__class__(
+                            **{**profile.__dict__, "unknown_fields": unknown}
+                        )
                     return profile
         for entry in self._json_source.get(channel, ()):
             if entry.user_id == user_id:
@@ -135,10 +151,22 @@ class RedisJsonStore:
             return False
         ttl = _DEFAULT_TTL_SECONDS if ttl_seconds is None else ttl_seconds
         try:
+            existing_unknown: dict | None = None
+            try:
+                existing_raw = await self._redis.get(
+                    _redis_key(profile.channel, profile.user_id)
+                )
+                if existing_raw is not None:
+                    _, existing_unknown = _deserialize(existing_raw)
+            except Exception:
+                existing_unknown = None
+            merged_unknown: dict = dict(existing_unknown or {})
+            if profile.unknown_fields:
+                merged_unknown.update(profile.unknown_fields)
             await self._redis.setex(
                 _redis_key(profile.channel, profile.user_id),
                 ttl,
-                _serialize(profile),
+                _serialize(profile, raw_payload=merged_unknown or None),
             )
             return True
         except Exception:
@@ -160,9 +188,12 @@ class RedisJsonStore:
                         continue
                     if raw is None:
                         continue
-                    profile = _deserialize(raw)
+                    profile, unknown = _deserialize(raw)
                     if profile is None or profile.channel != channel:
                         continue
+                    if unknown:
+                        from dataclasses import replace
+                        profile = replace(profile, unknown_fields=unknown)
                     seen[profile.user_id] = profile
             except Exception:
                 logger.warning(

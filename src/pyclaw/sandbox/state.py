@@ -23,6 +23,12 @@ class SandboxState:
     srt_version: str | None
     warning: str | None
     override_active: bool
+    runtime_warning: str | None = None
+
+    def set_runtime_warning(self, msg: str) -> None:
+        if self.runtime_warning != msg:
+            self.runtime_warning = msg
+            logger.critical("sandbox runtime warning: %s", msg)
 
 
 def _detect_srt_version() -> str | None:
@@ -124,13 +130,16 @@ def resolve_sandbox_state(settings: SandboxSettings) -> SandboxState:
                 override_active=False,
             )
 
-        return SandboxState(
+        state = SandboxState(
             policy=policy,
             backend="srt",
             srt_version=srt_version,
             warning=version_warning,
             override_active=False,
         )
+        if hasattr(policy, "set_runtime_warning_callback"):
+            policy.set_runtime_warning_callback(state.set_runtime_warning)
+        return state
 
     return SandboxState(
         policy=NoSandboxPolicy(),
@@ -142,9 +151,13 @@ def resolve_sandbox_state(settings: SandboxSettings) -> SandboxState:
 
 
 def health_advisory(state: SandboxState) -> dict[str, Any]:
-    return {
+    advisory: dict[str, Any] = {
         "ready": True,
         "backend": state.backend,
         "srt_version": state.srt_version,
         "warning": state.warning,
     }
+    if state.runtime_warning is not None:
+        advisory["runtime_warning"] = state.runtime_warning
+        advisory["ready"] = False
+    return advisory

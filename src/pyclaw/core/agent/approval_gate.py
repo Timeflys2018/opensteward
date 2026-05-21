@@ -18,6 +18,7 @@ the same outputs (modulo timestamps in the audit lines).
 
 from __future__ import annotations
 
+import inspect
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -301,11 +302,19 @@ def evaluate_calls(
                 outcome.needs_hook.append(ev)
             elif tool_approval_hook is not None:
                 try:
-                    try:
+                    sig = inspect.signature(tool_approval_hook.should_gate)
+                    n_params = len([
+                        p for p in sig.parameters.values()
+                        if p.kind in (
+                            inspect.Parameter.POSITIONAL_ONLY,
+                            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                        )
+                    ])
+                    if n_params >= 2:
                         gate = tool_approval_hook.should_gate(
                             ev.canonical_name, tool_ctx
                         )
-                    except TypeError:
+                    else:
                         gate = tool_approval_hook.should_gate(ev.canonical_name)
                 except Exception:
                     logger.exception(

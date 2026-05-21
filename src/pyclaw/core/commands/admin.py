@@ -221,6 +221,16 @@ async def _handle_set(
             )
             _emit_last_admin_audit(ctx, target)
             return
+        if admin_count == 2 and ctx.user_id in {u.user_id for u in admins}:
+            logger.warning(
+                "last-admin-protection: TOCTOU advisory — concurrent self-demote "
+                "of two admins (current count=2) could result in zero admins. "
+                "Single tenant deployments unaffected (no concurrent admin actions). "
+                "S3-F3/S3-A14 follow-up: Redis Lua atomic count for SaaS deployments. "
+                "user=%s channel=%s",
+                ctx.user_id,
+                ctx.channel,
+            )
 
     updated = replace(
         current,

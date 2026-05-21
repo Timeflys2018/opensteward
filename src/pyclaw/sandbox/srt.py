@@ -51,6 +51,19 @@ class SrtCommandTooLong(RuntimeError):
     """
 
 
+class SrtBinaryDisappeared(RuntimeError):
+    """Raised at spawn time when the ``srt`` binary detected at startup
+    no longer exists on disk (S3-A13 fix).
+
+    Previously the policy silently fell back to ``("/bin/sh", ["-c", cmd])``
+    which means bash commands run unsandboxed while ``/health.sandbox.backend``
+    still reports ``"srt"``. The legitimate ops scenario is post-startup
+    ``npm uninstall -g @anthropic-ai/sandbox-runtime``.
+
+    Recovery: reinstall srt, or set ``sandbox.policy = "none"`` and restart.
+    """
+
+
 class SrtPolicy:
     """Sandbox policy backed by ``@anthropic-ai/sandbox-runtime`` (`srt` 1.0.0+).
 
@@ -83,6 +96,27 @@ class SrtPolicy:
             )
         self._binary_path = path
         self._tmpdir = tempfile.gettempdir()
+        self._runtime_warning_callback: Any = None
+
+    def set_runtime_warning_callback(self, cb: Any) -> None:
+        self._runtime_warning_callback = cb
+
+    def _verify_binary_exists(self) -> None:
+        if self._binary_path is None:
+            return
+        if not os.path.exists(self._binary_path):
+            msg = (
+                f"srt binary disappeared at runtime: {self._binary_path!r} "
+                f"no longer exists. Was 'npm uninstall -g @anthropic-ai/sandbox-runtime' "
+                f"run after PyClaw started? Sandbox is fail-closed; reinstall srt or "
+                f"restart PyClaw with sandbox.policy='none'."
+            )
+            if self._runtime_warning_callback is not None:
+                try:
+                    self._runtime_warning_callback(msg)
+                except Exception:
+                    logger.exception("runtime_warning_callback raised")
+            raise SrtBinaryDisappeared(msg)
 
     @property
     def binary_path(self) -> str | None:
@@ -108,6 +142,8 @@ class SrtPolicy:
             logger.warning("srt: binary missing at spawn; falling back to NoSandbox")
             return ("/bin/sh", ["-c", cmd])
 
+        self._verify_binary_exists()
+
         settings_path = self._generate_settings_json(ctx)
         return (
             self._binary_path,
@@ -126,6 +162,8 @@ class SrtPolicy:
                 server_name,
             )
             return params
+
+        self._verify_binary_exists()
 
         settings_path = self._generate_settings_json(
             ctx=None, sandbox_config=sandbox_config, server_name=server_name

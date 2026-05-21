@@ -6,6 +6,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
@@ -380,6 +381,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
             logger.info("Curator background loop started")
 
+    await _check_zero_admin_bootstrap(settings, redis_client)
+
     yield
 
     # Phase 1: Stop accepting new work
@@ -428,6 +431,62 @@ async def _worker_heartbeat_loop(registry) -> None:
                 logger.warning("Worker heartbeat failed", exc_info=True)
     except asyncio.CancelledError:
         return
+
+
+async def _check_zero_admin_bootstrap(settings: Any, redis_client: Any) -> None:
+    """S3-A7 fix: detect zero-admin deadlock at startup.
+
+    If neither ``settings.admin_user_ids`` (env-var bootstrap) nor any
+    ``users[].role == "admin"`` (per-channel) nor any Redis profile has
+    ``role == "admin"``, log CRITICAL with recovery steps. Otherwise the
+    operator may not realize they have locked themselves out until the
+    next ``/admin`` invocation fails.
+    """
+    if settings.admin_user_ids:
+        return
+
+    has_config_admin = False
+    web_users = getattr(settings.channels.web, "users", None) or []
+    feishu_users = getattr(settings.channels.feishu, "users", None) or []
+    for user in list(web_users) + list(feishu_users):
+        if getattr(user, "role", None) == "admin":
+            has_config_admin = True
+            break
+
+    has_redis_admin = False
+    if redis_client is not None and not has_config_admin:
+        try:
+            from pyclaw.auth.profile_store import RedisJsonStore
+
+            store = RedisJsonStore(
+                redis_client=redis_client,
+                json_source={
+                    "web": list(web_users),
+                    "feishu": list(feishu_users),
+                },
+            )
+            for channel in ("web", "feishu"):
+                admins = await store.list_users(channel, role_filter="admin")
+                if admins:
+                    has_redis_admin = True
+                    break
+        except Exception:
+            logger.warning(
+                "zero-admin check: Redis profile scan failed", exc_info=True
+            )
+
+    if has_config_admin or has_redis_admin:
+        return
+
+    logger.critical(
+        "zero-admin deadlock detected: no admin found in admin_user_ids, "
+        "channel users[], or Redis profiles. Admin commands (/admin user, "
+        "/admin sandbox) will be unusable until an admin is bootstrapped. "
+        "Recovery options: "
+        "(1) edit configs/pyclaw.json -> set 'admin_user_ids: [\"<user_id>\"]' "
+        "and restart; "
+        "(2) edit configs/pyclaw.json -> set channel users[].role='admin'."
+    )
 
 
 async def get_session_store(request: Request) -> SessionStore:
