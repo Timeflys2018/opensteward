@@ -154,6 +154,9 @@ async def create_agent_runner_deps(
             SubAgentRegistry,
             SubAgentTool,
         )
+        from pyclaw.core.agent.tools.reduce_subagent_results import (
+            ReduceSubAgentResultsTool,
+        )
 
         subagent_workspace_path = resolver.resolve("default")
         subagent_registry = SubAgentRegistry(
@@ -176,6 +179,7 @@ async def create_agent_runner_deps(
                     settings=settings.subagent,
                 )
             )
+            tools.register(ReduceSubAgentResultsTool())
 
     return AgentRunnerDeps(
         llm=llm,

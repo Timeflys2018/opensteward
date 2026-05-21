@@ -50,6 +50,10 @@ _BLOCKED_MEMORY_TOOLS: frozenset[str] = frozenset(
     {"memorize", "forget", "update_working_memory"}
 )
 
+_BLOCKED_PARENT_ONLY_TOOLS: frozenset[str] = frozenset(
+    {"reduce_subagent_results"}
+)
+
 
 SubagentOutcome = str
 
@@ -350,6 +354,8 @@ class SubAgentExecutor:
             canonical = name.replace("__", ":", 1) if "__" in name else name
             if canonical in _BLOCKED_MEMORY_TOOLS:
                 continue
+            if canonical in _BLOCKED_PARENT_ONLY_TOOLS:
+                continue
             if canonical == "sub_agent":
                 continue
             if allowed_tools is not None and canonical not in allowed_tools:
@@ -383,6 +389,14 @@ class SubAgentExecutor:
                     call_id,
                     "memory tools (memorize/forget/update_working_memory) are not "
                     "available in sub-agents; return findings to the main agent",
+                )
+                continue
+
+            if canonical in _BLOCKED_PARENT_ONLY_TOOLS:
+                prebuilt_results[idx] = error_result(
+                    call_id,
+                    "reduce_subagent_results is parent-agent-only; "
+                    "sub-agents return raw results",
                 )
                 continue
 

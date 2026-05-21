@@ -280,6 +280,60 @@ class TestMemoryToolExclusion:
 
 
 @pytest.mark.asyncio
+class TestReduceSubagentResultsBlocked:
+    async def test_reducer_blocked_in_subagent_with_distinct_message(
+        self, tmp_path: Path
+    ) -> None:
+        tools = ToolRegistry()
+        reducer = _CaptureTool(
+            "reduce_subagent_results", tool_class="read", side_effect=False
+        )
+        tools.register(reducer)
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="",
+                    tool_calls=[
+                        _llm_tool_call(
+                            call_id="r1", name="reduce_subagent_results"
+                        )
+                    ],
+                ),
+                _StubLLMResponse(text="ok"),
+            ]
+        )
+        executor = _build_executor(tools=tools, llm=llm)
+        manifest = AgentManifest(
+            name="o",
+            description="x",
+            allowed_tools=["reduce_subagent_results"],
+        )
+
+        await executor.run(
+            manifest, "t", _ctx(workspace_path=tmp_path), call_id="c1"
+        )
+
+        assert reducer.invocations == []
+        sent_tools = llm.call_log[0]["tools"] or []
+        names = {t["function"]["name"] for t in sent_tools}
+        assert "reduce_subagent_results" not in names
+
+    async def test_reducer_block_message_distinct_from_memory_block(
+        self, tmp_path: Path
+    ) -> None:
+        from pyclaw.core.agent.subagent.executor import (
+            _BLOCKED_MEMORY_TOOLS,
+            _BLOCKED_PARENT_ONLY_TOOLS,
+        )
+
+        assert "reduce_subagent_results" in _BLOCKED_PARENT_ONLY_TOOLS
+        assert "reduce_subagent_results" not in _BLOCKED_MEMORY_TOOLS
+        assert _BLOCKED_MEMORY_TOOLS == frozenset(
+            {"memorize", "forget", "update_working_memory"}
+        )
+
+
+@pytest.mark.asyncio
 class TestAllowedToolsWhitelist:
     async def test_non_whitelisted_call_returns_error(self, tmp_path: Path) -> None:
         tools = ToolRegistry()
