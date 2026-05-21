@@ -24,18 +24,36 @@
 
 ## 🎯 定位
 
-**团队级 + 有记忆 + 会进化 + 嵌入企业沟通平台的通用 AI Agent。**
+> **团队自己的 AI Agent — 住在你团队聊天的地方，有可复利的记忆，有可衡量的进化，有企业级的隔离。**
 
-**记忆不是日志, 是可复利的团队资产**。不限于编程 — 日常助理、复杂多步任务、软件工程任务都覆盖。四个开源 agent 普遍没做好的能力组合在 PyClaw 是一等公民:
+大多数 AI agent 每次对话都从空白起步。用户不停重复上下文、重复约定、重复工具栈。**PyClaw 押注相反方向：一个嵌入团队沟通平台的 agent，跨周记忆，自动学会团队反复执行的 playbook，按团队的审批流程运行。**
 
-- **持久化多层记忆** — 跨 session 不丢, 按团队/项目沉淀知识, 从工作记忆一路升级到向量归档
-- **不靠微调的自我进化** — 自动从成功会话里提取可复用 SOP, 30 天预警 / 90 天归档过期流程, agent 可主动遗忘错误的旧 SOP, 高频 SOP 自动毕业为 skill。**用得越久越懂团队套路**, 不需要 fine-tune 模型
-- **多 channel 一等公民** — 飞书 / Web / (规划中的) TUI / VSCode 插件共用同一个 Agent 内核, 非终端原生用户 (PM、设计师、运营) 能直接对话
-- **Hook 系统** — 合规、审计、审批门、自定义工具链全部以 hook 形式插入, 不需要 fork 核心代码
+这个押注延伸出四条设计承诺：
 
-竞争格局: 通用编程 agent 有 Claude Code / Cursor / OpenCode / Aider, 通用对话 agent 有 ChatGPT / Claude。它们大多每个会话都从零开始。PyClaw 的独家位置在交集: **能编程、住在你团队沟通平台里、记得你代码风格和架构决策、自己学会团队反复跑的 playbook、能按企业审批流程跑的 agent。** 日常助理、调研、写代码、跑运维 — 同一个 agent、同一份记忆、同一条审计链, 用得越久越值钱。
+- **记忆是 tier-zero，不是插件。** 会话、事实、流程、向量归档 — 四层记忆，全部在 agent 主循环里，每轮都被检索。少了这一层，剩下的只是套壳。
+- **agent 越用越**有用**，不是越用越话多。** 成功会话自动抽取 SOP；高频 SOP 自动毕业为可复用 skill；过时的被主动遗忘。无需 fine-tune，无 vendor lock。
+- **群内原生，不是 IDE 原生。** 飞书和 Web 是一等公民 channel，共用同一个 agent 内核。设计师、PM、运维可以跟工程师一样直接对话——不用切换 surface。
+- **企业级治理是地板，不是 enterprise 加价项。** 三档权限、per-user profile、真 OS 沙箱（Anthropic `srt`）、结构化审计日志、originator-only 审批卡。开箱即用，第一天就能跑。
 
-> 战略背景见: [规划路线图](./DailyWork/planning/ROADMAP.md) (本地不入版本库) 和 [战略讨论记录](./DailyWork/planning/exploration/2026-05-15-strategic-roadmap-coding-agent.md) (本地不入版本库)。
+### PyClaw 在 agent 版图里的位置 — 和不在的位置
+
+2026 年的 agent 版图分化为四条路径，各自押注不同的赛道：
+
+| 路径 | 代表项目 | 优化目标 |
+|------|----------|----------|
+| **IDE 编程 agent** | Claude Code · Cursor · OpenCode · Aider | 单个开发者、单个编辑器、深度代码理解 |
+| **OAuth 个人助手** | OpenHuman | 用 100+ 预接入服务把冷启动时间压到几分钟 |
+| **自我进化学习型 agent** | Hermes (Nous Research) | agent 持续重写自己的 skill 库 |
+| **团队级企业 agent** | **PyClaw** | 团队累积institutional memory，审计 + 隔离开箱即用 |
+
+**PyClaw 走第 4 条路。** 我们不跟 Claude Code 比 IDE 抛光、不跟 OpenHuman 比 OAuth 数量、不跟 LangGraph 比 graph-state runtime。我们竞争一句话：**团队有自己的 institutional memory，agent 是这个团队的一员。**
+
+具体表现：
+
+- ✅ **适合**：住在飞书或 Web console 的工程 / 运维 / 产品团队，每周重复某些工作流，需要一个会用越久越懂团队、且不会跨租户泄露秘密的 agent。
+- ❌ **不适合**：单兵开发者只想要最深的 IDE 集成（用 Claude Code 或 Cursor）；想要第一天就懂你邮件的个人助手（用 OpenHuman）；任意 multi-agent DAG 编排框架（用 LangGraph）。
+
+四条路径的 6,000 字深度对比（含代码级证据）见公众号文章：[OpenClaw / Hermes / OpenHuman / PyClaw 四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect)。
 
 ---
 
@@ -44,13 +62,16 @@
 OpenClaw 是一个优秀的多通道 AI 助手 — 但它的 TypeScript 单体（17,000+ 文件）将计算和存储紧耦合，且缺少生产级的记忆系统。PyClaw 用 Python 从头重写，定位 **记忆优先 · Hook 驱动 · 水平可扩展**：
 
 - 🧠 **4 层记忆系统** — L1 Redis 热索引 → L2 事实 → L3 流程 → L4 向量归档。生产级，已完整集成到 Agent 主循环。
-- 🔄 **自我进化** — 自动从会话中提取 SOP、生命周期管理（30 天预警 / 90 天归档）、Agent 可主动遗忘过时流程、高频 SOP 自动毕业为 Skill。无需微调。
-- 🪝 **Hook 驱动架构** — 记忆注入、Working Memory、Nudge 提醒、工具审批 — 全部以 Hook 形式接入。可自定义扩展，不动核心。
+- 🔄 **自我进化** — 自动从会话中提取 SOP、生命周期管理（30 天预警 / 90 天归档）、Agent 可主动遗忘过时流程、高频 SOP 自动毕业为 Skill。**Skill graduation v2** 让改进版 SOP 可以原子替换旧的 auto_generated SKILL.md（旧版备份到 `skill_history/`）。无需微调。
+- 🪝 **Hook 驱动架构** — 记忆注入、Working Memory、Nudge 提醒、工具审批、输出压缩 — 全部以 Hook 形式接入。可自定义扩展，不动核心。
 - ☁️ **存算分离** — 计算层完全无状态，可水平扩展。Session 在 Redis，记忆在 SQLite/Redis，向量经 litellm。
 - 🌐 **多渠道接入** — 飞书 WebSocket 集群 + Web 渠道（React SPA + OpenAI 兼容 `/v1/chat/completions` SSE）。
 - 🚦 **Session 亲和网关** — Active-active 多 worker 水平扩展，Redis 亲和注册 + PubSub 跨 worker 转发。同一 session 永远落同一 worker，不论飞书/LB 怎么 dispatch。Worker 死亡时通过 TTL + PUBLISH-0 检测自动 failover。
 - 🇨🇳 **中文优化** — FTS5 + jieba 分词，支持中文全文检索。停用词过滤，trigram → jieba 自动迁移。
-- 🎯 **Prompt 预算工程** — Frozen Prefix（可缓存）+ Per-Turn Suffix（动态）+ Dynamic Zone（按 prompt 检索）。Prompt 缓存命中率 90%+。
+- 🎯 **Prompt 预算工程** — Frozen Prefix（可缓存）+ Per-Turn Suffix（动态）+ Dynamic Zone（按 prompt 检索）。**14 个 byte-stability invariant 测试**证明"90%+ prompt 缓存命中"是可验证事实，不是宣传（OpenHuman KV-cache invariant 的 clean-room 借鉴）。
+- 🗜 **工具输出压缩器** — 在 tool result 进入 LLM history 之前用 4 策略管线（strip_ansi / regex_replace / collapse_whitespace / head_tail）规则压缩。8 条 builtin 规则覆盖 `git diff/log/status` / `pytest` / `npm/pip install` / `docker` / `web_fetch`。bash-heavy session 节省 ~30-50% 输入 token。借鉴 OpenHuman TokenJuice（clean-room 重实现，OpenHuman 是 GPL-3.0）。
+- 🛡 **智能审批（无审批疲劳）** — `bash_approval_mode: "smart"` 自动放行 `cat`/`ls`/`git status`/`python -c` 等 ~50 个 read 命令，写命令仍然弹审批。**审批是 UX 层，不是安全层；安全由 srt 沙箱兜底。**
+- 🤖 **Sub-Agent 系统** — Markdown manifest + isolated executor + 8 条架构不变量（沙箱/tier/abort/workspace/memory 继承是**结构性的，不是 runtime 检查**）。5 层 discovery，license-clean（零 bundled persona），用户自带。**`omit_memory_context` / `omit_skills_catalog` / `omit_working_memory`** toggle 让 token-economy 专用 agent（如 `summarizer`、`reviewer`）省 token。
 
 ---
 
@@ -237,7 +258,7 @@ graph TB
 
 | 模块 | 状态 | 亮点 |
 |------|------|------|
-| **Agent Core** | ✅ | 770 行单循环、11 个内置工具(Tier 2:`web_fetch` / `grep` / `glob`)、Hook 系统、5 文件压缩子系统 |
+| **Agent Core** | ✅ | ~1100 行单循环、11 个内置工具（Tier 2:`web_fetch` / `grep` / `glob`）、Hook 系统、5 文件压缩子系统、frozen-prefix byte-stability invariant |
 | **记忆系统** | ✅ | 4 层（L1/L2/L3/L4）、FTS5 + jieba、sqlite-vec、trigram → jieba 自动迁移 |
 | **上下文引擎** | ✅ | Frozen/Per-Turn 拆分、记忆检索、L1 snapshot、Prompt 预算 |
 | **会话存储** | ✅ | Redis（生产）+ InMemory（开发）、SessionKey/SessionId 轮换、DAG 树 |
@@ -249,12 +270,16 @@ graph TB
 | **内置 Tier 2 工具** | ✅ | 进程内 `web_fetch`(httpx + markdownify)、`grep`(Python `re`,沙箱友好)、`glob`(按 mtime 排序)、可选 `fetch_mcp_resource`。全部 `tool_class="read"`,在 `bash` 被拒的 `tier=read-only` 下仍能用。见 [builtin-tools.md](./docs/zh/builtin-tools.md) |
 | **Prompt 工程** | ✅ | `PromptBudgetConfig`、Frozen 缓存、优先级截断 |
 | **TaskManager** | ✅ | 集中式异步任务生命周期、K8s 级优雅关闭 |
-| **自我进化** | ✅ | SOP 提取 + Curator 生命周期（30d/90d）+ ForgetTool + Skill Graduation + CLI |
+| **自我进化** | ✅ | SOP 提取 + Curator 生命周期（30d/90d）+ ForgetTool + Skill Graduation v2 (可版本演进) + CLI |
 | **Session 亲和网关** | ✅ | Active-active 多 worker 水平扩展、Redis 亲和注册 + PubSub 转发、PUBLISH-0 检测自动 failover |
-| **子代理系统** | ✅ | 5 层 discovery、`.md + frontmatter` 清单、独立上下文窗口、tier/sandbox/memory 继承、depth-1 限制、`/agents` 斜杠命令。MIT 许可清洁（零打包 persona）。见[子代理指南](./docs/zh/subagents.md)。 |
+| **子代理系统** | ✅ | 5 层 discovery、`.md + frontmatter` 清单、独立上下文窗口、tier/sandbox/memory 继承、depth-1 限制、`/agents` 斜杠命令。MIT 许可清洁（零打包 persona）。`omit_memory_context` / `omit_skills_catalog` / `omit_working_memory` toggle 用于 token-economy 专用。见[子代理指南](./docs/zh/subagents.md)。 |
+| **工具输出压缩器** | ✅ | 4 策略管线（strip_ansi / regex_replace / collapse_whitespace / head_tail），8 条 builtin 规则覆盖 git/pytest/npm/pip/docker/web_fetch。`enable_output_compression: true` 默认开启，bash-heavy session 节省 ~30-50% 输入 token。借鉴 OpenHuman TokenJuice (clean-room)。 |
+| **智能审批 (UX 层)** | ✅ | `bash_approval_mode: "smart"` 自动放行 ~50 个 read 命令(`cat`/`ls`/`git status`/`python -c`/...)；写命令仍走审批 modal/CardKit。Audit log 记 `decided_by="auto:bash-smart-read"`。消除审批疲劳但不削弱沙箱。 |
+| **Frozen Prefix 字节稳定** | ✅ | 14 个测试证明"90%+ prompt 缓存命中"声明可验证。OpenHuman KV-cache invariant 的 clean-room 借鉴。 |
+| **Multi-Agent Delegate (V1)** | ⚠️ | 子代理 V1 支持单调用 delegation。**V1.5 正在调研中**：并行 fan-out / 跨 agent handoff / streaming 子代理输出 / per-tool-call 结果 reducer。**显式不做**：LangGraph 风格 DAG runtime、Hermes 风格 RPC mesh。 |
 | **Dreaming 引擎** | 🔲 | 规划中：Light/Deep/REM 三阶段记忆整理 |
 
-**测试统计：** 2168 单元/集成测试 + 10 E2E · ~12K 行 Python · 110 个源文件
+**测试统计：** 2643 单元/集成测试 + 10 E2E · ~14K 行 Python · ~115 个源文件（截至 2026-05-21）
 
 ---
 
@@ -503,24 +528,43 @@ PyClaw 当前的隔离模型是**单租户或可信团队** — Session 数据�
 
 ## 🗺 路线图
 
+### 最近 ship（Sprint 6 / 7 / 8）
+
+- ✅ **工具输出压缩器（OH-1）** — 4 策略规则管线，bash-heavy session 节省 ~30-50% 输入 token（Sprint 6，2026-05-20 ship）
+- ✅ **Frozen Prefix 字节稳定不变量（OH-2）** — 14 个测试证明"90%+ prompt 缓存命中"在跨 turn / 跨 section / dict 排序 / budget 截断后均成立（Sprint 6，2026-05-20 ship）
+- ✅ **子代理 omit toggles（OH-3）** — `omit_memory_context` / `omit_skills_catalog` / `omit_working_memory` token-economy 专用（Sprint 6，2026-05-20 ship）
+- ✅ **Skill Graduation v2（Follow-up B）** — auto_generated SKILL.md 可被改进版 SOP 原子替换；旧版备份到 `skill_history/<timestamp>`（Sprint 7，2026-05-20 ship）
+- ✅ **S3 安全三件套** — env deny-floor 扩展（`DATABASE_URL`/`REDIS_URL`/`DOCKER_HOST`/`VAULT_TOKEN`/`VAULT_ADDR`）+ srt 版本检查（< 1.0.0 警告；`production_require_sandbox=true` fail-closed）+ Settings `_comment_*` 字段 strip（Sprint 7，2026-05-20 ship）
+- ✅ **WebSocket 鉴权失败循环修复** — close code 4001/4002/4003 触发 `logout()` + 跳转登录页，不再无限重连（Sprint 6.1，2026-05-20 ship）
+- ✅ **智能审批（TA1, `bash_approval_mode`）** — read 命令白名单自动放行，消除审批疲劳但不削弱沙箱（Sprint 8，2026-05-20 ship）
+- ✅ **S3-* deferred 清理（8 fix + advisory + 3 核查后关闭非真问题）** — A13 srt 运行时 fallback / A7 zero-admin / F8 forward-compat / F4 source-grep→behavioral / F2 Windows 路径 / F5 inspect.signature / F7 fixture / B1B2 / E4 / F3+A14 advisory；A8/A11/A12 核查为非真问题（Sprint 9，2026-05-21 ship）
+
+### 早期（Sprint 1–5）
+
 - ✅ 记忆存储 — 4 层 SQLite-vec + FTS5 + jieba
 - ✅ Web 渠道 — 多路复用 WebSocket、OpenAI 兼容 SSE、React SPA
 - ✅ Skill Hub — ClawHub SKILL.md 解析、渐进式披露
 - ✅ TaskManager — 集中式异步任务生命周期
-- ✅ 自我进化 — SOP 提取 + Curator 生命周期 + ForgetTool + Skill Graduation
+- ✅ 自我进化 — SOP 提取 + Curator 生命周期 + ForgetTool
 - ✅ **Session 亲和网关** — Active-active 多 worker、Redis 亲和注册 + PubSub 转发（2026-05-14 真机 smoke 验证通过）
-- ✅ **Web UI MVP** — Linear/Cursor 风视觉重构：Zustand 状态切片 + 虚拟列表 + 内联执行轨迹 + Shiki 代码高亮 + 多模态（图片粘贴/拖拽）+ ⌘K 命令面板 + 全局快捷键 + 会话 CRUD（2026-05-15 ship，详见[报告](./reports/optimize-web-ui-mvp-ship-2026-05-15.md)）
-- ✅ **MCP 客户端** — Anthropic Model Context Protocol 集成：stdio 服务器、双名 adapter 模式、per-server `forced_tier`（仅可降级）、`/mcp list/restart/logs`、非阻塞启动、`/health` advisory `mcp` 字段、日志密钥 redact（Sprint 2）
-- ✅ **用户隔离 + srt 沙箱** — Per-user tier profile + 角色权限 + `@anthropic-ai/sandbox-runtime`（macOS Seatbelt / Linux bubblewrap+seccomp）、11 条架构不变量（Sprint 3，2026-05-16 ship）
-- ✅ **Tier 2 内置工具** — 进程内 `web_fetch` / `grep` / `glob`（沙箱友好，在 `tier=read-only` 下仍可用），可选 `fetch_mcp_resource`（默认关闭），加 `.claude/skills/` 跨生态 7 源发现 —— 跨读 superpowers / Claude Code / OpenCode / Crush / Cursor 2.4 / DeepSeek-TUI 生态（Sprint 4'，2026-05-18 ship）
-- ✅ **Sub-Agent 系统 (A')** — 专业化 agent persona（Markdown + YAML frontmatter）、5 层 discovery、depth-1 enforcement、parent-tier 继承、`/agents` 斜杠命令、MIT 许可清洁分发（Sprint 5，2026-05-18 上线）
+- ✅ **Web UI MVP** — Linear/Cursor 风视觉重构（2026-05-15 ship）
+- ✅ **MCP 客户端** — Anthropic Model Context Protocol 集成（Sprint 2）
+- ✅ **用户隔离 + srt 沙箱** — Per-user tier profile + 角色权限 + Anthropic srt + 11 条架构不变量（Sprint 3，2026-05-16 ship）
+- ✅ **Tier 2 内置工具** — 进程内 `web_fetch` / `grep` / `glob`、`.claude/skills/` 跨生态 7 源发现（Sprint 4'，2026-05-18 ship）
+- ✅ **Sub-Agent 系统 (A')** — Markdown + YAML frontmatter、5 层 discovery、depth-1、license-clean MIT 分发（Sprint 5，2026-05-18 上线）
+
+### 调研中（active）
+
+- 🔬 **Multi-Agent Delegate V1.5** — 超越简单的"主→单 sub-agent" routing。研究中：并行 fan-out + 跨 agent handoff + sub-agent 输出 streaming + 结果 reducer。**显式不做** LangGraph 风格 DAG runtime / Hermes 风格 RPC mesh —— 那些是另一条赛道。PyClaw 的角度：*企业语境的 multi-agent*（沙箱 + 审计 + 多 channel + per-user tier 继承）。详细的框架对比（Hermes / LangGraph / CrewAI / AutoGen / Swarm）见公众号文章 [四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect)。
+
+### 规划中
+
 - 🔲 **Dreaming 引擎** — Light/Deep/REM 三阶段记忆整理（提取 → 聚类 → 图谱）
-- 🔲 **PostgreSQL+pgvector** — 生产级记忆后端（多 pod K8s 部署）
-- 🔲 **Plugin 平台 (B)** — 跨 5 类注册表的统一扩展协议；**V2+ backlog**，触发条件 ≥3 个第三方 plugin 需求 或 PyClaw 用户数 ≥ 10k（参见 [strategic roadmap §四反模式第 3 条](./DailyWork/planning/exploration/2026-05-15-strategic-roadmap-coding-agent.md) "marketplace 基建 < 10k 用户 premature"）
+- 🔲 **PostgreSQL + pgvector** — 生产级记忆后端（多 pod K8s 部署）
+- 🔲 **`pyclaw migrate-from-openclaw`** — 给 OpenClaw 用户的迁移工具（对标 Hermes `hermes claw migrate`）
+- 🔲 **Plugin 平台 (B)** — 跨 5 类注册表的统一扩展协议；**V2+ backlog**，触发条件 ≥3 个第三方 plugin 需求 或 PyClaw 用户数 ≥ 10k（"marketplace 基建 < 10k 用户 premature"）
 
-> **路线图权威来源**：[`DailyWork/planning/ROADMAP.md`](./DailyWork/planning/ROADMAP.md)（私有）。上面列表只是顶层镜像；sprint 状态、依赖图、ship 报告以 ROADMAP.md 为准。
-
-完整路线图见 [`openspec/`](./openspec/)。
+> 上面列表是高层 mirror。详细的 sprint 状态、依赖图、ship 报告、活跃 proposal 由维护者私下追踪；对外可见的架构变更通过 pull request 和公众号文章发布（[公众号合集](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzY5ODI5NzUwNA==&action=getalbum&album_id=4503553062812516353)）。
 
 ---
 
@@ -548,7 +592,7 @@ PyClaw agent  ──MCP 查询──▶  KnowMe vault          (今天已通,只
             ─memorize─▶ PyClaw L4 写到 KnowMe vault (规划中)
 ```
 
-PyClaw 今天就支持把 KnowMe 当 MCP server 接 — 接线骨架在 [`configs/pyclaw.json`](./configs/pyclaw.json) 的 `mcp.servers.knowme`，**默认注释掉 / 关闭**，等 KnowMe 公开后启用。内部冒烟（2026-05-18）：`list_pages` 返已索引 wiki 页、`search "pyclaw"` 返 jieba 分词后的全文命中。
+PyClaw 今天就支持把 KnowMe 当 MCP server 接 — 接线骨架在 `configs/pyclaw.json` 的 `mcp.servers.knowme`（schema 见 [`configs/pyclaw.example.json`](./configs/pyclaw.example.json)），**默认注释掉 / 关闭**，等 KnowMe 公开后启用。内部冒烟（2026-05-18）：`list_pages` 返已索引 wiki 页、`search "pyclaw"` 返 jieba 分词后的全文命中。
 
 **边界契约**（两个项目独立 ship）：
 

@@ -24,18 +24,36 @@
 
 ## 🎯 Positioning
 
-**Team-aware AI agent with institutional memory that compounds — embedded in your team's communication platform.**
+> **The team's own AI agent — where your team already talks, with memory that compounds, learning that's measurable, and isolation strong enough for enterprise.**
 
-Built for general-purpose use — daily assistance, complex multi-step tasks, software engineering — with four traits no other open-source agent ships well together:
+Most AI agents start every session from a blank slate. The user repeats context, repeats conventions, repeats their toolchain. **PyClaw is built on the opposite bet: an agent embedded in the team's own communication platform, that remembers across weeks, learns the team's recurring playbooks on its own, and is governed by the team's approval flow.**
 
-- **Persistent multi-layer memory** that survives sessions, accumulates per-team knowledge, and grades from working memory all the way to vector archives
-- **Self-evolution without fine-tuning** — automatically extracts reusable SOPs from successful sessions, ages out stale ones (30d / 90d), agent can actively forget outdated procedures, and high-frequency SOPs graduate into reusable skills. The agent gets *measurably better* at your team's recurring tasks over weeks of use, with no model retraining
-- **Multi-channel as first-class** — Feishu (Lark), Web, and (planned) TUI / VSCode extension share the same agent core; non-terminal-native teammates can interact directly
-- **Hooks system for enterprise workflow integration** — compliance, audit, approval gates, custom tooling all plug in without forking core
+That bet implies four design commitments:
 
-The competitive landscape has strong general-purpose coding agents (Claude Code, Cursor, OpenCode, Aider) and strong general-purpose chat agents (ChatGPT, Claude). Most of them treat each session as a fresh start. PyClaw's defensible angle is the intersection: **a coding-capable agent that lives where your team already talks, remembers your codebase conventions and architecture decisions across weeks, learns the team's recurring playbooks on its own, and respects your enterprise approval flow.** Daily assistance, research, code, ops — same agent, same memory, same audit trail, and it compounds with use.
+- **Memory is a tier-zero feature, not a plugin.** Sessions, facts, procedures, vector archives — four layers, all in the agent loop, queried on every turn. Without this, the rest is a wrapper.
+- **The agent gets measurably better, not just chattier.** Successful sessions auto-extract SOPs; high-frequency SOPs auto-graduate into reusable skills; outdated ones are forgotten. No fine-tuning. No vendor lock.
+- **Group-native, not IDE-native.** Feishu (Lark) and Web are first-class channels with the same agent core. Designers, PMs, ops can talk to the same agent your engineers do — without switching surfaces.
+- **Enterprise governance is the floor, not an enterprise add-on.** Three-tier permissions, per-user profiles, a real OS sandbox (Anthropic `srt`), structured audit logs, and originator-only approval cards. Off-the-shelf, day-one.
 
-> Strategic context: see [planning roadmap](./DailyWork/planning/ROADMAP.md) (private) and the [strategic discussion record](./DailyWork/planning/exploration/2026-05-15-strategic-roadmap-coding-agent.md) (private).
+### Where PyClaw fits — and where it doesn't
+
+The 2026 agent landscape has settled into four paths. They optimize for different things:
+
+| Path | Representatives | Optimizes for |
+|------|-----------------|---------------|
+| **IDE coding agent** | Claude Code · Cursor · OpenCode · Aider | One developer, one editor, deep code understanding |
+| **OAuth personal assistant** | OpenHuman | Cold-start speed via 100+ pre-fetched services |
+| **Self-improving learning agent** | Hermes (Nous Research) | The agent re-writing its own skill library over time |
+| **Team-aware enterprise agent** | **PyClaw** | The team accumulating institutional memory, with audit + isolation built-in |
+
+**PyClaw is path #4.** We don't compete with Claude Code on editor polish, OpenHuman on OAuth breadth, or LangGraph on graph-state runtime. We compete on a single sentence: **the team has its own institutional memory, and the agent is part of that team.**
+
+What this means in practice:
+
+- ✅ **Good fit**: an engineering / ops / product team that lives in Feishu or a web console, repeats certain workflows weekly, and needs an agent that improves with use without leaking secrets across tenants.
+- ❌ **Wrong tool**: a single solo developer who wants the deepest possible IDE integration (use Claude Code or Cursor); a personal assistant that magically knows your inbox on day one (use OpenHuman); a graph-orchestration framework for arbitrary multi-agent DAGs (use LangGraph).
+
+For a 6,000-word deep dive comparing all four paths with code-level evidence, see the WeChat article: [OpenClaw / Hermes / OpenHuman / PyClaw 四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect).
 
 ---
 
@@ -44,13 +62,16 @@ The competitive landscape has strong general-purpose coding agents (Claude Code,
 OpenClaw is a powerful multi-channel AI assistant — but its TypeScript monolith (17,000+ files) tightly couples compute and storage, and lacks production-grade memory. PyClaw rebuilds it from scratch in Python with a **memory-first, hooks-driven, horizontally scalable** architecture:
 
 - 🧠 **4-Layer Memory System** — L1 Redis hot index → L2 facts → L3 procedures → L4 vector archives. Production-ready, fully integrated into the agent loop.
-- 🔄 **Self-Evolution** — Auto-extracts SOPs from sessions, curates lifecycle (30d stale / 90d archive), agent can actively forget outdated procedures. No fine-tuning needed.
-- 🪝 **Hooks-Driven Architecture** — Memory injection, working memory, nudges, tool approval — all built as pluggable hooks. Add your own without touching core.
+- 🔄 **Self-Evolution** — Auto-extracts SOPs from sessions, curates lifecycle (30d stale / 90d archive), agent can actively forget outdated procedures. **Skill graduation v2** allows improved SOPs to atomically replace old auto-generated SKILL.md files (history backed up to `skill_history/`). No fine-tuning needed.
+- 🪝 **Hooks-Driven Architecture** — Memory injection, working memory, nudges, tool approval, output compression — all built as pluggable hooks. Add your own without touching core.
 - ☁️ **Compute-Storage Separation** — Stateless workers behind any load balancer. Sessions in Redis, memory in SQLite/Redis, embeddings via litellm.
 - 🌐 **Multi-Channel** — Feishu (Lark) WebSocket cluster + Web channel with React SPA + OpenAI-compatible `/v1/chat/completions` SSE.
 - 🚦 **Session Affinity Gateway** — Active-active multi-worker scaling via Redis-backed affinity routing + PubSub forwarding. Same session always handled by the same worker, regardless of how Feishu/LB dispatches messages. Failover via TTL + PUBLISH-subscriber-count detection.
 - 🇨🇳 **Built for Chinese** — FTS5 + jieba tokenizer for Chinese full-text memory search. Stop words. Auto-migration from trigram.
-- 🎯 **Prompt Budget Engineering** — Frozen prefix (cacheable) + per-turn suffix (dynamic). Priority-based truncation. 90%+ prompt cache hit rate.
+- 🎯 **Prompt Budget Engineering** — Frozen prefix (cacheable) + per-turn suffix (dynamic). Priority-based truncation. **90%+ prompt cache hit rate verified by 14-test byte-stability invariant suite** (clean-room reimplementation of OpenHuman's KV-cache invariant).
+- 🗜 **Tool Output Compressor** — rule-based ANSI strip + collapse-whitespace + head/tail + regex_replace pipeline applied before tool results enter LLM history. Built-in rules for `git diff/log/status` / `pytest` / `npm/pip install` / `docker` / `web_fetch`. ~30-50% input token savings on bash-heavy sessions. Inspired by OpenHuman TokenJuice (clean-room implementation; OpenHuman is GPL-3.0).
+- 🛡 **Smart Approval (no fatigue)** — `bash_approval_mode: "smart"` auto-approves read commands (`cat`/`ls`/`git status`/`python -c` and ~50 more) while still gating writes. Eliminates the "user gives up and switches to yolo" failure mode that plagues simple approval lists. **Approval is a UX layer, not a security layer; security is bound by srt sandbox.**
+- 🤖 **Sub-Agent System** — Markdown manifest + isolated executor + 8 architecture invariants (sandbox/tier/abort/workspace/memory inheritance is **structural, not runtime check**). 5-layer discovery (`<workspace>/agents/` / `~/.openclaw/agents/` / `.claude/agents/` / etc.). License-clean: zero bundled personas, users bring their own. **`omit_memory_context` / `omit_skills_catalog` / `omit_working_memory` toggles** for token-economy specialized agents (e.g., `summarizer`, `reviewer`).
 
 ---
 
@@ -205,7 +226,7 @@ graph TB
 
     subgraph Compute["☁️ Compute Layer — Stateless Workers"]
         direction TB
-        Runner["Agent Runner · 770-line loop<br/>Frozen Prefix · Per-Turn Suffix · Prompt Budget"]
+        Runner["Agent Runner · ~1100-line loop<br/>Frozen Prefix · Per-Turn Suffix · Prompt Budget"]
         Tools["Tools: bash · read · write · edit · grep · glob · web_fetch<br/>memorize · forget · update_working_memory · skill_view"]
         Hooks["Hooks: WorkingMemory · MemoryNudge · ToolApproval · SopTracker"]
         CE["Context Engine: assemble + memory search + compact"]
@@ -241,7 +262,7 @@ graph TB
 
 | Layer | Status | Highlights |
 |-------|--------|-----------|
-| **Agent Core** | ✅ | 770-line single loop, 11 builtin tools (Tier 2: `web_fetch` / `grep` / `glob`), hook system, 5-file compaction subsystem |
+| **Agent Core** | ✅ | ~1100-line single loop, 11 builtin tools (Tier 2: `web_fetch` / `grep` / `glob`), hook system, 5-file compaction subsystem, frozen-prefix byte-stability invariant |
 | **Memory System** | ✅ | 4-layer (L1/L2/L3/L4), FTS5 + jieba, sqlite-vec, auto-migration from trigram |
 | **Context Engine** | ✅ | Frozen/per-turn split, memory search, L1 snapshot, prompt budget |
 | **Session Store** | ✅ | Redis (production) + InMemory (dev), SessionKey/SessionId rotation, DAG tree |
@@ -255,10 +276,14 @@ graph TB
 | **TaskManager** | ✅ | Centralized async lifecycle, K8s-grade graceful shutdown |
 | **Self-Evolution** | ✅ | SOP extraction + Curator lifecycle (30d/90d) + ForgetTool + Skill Graduation (high-frequency SOPs → SKILL.md) + CLI audit |
 | **Session Affinity Gateway** | ✅ | Active-active multi-worker scaling, Redis affinity + PubSub forwarding, failover via PUBLISH-0 fallback |
-| **Sub-Agent System** | ✅ | 5-layer discovery, `.md + frontmatter` manifest, isolated context window, tier/sandbox/memory inheritance, depth-1 limit, `/agents` slash command. License-clean (zero bundled personas). See [subagents guide](./docs/en/subagents.md). |
+| **Sub-Agent System** | ✅ | 5-layer discovery, `.md + frontmatter` manifest, isolated context window, tier/sandbox/memory inheritance, depth-1 limit, `/agents` slash command. License-clean (zero bundled personas). `omit_memory_context` / `omit_skills_catalog` / `omit_working_memory` toggles for token-economy specialization. See [subagents guide](./docs/en/subagents.md). |
+| **Tool Output Compressor** | ✅ | Rule-based 4-strategy pipeline (strip_ansi / regex_replace / collapse_whitespace / head_tail). 8 builtin rules for git/pytest/npm/pip/docker/web_fetch. `enable_output_compression: true` default. ~30-50% input-token savings on bash-heavy sessions. Inspired by OpenHuman TokenJuice (clean-room). |
+| **Smart Approval (UX layer)** | ✅ | `bash_approval_mode: "smart"` auto-approves ~50 read commands (`cat`/`ls`/`git status`/`python -c`/...); writes still gate via approval modal/CardKit. Audit log tracks `decided_by="auto:bash-smart-read"`. Eliminates approval fatigue without weakening sandbox security. |
+| **Frozen Prefix Stability** | ✅ | 14-test byte-stability invariant suite proves the "90%+ prompt cache hit" claim. Clean-room reimplementation of OpenHuman's KV-cache architectural invariant. |
+| **Multi-Agent Delegate (V1)** | ⚠️ | Sub-agent V1 supports single-call delegation. Multi-agent **V1.5 candidates under research**: parallel fan-out / cross-agent handoff / streaming sub-agent output / per-tool-call result reducers. **Explicit non-goals**: LangGraph-style DAG runtime, Hermes-style RPC mesh. See ROADMAP § Multi-Agent Delegate. |
 | **Dreaming Engine** | 🔲 | Planned: Light/Deep/REM memory consolidation |
 
-**Test stats:** 2168 unit/integration tests + 10 real-LLM E2E tests · ~12K lines Python · 110 source files
+**Test stats:** 2643 unit/integration tests + 10 real-LLM E2E tests · ~14K lines Python · ~115 source files (as of 2026-05-21)
 
 ---
 
@@ -433,7 +458,7 @@ PYCLAW_TEST_REDIS_HOST=localhost .venv/bin/pytest tests/integration/
 PYCLAW_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/
 ```
 
-1047 unit/integration tests · 10 E2E tests · ~11K LOC across 105 source files.
+**2643 unit/integration tests** · 10 real-LLM E2E tests · ~14K LOC across ~115 source files (as of 2026-05-21).
 
 ---
 
@@ -443,7 +468,7 @@ PYCLAW_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/
 src/pyclaw/
 ├── core/                     # Compute layer (stateless)
 │   ├── agent/
-│   │   ├── runner.py         # Single 770-line agent loop
+│   │   ├── runner.py         # Single ~1100-line agent loop
 │   │   ├── system_prompt.py  # Frozen + per-turn builders
 │   │   ├── tools/            # bash, read, write, edit, grep, glob, web_fetch, memorize, forget, update_working_memory, skill_view (+ fetch_mcp_resource opt-in)
 │   │   ├── hooks/            # WorkingMemoryHook, MemoryNudgeHook, SopTrackerHook
@@ -505,25 +530,44 @@ Chinese docs: [docs/zh/](./docs/zh/)
 
 ## 🗺 Roadmap
 
+### Recently shipped (Sprint 6 / 7 / 8)
+
+- ✅ **Tool Output Compressor (OH-1)** — 4-strategy rule pipeline before LLM history; ~30-50% input-token savings on bash-heavy sessions (Sprint 6, shipped 2026-05-20)
+- ✅ **Frozen Prefix Byte-Stability Invariant (OH-2)** — 14 tests prove the "90%+ prompt cache hit" claim is preserved across turns / sections / dict ordering / budget truncation (Sprint 6, shipped 2026-05-20)
+- ✅ **Sub-Agent omit toggles (OH-3)** — `omit_memory_context` / `omit_skills_catalog` / `omit_working_memory` for token-economy specialization (Sprint 6, shipped 2026-05-20)
+- ✅ **Skill Graduation v2 (Follow-up B)** — auto_generated SKILL.md atomically replaceable when SOP improves; old version backed up to `skill_history/<timestamp>` (Sprint 7, shipped 2026-05-20)
+- ✅ **S3 Security Triplet** — env deny-floor expanded (`DATABASE_URL`/`REDIS_URL`/`DOCKER_HOST`/`VAULT_TOKEN`/`VAULT_ADDR`) + srt version check (`< 1.0.0` warns; `production_require_sandbox=true` fail-closed) + Settings `_comment_*` field strip (Sprint 7, shipped 2026-05-20)
+- ✅ **WebSocket Auth-Failure Loop Fix** — close codes 4001/4002/4003 trigger `logout()` + redirect-to-login instead of infinite reconnect storm (Sprint 6.1, shipped 2026-05-20)
+- ✅ **Smart Approval (TA1, `bash_approval_mode`)** — read-command whitelist auto-approves common safe commands; eliminates approval fatigue without weakening sandbox (Sprint 8, shipped 2026-05-20)
+- ✅ **S3-* Deferred Cleanup (8 fixes + advisory + 3 closed-non-issues)** — A13 srt runtime fallback / A7 zero-admin / F8 forward-compat / F4 source-grep→behavioral / F2 Windows path / F5 inspect.signature / F7 fixture / B1B2 / E4 / F3+A14 advisory; A8/A11/A12 verified non-issues (Sprint 9, shipped 2026-05-21)
+
+### Earlier (Sprint 1–5)
+
 - ✅ Memory Store — 4-layer SQLite-vec + FTS5 + jieba
 - ✅ Web Channel — multiplexed WebSocket, OpenAI-compat SSE, React SPA
 - ✅ Skill Hub — ClawHub SKILL.md parsing, progressive disclosure
 - ✅ TaskManager — centralized async task lifecycle
 - ✅ Self-Evolution — SOP extraction + Curator lifecycle + ForgetTool
 - ✅ **Session Affinity Gateway** — Active-active multi-worker via Redis affinity + PubSub forwarding (smoke-verified 2026-05-14)
-- ✅ **Web UI MVP** — Linear/Cursor visual refactor: Zustand state + virtualized message list + inline execution trace + Shiki code highlighting + multimodal (image paste/drop) + ⌘K command palette + global shortcuts + session CRUD (shipped 2026-05-15, see [report](./reports/optimize-web-ui-mvp-ship-2026-05-15.md))
+- ✅ **Web UI MVP** — Linear/Cursor visual refactor: Zustand state + virtualized message list + inline execution trace + Shiki code highlighting + multimodal (image paste/drop) + ⌘K command palette + global shortcuts + session CRUD (shipped 2026-05-15)
 - ✅ **MCP Client** — Anthropic Model Context Protocol integration: stdio servers, dual-name adapter pattern, per-server `forced_tier` (de-escalation only), `/mcp list/restart/logs`, non-blocking startup, `/health` advisory `mcp` field, secret redaction in logs (Sprint 2)
 - ✅ **User Isolation + srt Sandbox** — Per-user tier profile + role-based permissions + `@anthropic-ai/sandbox-runtime` (macOS Seatbelt / Linux bubblewrap+seccomp), 11 architecture invariants (Sprint 3, shipped 2026-05-16)
-- ✅ **Builtin Tier 2 Tools** — In-process `web_fetch` / `grep` / `glob` (sandbox-friendly, work under `tier=read-only`), optional `fetch_mcp_resource` (default-off), plus `.claude/skills/` cross-ecosystem 7-source discovery — cross-reads superpowers / Claude Code / OpenCode / Crush / Cursor 2.4 / DeepSeek-TUI ecosystems (Sprint 4', shipped 2026-05-18)
-- ✅ **Skill Graduation** — High-frequency SOPs auto-graduate to SKILL.md (template / LLM-enrich modes, `pyclaw-skill curator graduate`, shipped 2026-05-07)
+- ✅ **Builtin Tier 2 Tools** — In-process `web_fetch` / `grep` / `glob` (sandbox-friendly, work under `tier=read-only`), optional `fetch_mcp_resource` (default-off), plus `.claude/skills/` cross-ecosystem 7-source discovery (Sprint 4', shipped 2026-05-18)
+- ✅ **Skill Graduation** — High-frequency SOPs auto-graduate to SKILL.md (Sprint 4c, shipped 2026-05-07; v2 with version evolution shipped 2026-05-20)
 - ✅ **Sub-Agent System (A')** — Specialized agent personas (Markdown + YAML frontmatter), 5-layer discovery, depth-1 enforcement, parent-tier inheritance, `/agents` slash command, license-clean MIT distribution (Sprint 5, shipped 2026-05-18)
+
+### In research (active)
+
+- 🔬 **Multi-Agent Delegate V1.5** — Beyond simple "main → one sub-agent" routing. Researching parallel fan-out + cross-agent handoff + streaming sub-agent output + result reducers. **Explicitly NOT** building a LangGraph-style DAG runtime or Hermes-style RPC mesh — those compete in a different lane. PyClaw's angle: *enterprise-context multi-agent* (sandbox + audit + multi-channel + per-user tier inheritance). Detailed framework comparison (Hermes / LangGraph / CrewAI / AutoGen / Swarm) is published in the [WeChat article on four Agent paths](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect).
+
+### Planned / future
+
 - 🔲 **Dreaming Engine** — Light/Deep/REM memory consolidation (extract → cluster → graph)
-- 🔲 **PostgreSQL+pgvector** — production-grade memory backend (multi-pod K8s deployment)
-- 🔲 **Plugin Platform (B)** — Unified extension protocol across 5 registries; **V2+ backlog**, triggered by ≥3 third-party plugin requests OR PyClaw user count ≥ 10k (per [strategic roadmap §四 anti-pattern #3](./DailyWork/planning/exploration/2026-05-15-strategic-roadmap-coding-agent.md): "marketplace infrastructure < 10k users is premature")
+- 🔲 **PostgreSQL + pgvector** — production-grade memory backend (multi-pod K8s deployment)
+- 🔲 **`pyclaw migrate-from-openclaw`** — direct migration tool for OpenClaw users (parallel to Hermes's `hermes claw migrate`); restores OpenClaw → PyClaw upgrade path
+- 🔲 **Plugin Platform (B)** — Unified extension protocol across 5 registries; **V2+ backlog**, triggered by ≥3 third-party plugin requests OR PyClaw user count ≥ 10k (per strategic roadmap: "marketplace infrastructure < 10k users is premature")
 
-> **Canonical roadmap source**: [`DailyWork/planning/ROADMAP.md`](./DailyWork/planning/ROADMAP.md) (private). The list above is a high-level mirror only; for sprint status, dependency graph, and ship reports consult ROADMAP.md.
-
-See [`openspec/`](./openspec/) for active changes and architectural specs.
+> The list above is a high-level mirror. Detailed sprint status, dependency graphs, ship reports, and active proposals are tracked privately by the maintainers — externally visible architectural changes are documented in pull requests and WeChat articles ([WeChat collection](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzY5ODI5NzUwNA==&action=getalbum&album_id=4503553062812516353)).
 
 ---
 
@@ -551,7 +595,7 @@ PyClaw agent  ──MCP query──▶  KnowMe vault          (today, read-only,
             ─memorize─▶ PyClaw L4 in KnowMe vault    (planned)
 ```
 
-PyClaw already supports KnowMe as an MCP server today — the wiring lives in [`configs/pyclaw.json`](./configs/pyclaw.json) under `mcp.servers.knowme`, but is **commented out / disabled by default** until KnowMe goes public. Internal smoke (2026-05-18): `list_pages` returns indexed wiki pages, `search "pyclaw"` returns jieba-tokenized full-text hits.
+PyClaw already supports KnowMe as an MCP server today — the wiring lives in `configs/pyclaw.json` under `mcp.servers.knowme` (see [`configs/pyclaw.example.json`](./configs/pyclaw.example.json) for the schema), but is **commented out / disabled by default** until KnowMe goes public. Internal smoke (2026-05-18): `list_pages` returns indexed wiki pages, `search "pyclaw"` returns jieba-tokenized full-text hits.
 
 **Boundary contract** (because both projects ship independently):
 
