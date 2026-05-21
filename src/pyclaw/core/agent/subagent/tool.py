@@ -198,6 +198,11 @@ class SubAgentTool:
             tier = context.extras.get("permission_tier") if context.extras else None
             if tier is not None:
                 payload["tier_inherited"] = tier
+            batch_id = (
+                context.extras.get("parallel_batch_id") if context.extras else None
+            )
+            if batch_id is not None:
+                payload["parallel_batch_id"] = batch_id
             if context.user_id is not None:
                 payload["user_id"] = context.user_id
             if context.role is not None:
