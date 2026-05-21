@@ -30,6 +30,51 @@ logger = logging.getLogger(__name__)
 
 _RANK = {"read-only": 2, "approval": 1, "yolo": 0}
 
+_SINGLE_WORD_READS: frozenset[str] = frozenset({
+    "cat", "ls", "head", "tail", "wc", "file", "stat",
+    "which", "pwd", "echo", "env", "whoami", "date",
+    "uname", "id", "hostname", "df", "du", "free",
+    "tree", "find", "grep", "rg", "ag", "fd",
+    "type", "readlink", "realpath", "basename", "dirname",
+    "sort", "uniq", "cut", "tr", "awk", "sed",
+    "diff", "md5sum", "sha256sum", "xxd", "hexdump",
+    "jq", "yq", "curl", "wget",
+    "man", "help", "command",
+})
+
+_PREFIX_READS: tuple[str, ...] = (
+    "git status", "git log", "git diff", "git show",
+    "git branch", "git tag", "git remote", "git rev-parse",
+    "git config --get", "git config --list",
+    "python -c", "python3 -c", "node -e",
+    "ruby -e", "perl -e",
+    "docker ps", "docker images", "docker inspect",
+    "kubectl get", "kubectl describe",
+    "npm list", "npm ls", "pip list", "pip show",
+)
+
+
+def _is_read_command(command: str) -> bool:
+    stripped = command.strip()
+    if not stripped:
+        return False
+    first_word = stripped.split()[0]
+    if first_word in _SINGLE_WORD_READS:
+        return True
+    for prefix in _PREFIX_READS:
+        if stripped.startswith(prefix):
+            return True
+    return False
+
+
+def _is_bash_smart_override(ev: "_PerCallEval", bash_approval_mode: str) -> bool:
+    if bash_approval_mode != "smart":
+        return False
+    if ev.canonical_name != "bash":
+        return False
+    cmd = ev.raw_args.get("command", "")
+    return _is_read_command(cmd)
+
 
 @dataclass
 class _PerCallEval:
@@ -141,6 +186,7 @@ def evaluate_calls(
     role: Literal["admin", "member"] | None = None,
     sandbox_backend: str | None = None,
     subagent_extras: dict[str, Any] | None = None,
+    bash_approval_mode: str = "smart",
 ) -> GateOutcome:
     """Phase 1: per-call effective tier resolution + auto-approve / auto-deny.
 
@@ -267,7 +313,26 @@ def evaluate_calls(
                         ev.canonical_name,
                     )
                     gate = True
-                if gate:
+                if gate and _is_bash_smart_override(ev, bash_approval_mode):
+                    gate = False
+                    _emit_audit(
+                        audit_logger,
+                        session_id=session_id,
+                        channel=channel,
+                        canonical_name=ev.canonical_name,
+                        tool_call_id=cid,
+                        tier=ev.call_tier,
+                        decision="approve",
+                        decided_by="auto:bash-smart-read",
+                        tier_source=ev.tier_source,
+                        forced_server=ev.forced_server,
+                        user_id=user_id,
+                        role=role,
+                        sandbox_backend=sandbox_backend,
+                        subagent_extras=subagent_extras,
+                    )
+                    outcome.auto_approved.append(ev.call)
+                elif gate:
                     outcome.needs_hook.append(ev)
                 else:
                     _emit_audit(

@@ -116,7 +116,7 @@ def _bash_call_response(call_id: str = "c1") -> LLMResponse:
                 "type": "function",
                 "function": {
                     "name": "bash",
-                    "arguments": {"command": "ls", "_call_id": call_id},
+                    "arguments": {"command": "rm temp.txt", "_call_id": call_id},
                 },
             }
         ],

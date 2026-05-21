@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -97,6 +97,11 @@ class ToolsConfig(BaseModel):
     enable_output_compression: bool = Field(
         default=True,
         description="Apply rule-based compression to tool output before entering LLM messages.",
+    )
+    bash_approval_mode: Literal["always", "smart", "never"] = Field(
+        default="smart",
+        description="How bash commands are gated in approval tier: "
+        "always=every call, smart=auto-approve read commands, never=skip bash approval.",
     )
 
 

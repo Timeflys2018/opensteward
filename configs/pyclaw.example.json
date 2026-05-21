@@ -94,7 +94,7 @@
       "timeout_seconds": 900.0,
       "truncate_after_compaction": false
     },
-    "tools": { "max_output_chars": 25000, "enable_output_compression": true }
+    "tools": { "max_output_chars": 25000, "enable_output_compression": true, "bash_approval_mode": "smart" }
   },
   "workspaces": { "default": "~/.pyclaw/workspaces", "backend": "file", "bootstrapFiles": ["AGENTS.md"] },
   "skills": {

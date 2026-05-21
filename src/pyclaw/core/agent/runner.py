@@ -712,6 +712,7 @@ async def run_agent_stream(
                 role=audit_role,
                 sandbox_backend=audit_sandbox_backend,
                 subagent_extras=None,
+                bash_approval_mode=deps.config.tools.bash_approval_mode,
             )
 
             if gate_outcome.needs_hook and deps.tool_approval_hook is None:
