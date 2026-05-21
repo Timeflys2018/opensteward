@@ -221,10 +221,11 @@ async def execute_tool_calls(
     if subagent_parallel:
         await _run_subagent_parallel_bucket(
             subagent_parallel,
+            registry,
             context,
             results,
-            run_one,
             max_parallel_per_turn=subagent_max_parallel_per_turn,
+            default_tool_timeout_s=default_tool_timeout_s,
         )
 
     final: list[ToolResult] = []
@@ -236,11 +237,12 @@ async def execute_tool_calls(
 
 async def _run_subagent_parallel_bucket(
     subagent_parallel: list[tuple[int, dict[str, Any]]],
+    registry: ToolRegistry,
     parent_context: ToolContext,
     results: list[ToolResult | None],
-    run_one: Any,
     *,
     max_parallel_per_turn: int,
+    default_tool_timeout_s: float,
 ) -> None:
     import uuid as _uuid
     from dataclasses import replace as _replace
@@ -291,28 +293,93 @@ async def _run_subagent_parallel_bucket(
     else:
         per_call_ctx = parent_context
 
-    coros = [run_one(idx, call, per_call_ctx) for idx, call in accepted]
-    gathered = await asyncio.gather(*coros, return_exceptions=True)
+    coros = [
+        _execute_subagent_with_failsoft(
+            registry, call, per_call_ctx, default_timeout_s=default_tool_timeout_s
+        )
+        for _idx, call in accepted
+    ]
+    gathered = await asyncio.gather(*coros)
 
-    for (idx, call), gathered_result in zip(accepted, gathered, strict=True):
-        if isinstance(gathered_result, BaseException) and not isinstance(
-            gathered_result, ToolResult
-        ):
-            call_id = call.get("id", "")
-            exc = gathered_result
-            if isinstance(exc, asyncio.CancelledError):
-                wrapped_text = (
-                    f"[Sub-agent aborted by parent] {call.get('function', {}).get('name', 'sub_agent')}"
+    for (idx, _call), tool_result in zip(accepted, gathered, strict=True):
+        results[idx] = tool_result
+
+
+async def _execute_subagent_with_failsoft(
+    registry: ToolRegistry,
+    call: dict[str, Any],
+    context: ToolContext,
+    *,
+    default_timeout_s: float,
+) -> ToolResult:
+    """Execute a single sub_agent call with Phase 1 fail-soft semantics.
+
+    Differs from ``_dispatch_single`` in two ways:
+
+    1. Uses the ``[Sub-agent failed: <ExcType>] <message>`` prefix for
+       per-task failures (vs. the generic ``"<name> raised <ExcType>: ..."``).
+    2. Treats ``asyncio.CancelledError`` as parent-abort with a distinct
+       prefix ``[Sub-agent aborted by parent]``.
+
+    The wrapping uses ``isinstance(BaseException)`` (NOT ``Exception``) so
+    Python 3.12's ``CancelledError`` (a direct ``BaseException`` subclass)
+    is wrapped correctly. ``KeyboardInterrupt`` and ``SystemExit`` propagate
+    as documented in the spec.
+    """
+    from pyclaw.core.agent.runtime_util import (
+        AgentAbortedError,
+        AgentTimeoutError,
+        run_with_timeout,
+    )
+    from pyclaw.models import TextBlock
+
+    call_id = call.get("id", "")
+    name = _function_name(call) or "sub_agent"
+    args = _function_args(call)
+
+    tool = registry.get(name)
+    if tool is None:
+        return _error(call_id, f"tool {name!r} not registered")
+
+    tool_timeout_s = _tool_timeout_seconds(tool, default_timeout_s)
+
+    try:
+        return await run_with_timeout(
+            tool.execute(args, context),
+            timeout_s=tool_timeout_s,
+            abort_event=context.abort,
+            kind="tool",
+        )
+    except (AgentAbortedError, asyncio.CancelledError):
+        return ToolResult(
+            tool_call_id=call_id,
+            content=[
+                TextBlock(text=f"[Sub-agent aborted by parent] {name}")
+            ],
+            is_error=True,
+        )
+    except AgentTimeoutError as te:
+        return ToolResult(
+            tool_call_id=call_id,
+            content=[
+                TextBlock(
+                    text=f"[Sub-agent failed: TimeoutError] {name} timed out after {te.limit_seconds}s"
                 )
-                is_error = True
-            else:
-                wrapped_text = f"[Sub-agent failed: {type(exc).__name__}] {exc}"
-                is_error = True
-            results[idx] = ToolResult(
-                tool_call_id=call_id,
-                content=[TextBlock(text=wrapped_text)],
-                is_error=is_error,
-            )
+            ],
+            is_error=True,
+        )
+    except KeyboardInterrupt:
+        raise
+    except SystemExit:
+        raise
+    except BaseException as exc:
+        return ToolResult(
+            tool_call_id=call_id,
+            content=[
+                TextBlock(text=f"[Sub-agent failed: {type(exc).__name__}] {exc}")
+            ],
+            is_error=True,
+        )
 
 
 def _emit_fanout_rate_limited_audit(
