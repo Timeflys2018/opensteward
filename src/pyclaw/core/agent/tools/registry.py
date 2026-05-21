@@ -175,29 +175,42 @@ class ToolRegistry:
         }
 
 
+_SUBAGENT_TOOL_NAME = "sub_agent"
+_SUBAGENT_PARALLEL_DEFAULT_LIMIT = 5
+
+
 async def execute_tool_calls(
     registry: ToolRegistry,
     tool_calls: list[dict[str, Any]],
     context: ToolContext,
     *,
     default_tool_timeout_s: float = 120.0,
+    subagent_max_parallel_per_turn: int = _SUBAGENT_PARALLEL_DEFAULT_LIMIT,
 ) -> list[ToolResult]:
     parallel: list[tuple[int, dict[str, Any]]] = []
     sequential: list[tuple[int, dict[str, Any]]] = []
+    subagent_parallel: list[tuple[int, dict[str, Any]]] = []
 
     for i, call in enumerate(tool_calls):
         name = _function_name(call)
         tool = registry.get(name) if name else None
-        if tool is None or tool.side_effect:
+        if name == _SUBAGENT_TOOL_NAME and tool is not None:
+            subagent_parallel.append((i, call))
+        elif tool is None or tool.side_effect:
             sequential.append((i, call))
         else:
             parallel.append((i, call))
 
     results: list[ToolResult | None] = [None] * len(tool_calls)
 
-    async def run_one(i: int, call: dict[str, Any]) -> None:
+    async def run_one(
+        i: int, call: dict[str, Any], ctx_override: ToolContext | None = None
+    ) -> None:
         results[i] = await _dispatch_single(
-            registry, call, context, default_timeout_s=default_tool_timeout_s
+            registry,
+            call,
+            ctx_override or context,
+            default_timeout_s=default_tool_timeout_s,
         )
 
     if parallel:
@@ -205,11 +218,129 @@ async def execute_tool_calls(
     for i, call in sequential:
         await run_one(i, call)
 
+    if subagent_parallel:
+        await _run_subagent_parallel_bucket(
+            subagent_parallel,
+            context,
+            results,
+            run_one,
+            max_parallel_per_turn=subagent_max_parallel_per_turn,
+        )
+
     final: list[ToolResult] = []
     for r in results:
         assert r is not None
         final.append(r)
     return final
+
+
+async def _run_subagent_parallel_bucket(
+    subagent_parallel: list[tuple[int, dict[str, Any]]],
+    parent_context: ToolContext,
+    results: list[ToolResult | None],
+    run_one: Any,
+    *,
+    max_parallel_per_turn: int,
+) -> None:
+    import uuid as _uuid
+    from dataclasses import replace as _replace
+
+    from pyclaw.models import TextBlock
+
+    requested_n = len(subagent_parallel)
+    accepted = subagent_parallel[:max_parallel_per_turn]
+    rejected = subagent_parallel[max_parallel_per_turn:]
+    accepted_n = len(accepted)
+    rejected_n = len(rejected)
+
+    batch_id: str | None = None
+    if accepted_n >= 2:
+        batch_id = _uuid.uuid4().hex
+
+    for idx, call in rejected:
+        call_id = call.get("id", "")
+        results[idx] = ToolResult(
+            tool_call_id=call_id,
+            content=[
+                TextBlock(
+                    text=(
+                        f"[Sub-agent rate-limited] sub-agent fan-out limited to "
+                        f"{max_parallel_per_turn} per turn; emit remaining "
+                        f"{rejected_n} calls in subsequent turns"
+                    )
+                )
+            ],
+            is_error=True,
+        )
+
+    if rejected_n > 0:
+        _emit_fanout_rate_limited_audit(
+            parent_session_id=parent_context.session_id,
+            requested_n=requested_n,
+            accepted_n=accepted_n,
+            rejected_n=rejected_n,
+            parallel_batch_id=batch_id,
+        )
+
+    if not accepted:
+        return
+
+    if batch_id is not None:
+        per_call_extras = {**parent_context.extras, "parallel_batch_id": batch_id}
+        per_call_ctx = _replace(parent_context, extras=per_call_extras)
+    else:
+        per_call_ctx = parent_context
+
+    coros = [run_one(idx, call, per_call_ctx) for idx, call in accepted]
+    gathered = await asyncio.gather(*coros, return_exceptions=True)
+
+    for (idx, call), gathered_result in zip(accepted, gathered, strict=True):
+        if isinstance(gathered_result, BaseException) and not isinstance(
+            gathered_result, ToolResult
+        ):
+            call_id = call.get("id", "")
+            exc = gathered_result
+            if isinstance(exc, asyncio.CancelledError):
+                wrapped_text = (
+                    f"[Sub-agent aborted by parent] {call.get('function', {}).get('name', 'sub_agent')}"
+                )
+                is_error = True
+            else:
+                wrapped_text = f"[Sub-agent failed: {type(exc).__name__}] {exc}"
+                is_error = True
+            results[idx] = ToolResult(
+                tool_call_id=call_id,
+                content=[TextBlock(text=wrapped_text)],
+                is_error=is_error,
+            )
+
+
+def _emit_fanout_rate_limited_audit(
+    *,
+    parent_session_id: str,
+    requested_n: int,
+    accepted_n: int,
+    rejected_n: int,
+    parallel_batch_id: str | None,
+) -> None:
+    from datetime import UTC, datetime
+    import json as _json
+
+    audit_logger = logging.getLogger("pyclaw.audit.subagent")
+    payload: dict[str, Any] = {
+        "event": "subagent_fanout_rate_limited",
+        "ts": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "parent_session_id": parent_session_id,
+        "requested_n": requested_n,
+        "accepted_n": accepted_n,
+        "rejected_n": rejected_n,
+    }
+    if parallel_batch_id is not None:
+        payload["parallel_batch_id"] = parallel_batch_id
+    try:
+        audit_logger.info(_json.dumps(payload, separators=(",", ":"), sort_keys=False))
+    except Exception:
+        logger.warning("subagent.fanout_audit.emit_failed", exc_info=True)
 
 
 async def _dispatch_single(

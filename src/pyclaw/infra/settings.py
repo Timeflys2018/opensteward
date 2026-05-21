@@ -476,6 +476,9 @@ class SubAgentSettings(BaseSettings):
     default_max_turns: int = Field(30, alias="defaultMaxTurns")
     default_timeout_seconds: float = Field(300.0, alias="defaultTimeoutSeconds")
     max_depth: int = Field(1, alias="maxDepth")
+    max_parallel_per_turn: int = Field(
+        5, alias="maxParallelPerTurn", ge=1, le=20
+    )
 
     model_config = SettingsConfigDict(
         env_prefix="PYCLAW_SUBAGENT_",
