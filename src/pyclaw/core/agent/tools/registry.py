@@ -244,9 +244,13 @@ async def _run_subagent_parallel_bucket(
     max_parallel_per_turn: int,
     default_tool_timeout_s: float,
 ) -> None:
+    import contextlib
     import uuid as _uuid
     from dataclasses import replace as _replace
 
+    from pyclaw.core.agent.tools.subagent_progress_emitter import (
+        SubagentProgressEmitter,
+    )
     from pyclaw.models import TextBlock
 
     requested_n = len(subagent_parallel)
@@ -287,8 +291,20 @@ async def _run_subagent_parallel_bucket(
     if not accepted:
         return
 
+    emitter: SubagentProgressEmitter | None = None
+    flush_task: asyncio.Task[None] | None = None
+    if accepted_n >= 2 and batch_id is not None:
+        sink = parent_context.extras.get("subagent_progress_sink")
+        emitter = SubagentProgressEmitter(
+            parallel_batch_id=batch_id,
+            sink=sink,
+        )
+        flush_task = asyncio.create_task(emitter._flush_loop())
+
     if batch_id is not None:
         per_call_extras = {**parent_context.extras, "parallel_batch_id": batch_id}
+        if emitter is not None:
+            per_call_extras["subagent_progress_emitter"] = emitter
         per_call_ctx = _replace(parent_context, extras=per_call_extras)
     else:
         per_call_ctx = parent_context
@@ -299,10 +315,21 @@ async def _run_subagent_parallel_bucket(
         )
         for _idx, call in accepted
     ]
-    gathered = await asyncio.gather(*coros)
 
-    for (idx, _call), tool_result in zip(accepted, gathered, strict=True):
-        results[idx] = tool_result
+    try:
+        gathered = await asyncio.gather(*coros)
+        for (idx, _call), tool_result in zip(accepted, gathered, strict=True):
+            results[idx] = tool_result
+    finally:
+        if emitter is not None:
+            try:
+                await emitter.flush_final()
+            except Exception:
+                logger.warning("subagent.progress.flush_final_failed", exc_info=True)
+        if flush_task is not None:
+            flush_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await flush_task
 
 
 async def _execute_subagent_with_failsoft(
