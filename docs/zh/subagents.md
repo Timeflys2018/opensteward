@@ -19,6 +19,28 @@ PyClaw 的子代理系统让主 agent 把自包含的任务委派给专用人格
    ~/.agents/agents/<name>.md            ← personal 跨生态 fallback
    ```
 
+   **`<workspace>` 在哪里 — 三种入口的可见性矩阵**:
+
+   | 层 | 路径 | Web channel 多用户 | 飞书 channel | CLI / library |
+   |---|---|:---:|:---:|:---:|
+   | 1 personal | `~/.agents/agents/` | ✅ 跨用户共享 | ✅ 跨 chat 共享 | ✅ |
+   | 2 managed | `~/.openclaw/agents/` | ✅ 跨用户共享 (推荐) | ✅ 跨 chat 共享 (推荐) | ✅ |
+   | 3 .claude | `<ws>/.claude/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
+   | 4 .agents | `<ws>/.agents/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
+   | 5 workspace | `<ws>/agents/` | ✅ per-user override (最高优先级) | ✅ per-chat override (最高优先级) | ✅ project-local (最高优先级) |
+
+   `<ws>` 由入口决定:
+   - **Web channel**: `~/.pyclaw/workspaces/web_<user_id>/` (D26 多租户隔离 — project root `<repo>/agents/` 不可见)
+   - **飞书 channel**: `~/.pyclaw/workspaces/feishu_<chat_id>/`
+   - **CLI / library**: 调用方传入的 `workspace_path` (常常是 project root, 这时 `<repo>/agents/` 直接命中第 5 层)
+
+   **团队部署推荐** (Web channel 多用户场景):
+   - 团队共享 manifest → `~/.openclaw/agents/` (所有用户都能看到)
+   - 用户个人 override → `~/.pyclaw/workspaces/web_<user>/agents/` (仅本人可见, 同名覆盖共享层)
+
+   **个人 dev 推荐** (CLI / library):
+   - 直接放 project root `<repo>/agents/` 即可, `workspace_path` 默认就是 project root, 命中第 5 层。
+
 2. 编写一个最小清单：
 
    ```markdown

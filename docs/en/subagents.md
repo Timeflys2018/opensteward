@@ -21,6 +21,28 @@ plugin install, no class authoring, no rebuild.
    ~/.agents/agents/<name>.md            ← personal cross-ecosystem fallback
    ```
 
+   **Where `<workspace>` resolves — three-entrypoint visibility matrix**:
+
+   | Layer | Path | Web channel (multi-user) | Feishu channel | CLI / library |
+   |---|---|:---:|:---:|:---:|
+   | 1 personal | `~/.agents/agents/` | ✅ shared across users | ✅ shared across chats | ✅ |
+   | 2 managed | `~/.openclaw/agents/` | ✅ shared across users (recommended) | ✅ shared across chats (recommended) | ✅ |
+   | 3 .claude | `<ws>/.claude/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
+   | 4 .agents | `<ws>/.agents/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
+   | 5 workspace | `<ws>/agents/` | ✅ per-user override (highest) | ✅ per-chat override (highest) | ✅ project-local (highest) |
+
+   `<ws>` is set by the entrypoint:
+   - **Web channel**: `~/.pyclaw/workspaces/web_<user_id>/` (D26 multi-tenant isolation — project-root `<repo>/agents/` is NOT visible).
+   - **Feishu channel**: `~/.pyclaw/workspaces/feishu_<chat_id>/`.
+   - **CLI / library**: caller-supplied `workspace_path`, often the project root, in which case `<repo>/agents/` hits layer 5 directly.
+
+   **Team deployment recommendation** (Web channel multi-user):
+   - Team-shared manifests → `~/.openclaw/agents/` (visible to every user).
+   - Per-user override → `~/.pyclaw/workspaces/web_<user>/agents/` (only owner sees it; same-name override wins over the shared layer).
+
+   **Solo dev recommendation** (CLI / library):
+   - Just use project-root `<repo>/agents/`. `workspace_path` defaults to the project root, which hits layer 5.
+
 2. Author a minimal manifest:
 
    ```markdown
