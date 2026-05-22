@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Message, ToolCallInfo } from '../types'
+import type { Message, SubagentProgressItem, ToolCallInfo } from '../types'
 
 const MAX_CACHED_CONVERSATIONS = 10
 
@@ -11,6 +11,7 @@ interface ChatState {
   isQueued: boolean
   queuePosition: number
   pendingToolCalls: ToolCallInfo[]
+  subagentProgress: Record<string, SubagentProgressItem>
 }
 
 interface ChatActions {
@@ -26,6 +27,8 @@ interface ChatActions {
   finishToolCall: (id: string, result: string, status?: 'done' | 'error') => void
   takePendingToolCalls: () => ToolCallInfo[]
   clearPendingToolCalls: () => void
+  applySubagentProgress: (items: SubagentProgressItem[]) => void
+  clearSubagentProgress: () => void
 }
 
 type ChatStore = ChatState & ChatActions
@@ -69,6 +72,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   isQueued: false,
   queuePosition: 0,
   pendingToolCalls: [],
+  subagentProgress: {},
 
   setMessages: (convId, messages) =>
     set((state) => {
@@ -118,6 +122,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       isQueued: false,
       queuePosition: 0,
       pendingToolCalls: [],
+      subagentProgress: {},
     }),
 
   setQueued: (queued, position = 0) =>
@@ -140,4 +145,15 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   },
 
   clearPendingToolCalls: () => set({ pendingToolCalls: [] }),
+
+  applySubagentProgress: (items) =>
+    set((state) => {
+      const next = { ...state.subagentProgress }
+      for (const item of items) {
+        next[item.sub_session_id] = item
+      }
+      return { subagentProgress: next }
+    }),
+
+  clearSubagentProgress: () => set({ subagentProgress: {} }),
 }))

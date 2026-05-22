@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import clsx from 'clsx'
+import { useChatStore } from '../stores/chat'
 import type { MessageMetadata, ToolCallInfo } from '../types'
+import SubagentTrace from './SubagentTrace'
 
 interface Props {
   toolCalls?: ToolCallInfo[]
@@ -15,21 +17,29 @@ const MEMORY_HITS_FOLLOWUP_NOTE =
 export default function ExecutionTrace({ toolCalls, metadata, isStreaming }: Props) {
   const [expanded, setExpanded] = useState<boolean>(Boolean(isStreaming))
   const [openToolIds, setOpenToolIds] = useState<Set<string>>(new Set())
+  const subagentMap = useChatStore((s) => s.subagentProgress)
+  const subagentItems = Object.values(subagentMap)
 
   const hasTools = (toolCalls?.length ?? 0) > 0
+  const hasSubagents = subagentItems.length > 0
   const hasMetadata = Boolean(
     metadata?.durationMs !== undefined ||
       metadata?.usage ||
       metadata?.model,
   )
 
-  if (!hasTools && !hasMetadata && !isStreaming) {
+  if (!hasTools && !hasSubagents && !hasMetadata && !isStreaming) {
     return null
   }
 
   const toolCount = toolCalls?.length ?? 0
+  const subagentCount = subagentItems.length
   const summaryParts: string[] = []
   if (toolCount > 0) summaryParts.push(`${toolCount} tool${toolCount === 1 ? '' : 's'}`)
+  if (subagentCount > 0)
+    summaryParts.push(
+      `${subagentCount} sub-agent${subagentCount === 1 ? '' : 's'}`,
+    )
   summaryParts.push('mem n/a')
   if (metadata?.durationMs !== undefined) {
     summaryParts.push(formatDuration(metadata.durationMs))
@@ -81,6 +91,8 @@ export default function ExecutionTrace({ toolCalls, metadata, isStreaming }: Pro
               ))}
             </div>
           )}
+
+          {hasSubagents && <SubagentTrace items={subagentItems} />}
 
           <div className="px-3 py-2 text-[var(--c-text-secondary)]">
             <span className="text-[var(--c-text)]">Mem</span>:{' '}

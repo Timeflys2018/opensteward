@@ -142,6 +142,10 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
         }
         break
 
+      case 'subagent_progress':
+        chat.applySubagentProgress(msg.data.items)
+        break
+
       case 'error': {
         streamStartRef.current = null
         if (convId) {
