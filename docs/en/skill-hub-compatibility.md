@@ -59,7 +59,7 @@ Auth: `Authorization: Bearer {token}` (from `CLAWHUB_TOKEN` env or `~/.config/cl
 
 ## Shared Directory
 
-PyClaw reads from `~/.openclaw/skills/` — the same directory OpenClaw uses for managed skills. Skills installed by OpenClaw's `clawhub install` command are immediately available to PyClaw.
+PyClaw reads from `~/.pyclaw/skills/` — the same directory OpenClaw uses for managed skills. Skills installed by OpenClaw's `clawhub install` command are immediately available to PyClaw.
 
 ## Discovery Order (high → low priority)
 
@@ -73,7 +73,7 @@ layer.
 | 1 | workspace | `{workspace}/skills/` | project |
 | 2 | project-agents | `{workspace}/.agents/skills/` | project |
 | 3 | project-claude | `{workspace}/.claude/skills/` | project |
-| 4 | managed | `~/.openclaw/skills/` | user / team |
+| 4 | managed | `~/.pyclaw/skills/` | user / team |
 | 5 | personal-agents | `~/.agents/skills/` | personal |
 | 6 | personal-claude | `~/.claude/skills/` | personal |
 | 7 | bundled | `<package>/skills/` (none by default) | vendor |
@@ -113,7 +113,7 @@ All seven path roots are configurable in `pyclaw.json`:
     "workspace_skills_dir": "skills",
     "project_agents_skills_dir": ".agents/skills",
     "project_claude_skills_dir": ".claude/skills",
-    "managed_skills_dir": "~/.openclaw/skills",
+    "managed_skills_dir": "~/.pyclaw/skills",
     "personal_agents_skills_dir": "~/.agents/skills",
     "personal_claude_skills_dir": "~/.claude/skills",
     "bundled_skills_dir": null
@@ -129,7 +129,7 @@ Skills are injected into the system prompt as XML:
   <skill>
     <name>github</name>
     <description>GitHub CLI operations...</description>
-    <location>~/.openclaw/skills/github/SKILL.md</location>
+    <location>~/.pyclaw/skills/github/SKILL.md</location>
   </skill>
 </available_skills>
 ```

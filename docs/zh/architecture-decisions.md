@@ -36,7 +36,9 @@ Channel 只实现需要的 adapter（gateway, outbound, messaging 等）。新�
 
 ## D6: ClawHub 兼容 - 共享目录 + REST API
 
-从 `~/.openclaw/skills/` 读取技能（与 TypeScript OpenClaw 共享）。Python httpx 原生客户端调用 ClawHub API。
+从 `~/.pyclaw/skills/` 读取技能（受管理层）。Python httpx 原生客户端调用 ClawHub API。
+
+> **2026-05-22 更新**: 默认路径从 `~/.openclaw/skills/` 迁移为 `~/.pyclaw/skills/`，详见 `cleanup-home-dir-naming` change。原 D6 的"与 TypeScript OpenClaw 共享"动机在 PyClaw 独立 ship 后已不成立；如仍需跟上游 TS OpenClaw 共享技能目录，可通过 `managedSkillsDir` 在 `pyclaw.json` 中显式覆盖回旧路径。
 
 ## D7: LiteLLM 统一多供应商 LLM 访问
 
@@ -77,7 +79,9 @@ Channel 只实现需要的 adapter（gateway, outbound, messaging 等）。新�
 
 ## D14: JSON 配置格式（非 YAML）
 
-JSON 作为主配置格式以兼容 OpenClaw。加载顺序：`pyclaw.json` → `configs/pyclaw.json` → `~/.openclaw/pyclaw.json`。环境变量可覆盖。
+JSON 作为主配置格式。加载顺序：`pyclaw.json` → `configs/pyclaw.json` → `~/.pyclaw/pyclaw.json`。环境变量可覆盖。
+
+> **2026-05-22 更新**: 用户 fallback 路径从 `~/.openclaw/pyclaw.json` 迁移为 `~/.pyclaw/pyclaw.json`，详见 `cleanup-home-dir-naming` change。原"兼容 OpenClaw"动机随着 PyClaw 独立 ship 已不成立。JSON 格式本身保留（D14 主决策不变），仅 fallback 路径迁移。
 
 ## D15: Memory 和 Dreaming 作为插件（非核心）
 

@@ -15,7 +15,7 @@ PyClaw 的子代理系统让主 agent 把自包含的任务委派给专用人格
    <workspace>/agents/<name>.md          ← 项目本地，最高优先级
    <workspace>/.agents/agents/<name>.md  ← 项目级（跨生态标准）
    <workspace>/.claude/agents/<name>.md  ← 项目级（Claude Code 兼容）
-   ~/.openclaw/agents/<name>.md          ← managed（PyClaw 用户共享）
+   ~/.pyclaw/agents/<name>.md          ← managed（PyClaw 用户共享）
    ~/.agents/agents/<name>.md            ← personal 跨生态 fallback
    ```
 
@@ -24,7 +24,7 @@ PyClaw 的子代理系统让主 agent 把自包含的任务委派给专用人格
    | 层 | 路径 | Web channel 多用户 | 飞书 channel | CLI / library |
    |---|---|:---:|:---:|:---:|
    | 1 personal | `~/.agents/agents/` | ✅ 跨用户共享 | ✅ 跨 chat 共享 | ✅ |
-   | 2 managed | `~/.openclaw/agents/` | ✅ 跨用户共享 (推荐) | ✅ 跨 chat 共享 (推荐) | ✅ |
+   | 2 managed | `~/.pyclaw/agents/` | ✅ 跨用户共享 (推荐) | ✅ 跨 chat 共享 (推荐) | ✅ |
    | 3 .claude | `<ws>/.claude/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
    | 4 .agents | `<ws>/.agents/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
    | 5 workspace | `<ws>/agents/` | ✅ per-user override (最高优先级) | ✅ per-chat override (最高优先级) | ✅ project-local (最高优先级) |
@@ -35,7 +35,7 @@ PyClaw 的子代理系统让主 agent 把自包含的任务委派给专用人格
    - **CLI / library**: 调用方传入的 `workspace_path` (常常是 project root, 这时 `<repo>/agents/` 直接命中第 5 层)
 
    **团队部署推荐** (Web channel 多用户场景):
-   - 团队共享 manifest → `~/.openclaw/agents/` (所有用户都能看到)
+   - 团队共享 manifest → `~/.pyclaw/agents/` (所有用户都能看到)
    - 用户个人 override → `~/.pyclaw/workspaces/web_<user>/agents/` (仅本人可见, 同名覆盖共享层)
 
    **个人 dev 推荐** (CLI / library):
@@ -188,7 +188,7 @@ Sprint 3 的 `SrtPolicy`（macOS Seatbelt / Linux bwrap+seccomp）以**零新代
     "projectSubagentsDir": ".agents/agents",
     "projectClaudeSubagentsDir": ".claude/agents",
     "personalSubagentsDir": "~/.agents/agents",
-    "managedSubagentsDir": "~/.openclaw/agents",
+    "managedSubagentsDir": "~/.pyclaw/agents",
     "modelRouting": {
       "oracle": "anthropic/claude-opus-4-7",
       "explore": "anthropic/claude-haiku-4-5"
@@ -225,7 +225,7 @@ PyClaw 是 MIT 许可证。PyClaw 任何分发包都**不包含 persona 文件**
 
 1. **自己写** —— 最常见，最快。
 2. **从 MIT 来源导入** —— `obra/superpowers` 是 MIT 许可的精选 agent
-   skills/personas 集合；把相关 `.md` 文件拖入 `~/.openclaw/agents/`。
+   skills/personas 集合；把相关 `.md` 文件拖入 `~/.pyclaw/agents/`。
 3. **依据个人非商业例外条款手写** —— 某些 source-available 集合（如
    OhMyOpenAgent 在 Sustainable Use License v1.0 下）允许个人非商业使用；
    你可以受其结构启发手写 persona，但不能再分发它们的文件。

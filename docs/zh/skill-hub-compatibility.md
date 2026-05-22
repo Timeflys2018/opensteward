@@ -59,7 +59,7 @@ Base URL: `https://clawhub.ai`
 
 ## 共享目录
 
-PyClaw 读取 `~/.openclaw/skills/` — 与 OpenClaw 管理技能的目录相同。通过 OpenClaw 的 `clawhub install` 命令安装的技能对 PyClaw 立即可用。
+PyClaw 读取 `~/.pyclaw/skills/` — 与 OpenClaw 管理技能的目录相同。通过 OpenClaw 的 `clawhub install` 命令安装的技能对 PyClaw 立即可用。
 
 ## 发现顺序（高 → 低优先级）
 
@@ -71,7 +71,7 @@ PyClaw 按优先级扫 7 个分层 source。同名 skill 在多个 source 都存
 | 1 | workspace | `{workspace}/skills/` | 项目 |
 | 2 | project-agents | `{workspace}/.agents/skills/` | 项目 |
 | 3 | project-claude | `{workspace}/.claude/skills/` | 项目 |
-| 4 | managed | `~/.openclaw/skills/` | 用户/团队 |
+| 4 | managed | `~/.pyclaw/skills/` | 用户/团队 |
 | 5 | personal-agents | `~/.agents/skills/` | 个人 |
 | 6 | personal-claude | `~/.claude/skills/` | 个人 |
 | 7 | bundled | `<package>/skills/`(默认无) | 厂商 |
@@ -109,7 +109,7 @@ export PYCLAW_DISABLE_CLAUDE_SKILLS=1
     "workspace_skills_dir": "skills",
     "project_agents_skills_dir": ".agents/skills",
     "project_claude_skills_dir": ".claude/skills",
-    "managed_skills_dir": "~/.openclaw/skills",
+    "managed_skills_dir": "~/.pyclaw/skills",
     "personal_agents_skills_dir": "~/.agents/skills",
     "personal_claude_skills_dir": "~/.claude/skills",
     "bundled_skills_dir": null
@@ -125,7 +125,7 @@ export PYCLAW_DISABLE_CLAUDE_SKILLS=1
   <skill>
     <name>github</name>
     <description>GitHub CLI 操作...</description>
-    <location>~/.openclaw/skills/github/SKILL.md</location>
+    <location>~/.pyclaw/skills/github/SKILL.md</location>
   </skill>
 </available_skills>
 ```

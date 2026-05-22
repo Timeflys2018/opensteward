@@ -21,7 +21,7 @@ PyClaw 启动时按以下顺序查找配置文件:
 
 1. `pyclaw.json` (当前工作目录)
 2. `configs/pyclaw.json` (项目目录)
-3. `~/.openclaw/pyclaw.json` (用户目录)
+3. `~/.pyclaw/pyclaw.json` (用户目录)
 
 第一个存在的文件被加载。都不存在时使用默认值 (Web/Feishu 都禁用, 单进程内存模式)。
 
@@ -449,7 +449,7 @@ PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4
 |---|---|---|
 | `workspaceSkillsDir` / `workspace_skills_dir` | `"skills"` | workspace 内技能目录 |
 | `projectAgentsSkillsDir` / `project_agents_skills_dir` | `".agents/skills"` | 项目级技能 |
-| `managedSkillsDir` / `managed_skills_dir` | `~/.openclaw/skills` | ClawHub 安装的技能 |
+| `managedSkillsDir` / `managed_skills_dir` | `~/.pyclaw/skills` | ClawHub 安装的技能 |
 | `personalAgentsSkillsDir` / `personal_agents_skills_dir` | `~/.agents/skills` | 用户级技能 |
 | `bundledSkillsDir` | null | 与 PyClaw 二进制一起打包的技能 |
 | `clawhubBaseUrl` | `https://clawhub.ai` | ClawHub API URL |

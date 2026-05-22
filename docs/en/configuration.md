@@ -25,7 +25,7 @@ On startup PyClaw searches for the config file in this order:
 
 1. `pyclaw.json` (current working directory)
 2. `configs/pyclaw.json` (project directory)
-3. `~/.openclaw/pyclaw.json` (user directory)
+3. `~/.pyclaw/pyclaw.json` (user directory)
 
 The first existing file is loaded. If none exist, defaults apply (web and Feishu
 both disabled, single-process in-memory mode).
@@ -498,7 +498,7 @@ Python snake_case), type, default, and purpose.
 |---|---|---|
 | `workspaceSkillsDir` / `workspace_skills_dir` | `"skills"` | workspace-scoped skills |
 | `projectAgentsSkillsDir` / `project_agents_skills_dir` | `".agents/skills"` | project-scoped skills |
-| `managedSkillsDir` / `managed_skills_dir` | `~/.openclaw/skills` | ClawHub-installed skills |
+| `managedSkillsDir` / `managed_skills_dir` | `~/.pyclaw/skills` | ClawHub-installed skills |
 | `personalAgentsSkillsDir` / `personal_agents_skills_dir` | `~/.agents/skills` | user-scoped skills |
 | `bundledSkillsDir` | null | skills shipped with the PyClaw binary |
 | `clawhubBaseUrl` | `https://clawhub.ai` | ClawHub API URL |

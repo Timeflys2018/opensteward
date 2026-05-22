@@ -17,7 +17,7 @@ plugin install, no class authoring, no rebuild.
    <workspace>/agents/<name>.md          ← project-local, highest priority
    <workspace>/.agents/agents/<name>.md  ← project (cross-ecosystem standard)
    <workspace>/.claude/agents/<name>.md  ← project (Claude Code compat)
-   ~/.openclaw/agents/<name>.md          ← managed (PyClaw user-shared)
+   ~/.pyclaw/agents/<name>.md          ← managed (PyClaw user-shared)
    ~/.agents/agents/<name>.md            ← personal cross-ecosystem fallback
    ```
 
@@ -26,7 +26,7 @@ plugin install, no class authoring, no rebuild.
    | Layer | Path | Web channel (multi-user) | Feishu channel | CLI / library |
    |---|---|:---:|:---:|:---:|
    | 1 personal | `~/.agents/agents/` | ✅ shared across users | ✅ shared across chats | ✅ |
-   | 2 managed | `~/.openclaw/agents/` | ✅ shared across users (recommended) | ✅ shared across chats (recommended) | ✅ |
+   | 2 managed | `~/.pyclaw/agents/` | ✅ shared across users (recommended) | ✅ shared across chats (recommended) | ✅ |
    | 3 .claude | `<ws>/.claude/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
    | 4 .agents | `<ws>/.agents/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
    | 5 workspace | `<ws>/agents/` | ✅ per-user override (highest) | ✅ per-chat override (highest) | ✅ project-local (highest) |
@@ -37,7 +37,7 @@ plugin install, no class authoring, no rebuild.
    - **CLI / library**: caller-supplied `workspace_path`, often the project root, in which case `<repo>/agents/` hits layer 5 directly.
 
    **Team deployment recommendation** (Web channel multi-user):
-   - Team-shared manifests → `~/.openclaw/agents/` (visible to every user).
+   - Team-shared manifests → `~/.pyclaw/agents/` (visible to every user).
    - Per-user override → `~/.pyclaw/workspaces/web_<user>/agents/` (only owner sees it; same-name override wins over the shared layer).
 
    **Solo dev recommendation** (CLI / library):
@@ -207,7 +207,7 @@ Top-level `subagent` block in `pyclaw.json` (all fields optional):
     "projectSubagentsDir": ".agents/agents",
     "projectClaudeSubagentsDir": ".claude/agents",
     "personalSubagentsDir": "~/.agents/agents",
-    "managedSubagentsDir": "~/.openclaw/agents",
+    "managedSubagentsDir": "~/.pyclaw/agents",
     "modelRouting": {
       "oracle": "anthropic/claude-opus-4-7",
       "explore": "anthropic/claude-haiku-4-5"
@@ -247,7 +247,7 @@ distribution. Where do personas come from?
 1. **Author your own** — most common, fastest path.
 2. **Import from MIT-licensed sources** — `obra/superpowers` is a curated
    collection of MIT-licensed agent skills/personas; drop the relevant
-   `.md` files into `~/.openclaw/agents/`.
+   `.md` files into `~/.pyclaw/agents/`.
 3. **Hand-write following individual non-commercial allowances** — some
    source-available agent collections (e.g., OhMyOpenAgent under Sustainable
    Use License v1.0) permit individual non-commercial use; you may

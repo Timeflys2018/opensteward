@@ -36,7 +36,9 @@ Channels implement only the adapters they need (gateway, outbound, messaging, et
 
 ## D6: ClawHub compatibility via shared directory + REST API
 
-Read skills from `~/.openclaw/skills/` (shared with TypeScript OpenClaw). Native Python httpx ClawHub API client.
+Read skills from `~/.pyclaw/skills/` (managed layer). Native Python httpx ClawHub API client.
+
+> **2026-05-22 update**: default path migrated from `~/.openclaw/skills/` to `~/.pyclaw/skills/` in the `cleanup-home-dir-naming` change. The original D6 "share with TypeScript OpenClaw" motivation no longer applies after PyClaw shipped independently. Users who still want to share a skills directory with upstream TS OpenClaw can override `managedSkillsDir` in `pyclaw.json` back to the legacy path.
 
 ## D7: LiteLLM for multi-provider LLM access
 
@@ -77,7 +79,9 @@ Defined in `core/context_engine.py`. Agent runner always calls through it. Phase
 
 ## D14: JSON config format (not YAML)
 
-JSON as primary config format for OpenClaw compatibility. Load order: `pyclaw.json` → `configs/pyclaw.json` → `~/.openclaw/pyclaw.json`. Environment variables override.
+JSON as primary config format. Load order: `pyclaw.json` → `configs/pyclaw.json` → `~/.pyclaw/pyclaw.json`. Environment variables override.
+
+> **2026-05-22 update**: user fallback path migrated from `~/.openclaw/pyclaw.json` to `~/.pyclaw/pyclaw.json` in the `cleanup-home-dir-naming` change. The original "OpenClaw compatibility" motivation no longer applies after PyClaw shipped independently. JSON-as-format (D14's main decision) is unchanged; only the fallback path moved.
 
 ## D15: Memory and Dreaming as plugins (not core)
 
