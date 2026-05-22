@@ -289,7 +289,7 @@ graph TB
 | **工具输出压缩器** | ✅ | 4 策略管线（strip_ansi / regex_replace / collapse_whitespace / head_tail），8 条 builtin 规则覆盖 git/pytest/npm/pip/docker/web_fetch。`enable_output_compression: true` 默认开启，bash-heavy session 节省 ~30-50% 输入 token。借鉴 OpenHuman TokenJuice (clean-room)。 |
 | **智能审批 (UX 层)** | ✅ | `bash_approval_mode: "smart"` 自动放行 ~50 个 read 命令(`cat`/`ls`/`git status`/`python -c`/...)；写命令仍走审批 modal/CardKit。Audit log 记 `decided_by="auto:bash-smart-read"`。消除审批疲劳但不削弱沙箱。 |
 | **Frozen Prefix 字节稳定** | ✅ | 14 个测试证明"90%+ prompt 缓存命中"声明可验证。OpenHuman KV-cache invariant 的 clean-room 借鉴。 |
-| **Multi-Agent Delegate (V1)** | ⚠️ | 子代理 V1 支持单调用 delegation。**V1.5 正在调研中**：并行 fan-out / 跨 agent handoff / streaming 子代理输出 / per-tool-call 结果 reducer。**显式不做**：LangGraph 风格 DAG runtime、Hermes 风格 RPC mesh。 |
+| **Multi-Agent Delegate (V1.5 Phase 1)** | ✅ | **并行 fan-out** (主代理同 turn N 个 sub_agent tool_call → `asyncio.gather` 并发) + `parallel_batch_id` audit 关联 + **fail-soft** (失败子代理不沉没兄弟) + `[Sub-agent failed:` / `[Sub-agent aborted by parent]` 区分前缀 + `max_parallel_per_turn` 上限 (默认 5) + `reduce_subagent_results` 内置 tool (4 strategy: concat/merge_json/vote/first_success) + 主代理 frozen prefix 加 supervisor advisory。8 个 V1 不变量在 fan-out 下全保留。**Phase 2/3** (streaming + cross-agent handoff) 等触发条件。**显式不做**：LangGraph DAG runtime、Hermes RPC mesh。 |
 | **Dreaming 引擎** | 🔲 | 规划中：Light/Deep/REM 三阶段记忆整理 |
 
 **测试统计：** 2643 单元/集成测试 + 10 E2E · ~14K 行 Python · ~115 个源文件（截至 2026-05-21）
@@ -568,7 +568,8 @@ PyClaw 当前的隔离模型是**单租户或可信团队** — Session 数据�
 
 ### 调研中（active）
 
-- 🔬 **Multi-Agent Delegate V1.5** — 超越简单的"主→单 sub-agent" routing。研究中：并行 fan-out + 跨 agent handoff + sub-agent 输出 streaming + 结果 reducer。**显式不做** LangGraph 风格 DAG runtime / Hermes 风格 RPC mesh —— 那些是另一条赛道。PyClaw 的角度：*企业语境的 multi-agent*（沙箱 + 审计 + 多 channel + per-user tier 继承）。详细的框架对比（Hermes / LangGraph / CrewAI / AutoGen / Swarm）见公众号文章 [四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect)。
+- ✅ **Multi-Agent Delegate V1.5 Phase 1** ship 2026-05-22 — 并行 fan-out + audit batch_id + fail-soft + reducer (4 strategy) + supervisor advisory + max_parallel rate limit。8 V1 不变量保留。Ship report: `reports/multi-agent-delegate-v15-phase1-ship-2026-05-22.md`。
+- 🔬 **Multi-Agent Delegate V1.5 Phase 2/3** — 等触发条件：Phase 2 (streaming sub-agent 输出) 触发条件 = 用户反馈 "看不到子代理进展"; Phase 3 (cross-agent handoff) 触发条件 = ≥3 次 "做完转 reviewer" 需求。**显式不做** LangGraph 风格 DAG runtime / Hermes 风格 RPC mesh。详细框架对比见公众号文章 [四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect)。
 
 ### 规划中
 
