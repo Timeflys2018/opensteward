@@ -77,7 +77,44 @@ class ToolApprovalRequest(BaseModel):
     reason: str = "Tool requires user approval before execution"
 
 
-AgentEvent = Union[TextChunk, ToolCallStart, ToolCallEnd, Done, ErrorEvent, ToolApprovalRequest]
+SubagentPartialStatus = Literal[
+    "thinking",
+    "tool_calling",
+    "tool_running",
+    "completed",
+    "failed",
+    "aborted",
+]
+
+
+class SubagentProgressItem(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    sub_session_id: str
+    subagent_name: str
+    turn: int = Field(ge=1)
+    max_turns: int = Field(ge=1)
+    partial_status: SubagentPartialStatus
+    current_tool: str | None = None
+    duration_so_far: float = Field(ge=0.0)
+
+
+class SubagentProgressBatch(BaseModel):
+    type: Literal["subagent_progress"] = "subagent_progress"
+    parallel_batch_id: str
+    batch_seq: int = Field(ge=1)
+    items: list[SubagentProgressItem] = Field(default_factory=list)
+
+
+AgentEvent = Union[
+    TextChunk,
+    ToolCallStart,
+    ToolCallEnd,
+    Done,
+    ErrorEvent,
+    ToolApprovalRequest,
+    SubagentProgressBatch,
+]
 
 
 class AssembleResult(BaseModel):
