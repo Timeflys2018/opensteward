@@ -21,6 +21,7 @@ class AgentManifest(BaseModel):
     omit_memory_context: bool = False
     omit_skills_catalog: bool = False
     omit_working_memory: bool = False
+    omit_streaming_progress: bool = False
 
     system_prompt: str = ""
     source: str = "user"

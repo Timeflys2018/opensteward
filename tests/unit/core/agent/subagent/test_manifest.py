@@ -177,6 +177,7 @@ class TestParseAgentMd:
         assert m.omit_memory_context is False
         assert m.omit_skills_catalog is False
         assert m.omit_working_memory is False
+        assert m.omit_streaming_progress is False
 
     def test_omit_toggles_from_frontmatter(self, tmp_path: Path) -> None:
         path = _write_agent_md(
@@ -190,6 +191,7 @@ class TestParseAgentMd:
                 omit_memory_context: true
                 omit_skills_catalog: true
                 omit_working_memory: true
+                omit_streaming_progress: true
                 ---
                 You are a summarizer.
                 """
@@ -199,6 +201,7 @@ class TestParseAgentMd:
         assert m.omit_memory_context is True
         assert m.omit_skills_catalog is True
         assert m.omit_working_memory is True
+        assert m.omit_streaming_progress is True
 
     def test_omit_partial_toggles(self) -> None:
         m = AgentManifest(
@@ -207,3 +210,32 @@ class TestParseAgentMd:
         assert m.omit_memory_context is True
         assert m.omit_skills_catalog is False
         assert m.omit_working_memory is False
+        assert m.omit_streaming_progress is False
+
+    def test_omit_streaming_progress_is_independent(self) -> None:
+        m = AgentManifest(
+            name="oracle", description="x", omit_streaming_progress=True
+        )
+        assert m.omit_streaming_progress is True
+        assert m.omit_memory_context is False
+        assert m.omit_skills_catalog is False
+        assert m.omit_working_memory is False
+
+    def test_phase1_manifest_without_field_still_parses(self, tmp_path: Path) -> None:
+        path = _write_agent_md(
+            tmp_path,
+            "phase1-style",
+            dedent(
+                """\
+                ---
+                name: phase1-style
+                description: Old manifest from before Phase 2
+                omit_memory_context: true
+                ---
+                You are an old-style manifest.
+                """
+            ),
+        )
+        m = parse_agent_md(path)
+        assert m.omit_memory_context is True
+        assert m.omit_streaming_progress is False
