@@ -52,7 +52,7 @@ export default function ToolApprovalModal({ approval, onApprove, onReject }: Pro
               Arguments
             </span>
             <pre className="mt-1 p-3 rounded-lg bg-[var(--c-code-bg)] text-xs font-mono leading-relaxed overflow-x-auto max-h-56 text-[var(--c-text)]">
-              {JSON.stringify(approval.args, null, 2)}
+              {JSON.stringify(approval.arguments, null, 2)}
             </pre>
           </div>
         </div>

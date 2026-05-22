@@ -147,7 +147,7 @@ function ToolTraceRow({ tool, open, onToggle }: ToolRowProps) {
               args
             </span>
             <pre className="mt-0.5 p-1.5 rounded bg-[var(--c-code-bg)] text-[10px] leading-snug overflow-x-auto text-[var(--c-text)]">
-              {safeStringify(tool.args)}
+              {safeStringify(tool.arguments)}
             </pre>
           </div>
           {tool.result !== undefined && tool.result !== '' && (

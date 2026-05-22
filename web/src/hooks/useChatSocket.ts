@@ -75,7 +75,7 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
         const tc: ToolCallInfo = {
           id: msg.data.tool_call_id,
           name: msg.data.name,
-          args: msg.data.args,
+          arguments: msg.data.arguments,
           status: 'running',
         }
         chat.beginToolCall(tc)
@@ -136,7 +136,7 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
             conversationId: convId,
             toolCallId: msg.data.tool_call_id,
             toolName: msg.data.tool_name,
-            args: msg.data.args,
+            arguments: msg.data.arguments,
             reason: msg.data.reason,
           })
         }

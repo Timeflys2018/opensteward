@@ -572,7 +572,7 @@ async def _run_chat(
                     {
                         "tool_call_id": event.tool_call_id,
                         "tool_name": event.tool_name,
-                        "args": event.args,
+                        "arguments": event.args,
                         "reason": event.reason,
                     },
                 )

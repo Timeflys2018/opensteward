@@ -25,7 +25,7 @@ export interface Message {
 export interface ToolCallInfo {
   id: string
   name: string
-  args: Record<string, unknown>
+  arguments: Record<string, unknown>
   result?: string
   status: 'running' | 'done' | 'error'
 }
@@ -114,7 +114,7 @@ export interface WSServerChatDelta {
 export interface WSServerChatToolStart {
   type: 'chat.tool_start'
   conversation_id: string
-  data: { tool_call_id: string; name: string; args: Record<string, unknown> }
+  data: { tool_call_id: string; name: string; arguments: Record<string, unknown> }
 }
 
 export interface WSServerChatToolEnd {
@@ -146,7 +146,7 @@ export interface WSServerToolApproveRequest {
   data: {
     tool_call_id: string
     tool_name: string
-    args: Record<string, unknown>
+    arguments: Record<string, unknown>
     reason: string
   }
 }
@@ -188,6 +188,6 @@ export interface PendingApproval {
   conversationId: string
   toolCallId: string
   toolName: string
-  args: Record<string, unknown>
+  arguments: Record<string, unknown>
   reason: string
 }
