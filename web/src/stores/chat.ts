@@ -28,6 +28,7 @@ interface ChatActions {
   takePendingToolCalls: () => ToolCallInfo[]
   clearPendingToolCalls: () => void
   applySubagentProgress: (items: SubagentProgressItem[]) => void
+  takeSubagentProgress: () => SubagentProgressItem[]
   clearSubagentProgress: () => void
 }
 
@@ -122,7 +123,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       isQueued: false,
       queuePosition: 0,
       pendingToolCalls: [],
-      subagentProgress: {},
     }),
 
   setQueued: (queued, position = 0) =>
@@ -154,6 +154,12 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       }
       return { subagentProgress: next }
     }),
+
+  takeSubagentProgress: () => {
+    const items = Object.values(get().subagentProgress)
+    set({ subagentProgress: {} })
+    return items
+  },
 
   clearSubagentProgress: () => set({ subagentProgress: {} }),
 }))

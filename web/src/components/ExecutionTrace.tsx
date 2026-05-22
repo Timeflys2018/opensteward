@@ -2,11 +2,16 @@ import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import clsx from 'clsx'
 import { useChatStore } from '../stores/chat'
-import type { MessageMetadata, ToolCallInfo } from '../types'
+import type {
+  MessageMetadata,
+  SubagentProgressItem,
+  ToolCallInfo,
+} from '../types'
 import SubagentTrace from './SubagentTrace'
 
 interface Props {
   toolCalls?: ToolCallInfo[]
+  subagentTrace?: SubagentProgressItem[]
   metadata?: MessageMetadata
   isStreaming?: boolean
 }
@@ -14,11 +19,18 @@ interface Props {
 const MEMORY_HITS_FOLLOWUP_NOTE =
   'Memory hits (L1/L2/L3/L4) are not yet exposed by the WS protocol. Tracking as a follow-up.'
 
-export default function ExecutionTrace({ toolCalls, metadata, isStreaming }: Props) {
+export default function ExecutionTrace({
+  toolCalls,
+  subagentTrace,
+  metadata,
+  isStreaming,
+}: Props) {
   const [expanded, setExpanded] = useState<boolean>(Boolean(isStreaming))
   const [openToolIds, setOpenToolIds] = useState<Set<string>>(new Set())
-  const subagentMap = useChatStore((s) => s.subagentProgress)
-  const subagentItems = Object.values(subagentMap)
+  const liveSubagentMap = useChatStore((s) => s.subagentProgress)
+  const subagentItems: SubagentProgressItem[] = subagentTrace
+    ? subagentTrace
+    : Object.values(liveSubagentMap)
 
   const hasTools = (toolCalls?.length ?? 0) > 0
   const hasSubagents = subagentItems.length > 0

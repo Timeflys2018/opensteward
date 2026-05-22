@@ -13,12 +13,17 @@ export interface ImageBlock {
 
 export type ContentBlock = TextBlock | ImageBlock
 
+export interface MessageSubagentTrace {
+  items: SubagentProgressItem[]
+}
+
 export interface Message {
   id: string
   role: 'user' | 'assistant' | 'system' | 'error'
   content: string | ContentBlock[]
   timestamp: number
   toolCalls?: ToolCallInfo[]
+  subagentTrace?: SubagentProgressItem[]
   metadata?: MessageMetadata
 }
 

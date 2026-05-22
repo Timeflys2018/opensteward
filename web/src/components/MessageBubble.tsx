@@ -77,6 +77,7 @@ export default function MessageBubble({ message, isStreaming, onRetry }: Props) 
   const hasTrace =
     !isUser &&
     ((message.toolCalls?.length ?? 0) > 0 ||
+      (message.subagentTrace?.length ?? 0) > 0 ||
       message.metadata !== undefined ||
       isStreaming === true)
 
@@ -94,6 +95,7 @@ export default function MessageBubble({ message, isStreaming, onRetry }: Props) 
         {hasTrace && (
           <ExecutionTrace
             toolCalls={message.toolCalls}
+            subagentTrace={message.subagentTrace}
             metadata={message.metadata}
             isStreaming={isStreaming}
           />

@@ -97,6 +97,7 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
           const finalText = extractFinalText(finalMessage)
           const partial = chat.getStreamingText()
           const pendingTools = chat.takePendingToolCalls()
+          const subagentTrace = chat.takeSubagentProgress()
 
           if (aborted && partial) {
             const partialMsg: Message = {
@@ -105,6 +106,7 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
               content: partial,
               timestamp: Date.now(),
               toolCalls: pendingTools.length > 0 ? pendingTools : undefined,
+              subagentTrace: subagentTrace.length > 0 ? subagentTrace : undefined,
               metadata,
             }
             chat.appendMessage(convId, partialMsg)
@@ -115,12 +117,14 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
               content: finalText,
               timestamp: Date.now(),
               toolCalls: pendingTools.length > 0 ? pendingTools : undefined,
+              subagentTrace: subagentTrace.length > 0 ? subagentTrace : undefined,
               metadata,
             }
             chat.appendMessage(convId, finalMsg)
           }
         } else {
           chat.takePendingToolCalls()
+          chat.takeSubagentProgress()
         }
         chat.clearStreaming()
         break
@@ -151,6 +155,7 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
         if (convId) {
           const partial = chat.getStreamingText()
           const pendingTools = chat.takePendingToolCalls()
+          const subagentTrace = chat.takeSubagentProgress()
           if (partial) {
             const partialMsg: Message = {
               id: `asst_partial_${Date.now()}`,
@@ -158,6 +163,7 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
               content: partial,
               timestamp: Date.now(),
               toolCalls: pendingTools.length > 0 ? pendingTools : undefined,
+              subagentTrace: subagentTrace.length > 0 ? subagentTrace : undefined,
             }
             chat.appendMessage(convId, partialMsg)
           }
@@ -170,6 +176,7 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
           chat.appendMessage(convId, errMsg)
         } else {
           chat.takePendingToolCalls()
+          chat.takeSubagentProgress()
         }
         chat.clearStreaming()
         break
