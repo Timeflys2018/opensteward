@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 import litellm
 
 litellm.suppress_debug_info = True
+logging.getLogger("LiteLLM").setLevel(logging.WARNING)
+logging.getLogger("litellm").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
