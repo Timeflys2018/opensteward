@@ -213,3 +213,43 @@ class TestBuildSystemPromptBackwardCompat:
         prompt = await build_system_prompt(_base_inputs(), hooks=hooks)
         assert prompt.startswith("MEMORY BEFORE")
         assert prompt.endswith("MEMORY AFTER")
+
+
+class TestSubAgentAdvisory:
+    """Phase 1 F7: supervisor advisory in frozen prefix when registry non-empty."""
+
+    def test_advisory_injected_when_registry_nonempty(self) -> None:
+        inputs = _base_inputs(subagent_registry_size=1)
+        result = build_frozen_prefix(inputs)
+        section_names = [s.name for s in result.sections]
+        assert "subagent_advisory" in section_names
+        advisory = next(s for s in result.sections if s.name == "subagent_advisory")
+        assert "sub-agents in parallel" in advisory.text
+        assert "reduce_subagent_results" in advisory.text
+
+    def test_no_advisory_when_registry_empty(self) -> None:
+        inputs = _base_inputs(subagent_registry_size=0)
+        result = build_frozen_prefix(inputs)
+        section_names = [s.name for s in result.sections]
+        assert "subagent_advisory" not in section_names
+
+    def test_no_advisory_when_registry_size_unset(self) -> None:
+        inputs = _base_inputs()
+        result = build_frozen_prefix(inputs)
+        section_names = [s.name for s in result.sections]
+        assert "subagent_advisory" not in section_names
+
+    async def test_advisory_in_frozen_prefix_not_per_turn(self) -> None:
+        inputs = _base_inputs(subagent_registry_size=1)
+        frozen = build_frozen_prefix(inputs)
+        suffix = await build_per_turn_suffix(inputs)
+        assert "subagent_advisory" in [s.name for s in frozen.sections]
+        assert "subagent_advisory" not in [s.name for s in suffix.sections]
+        assert "sub-agents in parallel" not in suffix.text
+
+    def test_advisory_byte_stable_across_calls(self) -> None:
+        inputs = _base_inputs(subagent_registry_size=1)
+        outputs = [build_frozen_prefix(inputs).text for _ in range(10)]
+        assert len(set(outputs)) == 1, (
+            "frozen prefix MUST be byte-identical across 10 calls with same inputs"
+        )

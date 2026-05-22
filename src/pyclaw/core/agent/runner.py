@@ -314,6 +314,9 @@ async def run_agent_stream(
             for t in (deps.tools.get(n) for n in deps.tools.names())
             if t is not None
         ]
+        subagent_registry_size = (
+            1 if deps.tools.get("sub_agent") is not None else 0
+        )
         prompt_inputs = PromptInputs(
             session_id=request.session_id,
             workspace_id=request.workspace_id,
@@ -322,6 +325,7 @@ async def run_agent_stream(
             tools=tool_summaries,
             skills_prompt=skills_prompt_str,
             workspace_path=str(tool_workspace_path),
+            subagent_registry_size=subagent_registry_size,
         )
 
         bootstrap_text: str | None = None

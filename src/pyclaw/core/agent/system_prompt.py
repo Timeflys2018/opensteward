@@ -30,6 +30,7 @@ class PromptInputs:
     workspace_path: str | None = None
     now_iso: str | None = None
     identity: str = "You are PyClaw, a multi-channel AI assistant with tool access."
+    subagent_registry_size: int = 0
 
 
 @dataclass
@@ -108,7 +109,40 @@ def runtime_section(inputs: PromptInputs) -> str:
     )
 
 
-_TRUNCATION_PRIORITY = ["skills", "bootstrap", "l1_snapshot", "workspace"]
+_SUBAGENT_ADVISORY_TEXT = (
+    "## Sub-Agent Fan-Out\n"
+    "You can spawn multiple sub-agents in parallel by emitting multiple "
+    "sub_agent tool calls in the same response. Use parallel fan-out when "
+    "sub-tasks are independent (e.g., have 3 sub-agents research different "
+    "files, evaluate alternatives in parallel). The runtime executes them "
+    "concurrently and returns separate results to you.\n"
+    "\n"
+    "Tool execution order within a single turn: read-class tools first, "
+    "write-class tools second, sub_agents last. If a non-sub_agent tool "
+    "needs to consume sub_agent output (e.g., bash that reads a file the "
+    "sub_agent produced), emit them in SEPARATE turns: sub_agent in "
+    "turn N, the consumer in turn N+1.\n"
+    "\n"
+    "Use sequential single calls (one tool call per turn) when each task "
+    "depends on the previous result. When you have N parallel results that "
+    "share a structure or theme, consider calling reduce_subagent_results("
+    "strategy=..., results=[...]) to compress them into a single message."
+)
+
+
+def subagent_advisory_section(inputs: PromptInputs) -> str | None:
+    if inputs.subagent_registry_size <= 0:
+        return None
+    return _SUBAGENT_ADVISORY_TEXT
+
+
+_TRUNCATION_PRIORITY = [
+    "skills",
+    "bootstrap",
+    "l1_snapshot",
+    "subagent_advisory",
+    "workspace",
+]
 
 
 def enforce_system_budget(sections: list[PromptSection], budget: int) -> list[PromptSection]:
@@ -184,6 +218,12 @@ def build_frozen_prefix(
     ws_text = workspace_section(inputs)
     if ws_text:
         sections.append(PromptSection(name="workspace", text=ws_text, truncatable=True))
+
+    advisory_text = subagent_advisory_section(inputs)
+    if advisory_text:
+        sections.append(
+            PromptSection(name="subagent_advisory", text=advisory_text, truncatable=True)
+        )
 
     if bootstrap:
         sections.append(PromptSection(name="bootstrap", text=bootstrap, truncatable=True))
