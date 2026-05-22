@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Literal
 
@@ -24,8 +25,49 @@ def _default_mcp_settings() -> McpSettings:
 CONFIG_SEARCH_PATHS = [
     "pyclaw.json",
     "configs/pyclaw.json",
-    "~/.openclaw/pyclaw.json",
+    "~/.pyclaw/pyclaw.json",
 ]
+
+
+_DEPRECATION_WARNING_FIRED: dict[str, bool] = {}
+
+
+def _maybe_warn_legacy_home_dir(
+    *,
+    setting_name: str,
+    effective_path: str,
+    default_path: str,
+    legacy_path: str,
+) -> None:
+    if _DEPRECATION_WARNING_FIRED.get(setting_name):
+        return
+    if effective_path != default_path:
+        return
+    try:
+        legacy = Path(legacy_path).expanduser()
+        new = Path(default_path).expanduser()
+        legacy_populated = legacy.is_dir() and any(legacy.iterdir())
+        new_populated = new.is_dir() and any(new.iterdir())
+        if legacy_populated and not new_populated:
+            count = sum(1 for _ in legacy.iterdir())
+            logger = logging.getLogger("pyclaw.settings")
+            logger.warning(
+                "legacy %s detected (%d items) but %s is empty. "
+                "Migrate with: mv %s %s   "
+                "(or: ln -s %s %s)   "
+                "Or override %s in pyclaw.json to suppress this warning.",
+                legacy_path,
+                count,
+                default_path,
+                legacy_path,
+                default_path,
+                legacy_path,
+                default_path,
+                setting_name,
+            )
+            _DEPRECATION_WARNING_FIRED[setting_name] = True
+    except Exception:
+        pass
 
 
 class RedisSettings(BaseSettings):
@@ -336,7 +378,7 @@ class SkillSettings(BaseSettings):
     workspace_skills_dir: str = "skills"
     project_agents_skills_dir: str = ".agents/skills"
     project_claude_skills_dir: str = ".claude/skills"
-    managed_skills_dir: str = "~/.openclaw/skills"
+    managed_skills_dir: str = "~/.pyclaw/skills"
     personal_agents_skills_dir: str = "~/.agents/skills"
     personal_claude_skills_dir: str = "~/.claude/skills"
     bundled_skills_dir: str | None = None
@@ -352,6 +394,14 @@ class SkillSettings(BaseSettings):
     )
 
     model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
+
+    def model_post_init(self, __context) -> None:
+        _maybe_warn_legacy_home_dir(
+            setting_name="managedSkillsDir",
+            effective_path=self.managed_skills_dir,
+            default_path="~/.pyclaw/skills",
+            legacy_path="~/.openclaw/skills",
+        )
 
 
 class BuiltinToolSettings(BaseSettings):
@@ -468,7 +518,7 @@ class SubAgentSettings(BaseSettings):
         "~/.agents/agents", alias="personalSubagentsDir"
     )
     managed_subagents_dir: str = Field(
-        "~/.openclaw/agents", alias="managedSubagentsDir"
+        "~/.pyclaw/agents", alias="managedSubagentsDir"
     )
     model_routing: dict[str, str] = Field(
         default_factory=dict, alias="modelRouting"
@@ -485,6 +535,14 @@ class SubAgentSettings(BaseSettings):
         populate_by_name=True,
         extra="ignore",
     )
+
+    def model_post_init(self, __context) -> None:
+        _maybe_warn_legacy_home_dir(
+            setting_name="managedSubagentsDir",
+            effective_path=self.managed_subagents_dir,
+            default_path="~/.pyclaw/agents",
+            legacy_path="~/.openclaw/agents",
+        )
 
 
 class Settings(BaseSettings):

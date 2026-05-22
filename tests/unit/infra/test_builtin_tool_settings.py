@@ -102,7 +102,7 @@ class TestSkillSettingsClaudePaths:
         s = SkillSettings()
         assert s.workspace_skills_dir == "skills"
         assert s.project_agents_skills_dir == ".agents/skills"
-        assert s.managed_skills_dir == "~/.openclaw/skills"
+        assert s.managed_skills_dir == "~/.pyclaw/skills"
         assert s.personal_agents_skills_dir == "~/.agents/skills"
         assert s.bundled_skills_dir is None
 
