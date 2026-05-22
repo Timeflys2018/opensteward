@@ -111,6 +111,7 @@ class SqliteMemoryBackend:
         self._connections: dict[str, apsw.Connection] = {}
         self._vec_loaded: set[str] = set()
         self._migrated: set[str] = set()
+        self._conn_locks: dict[str, asyncio.Lock] = {}
 
     def _get_conn_sync(self, session_key: str) -> apsw.Connection:
         if session_key in self._connections:
@@ -130,9 +131,15 @@ class SqliteMemoryBackend:
         return conn
 
     async def _get_conn(self, session_key: str) -> apsw.Connection:
-        if session_key in self._connections:
-            return self._connections[session_key]
-        return await asyncio.to_thread(self._get_conn_sync, session_key)
+        cached = self._connections.get(session_key)
+        if cached is not None:
+            return cached
+        lock = self._conn_locks.setdefault(session_key, asyncio.Lock())
+        async with lock:
+            cached = self._connections.get(session_key)
+            if cached is not None:
+                return cached
+            return await asyncio.to_thread(self._get_conn_sync, session_key)
 
     def _ensure_schema_sync(self, conn: apsw.Connection, session_key: str) -> None:
         if session_key in self._migrated:
