@@ -290,6 +290,90 @@ PyClaw 的 `extra = "ignore"` Pydantic 配置丢弃未知字段。识别清单�
 `outcome` 枚举：`success`、`timeout`、`error`、`depth_exceeded`、
 `tool_whitelist_violation`、`aborted`、`max_turns_exceeded`。
 
+## 并行 Fan-out（V1.5 Phase 1）
+
+从 V1.5 Phase 1（Sprint 10）起，主代理可以**同一轮**发出多个 `sub_agent`
+工具调用,运行时通过 `asyncio.gather` 并发执行,把多个独立结果分别返回
+给主代理。
+
+**示例**：主代理在一轮里同时发 3 个 `sub_agent` 工具调用：
+
+```
+主代理发出: [
+  sub_agent(agent_name="oracle",      task="research file A"),
+  sub_agent(agent_name="reviewer",    task="review file B"),
+  sub_agent(agent_name="summarizer",  task="summarize file C"),
+]
+```
+
+运行时 fan-out 同时跑 3 个,按原索引顺序返回 3 个独立 `ToolResult`。
+支持跨 persona fan-out（同一轮里 `agent_name` 可不同）。
+
+### Fan-out 配置
+
+| 配置项 | 默认值 | 范围 | 作用 |
+|---|:---:|:---:|---|
+| `subagent.max_parallel_per_turn` | `5` | `1..20` | 每轮最多并发的子代理数。超出部分返回 `[Sub-agent rate-limited]` 错误。 |
+
+### 审计关联
+
+同一并行批次共享一个 `parallel_batch_id`（uuid4 hex），写入该批次每个
+`subagent_invocation` 审计事件：
+
+```json
+{"event":"subagent_invocation","subagent_name":"oracle","parallel_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"reviewer","parallel_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"summarizer","parallel_batch_id":"abc...","..."}
+```
+
+SOC 工具可 `grep "parallel_batch_id":"abc..."` 回溯出同一轮 spawn 的全部
+子代理。批次大小为 1 时该字段**不出现**（V1 审计字节兼容）。
+
+### Fail-soft 语义
+
+若批次中某个子代理失败（异常 / timeout）,**兄弟子代理继续到完成**。失败
+子代理的结果包装为 `is_error=True` ToolResult,文本为：
+
+- `[Sub-agent failed: <ExcType>] <message>` 一般异常
+- `[Sub-agent timed out at <N>s]` 超时（保持 V1 单调用格式）
+- `[Sub-agent aborted by parent] <name>` 父代理 abort 取消时
+
+父代理的 `abort` 事件**仍然**取消所有批次成员（V1 invariant 5 保留）。
+
+### 工具执行顺序
+
+同一轮内,运行时按 3 个桶执行：
+
+1. **`parallel`**（read 类工具,`side_effect=False`）—— 并发
+2. **`sequential`**（write 类工具,`side_effect=True`,非 sub_agent）—— 串行
+3. **`subagent_parallel`**（仅 sub_agent 工具调用）—— 并发
+
+这意味着如果一个 `bash` 写操作**依赖**某个子代理的输出,**必须分两轮发**
+（子代理放第 N 轮,消费者放第 N+1 轮）。frozen prefix 中的 supervisor
+advisory 提示词会告知 LLM 这一规则——见 `system_prompt.py` 的
+`subagent_advisory_section`。
+
+## `reduce_subagent_results` —— 主代理专属 reducer 工具（V1.5 Phase 1）
+
+当 fan-out 产生 N 个并行结果且结构 / 主题相似时,主代理可调
+`reduce_subagent_results(strategy=..., results=[...])` 把它们合并为
+单条消息。
+
+**策略**：
+
+| 策略 | 行为 |
+|---|---|
+| `concat` | 用 `\n\n---\n\n` 分隔符拼接。不会失败。 |
+| `merge_json` | 每条结果按 JSON 解析,合并为 JSON 数组。解析失败时回落 `concat` + 在审计字段 `fallback_reason` 记录原因。 |
+| `vote` | 返回出现次数最多的结果（并列时取第一个）。 |
+| `first_success` | 返回第一个非错误结果。错误检测仅靠 PyClaw 控制的前缀（`[Sub-agent failed:`、`[Sub-agent timed out at`、`[Sub-agent aborted by parent]`）。全部失败时返回聚合错误,以 `\n---ALL FAILED---\n` 分隔。 |
+
+**可见性**：仅主代理可见。子代理调 `reduce_subagent_results` 会得到
+`error_result(call_id, "reduce_subagent_results is parent-agent-only; sub-agents return raw results")`。
+
+**审计**：每次 reducer 调用发出 `pyclaw.audit.subagent.subagent_batch_reduced`
+事件,含 `strategy_used`、`n_inputs`、可选 `fallback_reason`。
+
 ## 参见
 
 - [permissions guide](./permissions.md) —— 层级继承如何与子代理调用交互

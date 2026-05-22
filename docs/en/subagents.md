@@ -320,6 +320,94 @@ fields (`tier`, `decision`, `tier_source`, `forced_server`, `user_id`,
 `outcome` enumerates: `success`, `timeout`, `error`, `depth_exceeded`,
 `tool_whitelist_violation`, `aborted`, `max_turns_exceeded`.
 
+## Parallel Fan-Out (V1.5 Phase 1)
+
+Starting with V1.5 Phase 1 (Sprint 10), the parent agent can spawn multiple
+sub-agents **in parallel** by emitting multiple `sub_agent` tool calls in the
+same response. The runtime executes them concurrently via `asyncio.gather`
+and returns separate results to the parent.
+
+**Example**: parent emits 3 `sub_agent` tool calls in one turn:
+
+```
+Parent agent emits: [
+  sub_agent(agent_name="oracle",      task="research file A"),
+  sub_agent(agent_name="reviewer",    task="review file B"),
+  sub_agent(agent_name="summarizer",  task="summarize file C"),
+]
+```
+
+The runtime fans them out, runs all 3 concurrently, and returns 3 separate
+`ToolResult`s in original index order. Cross-agent fan-out is supported
+(different `agent_name` values in the same turn).
+
+### Fan-out Configuration
+
+| Setting | Default | Range | Effect |
+|---------|---------|-------|--------|
+| `subagent.max_parallel_per_turn` | `5` | `1..20` | Maximum concurrent sub-agents per turn. Overflow calls return `[Sub-agent rate-limited]` errors. |
+
+### Audit Correlation
+
+Each parallel batch shares one `parallel_batch_id` (uuid4 hex) embedded in
+all `subagent_invocation` audit events for the batch:
+
+```json
+{"event":"subagent_invocation","subagent_name":"oracle","parallel_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"reviewer","parallel_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"summarizer","parallel_batch_id":"abc...","..."}
+```
+
+SOC tools can `grep "parallel_batch_id":"abc..."` to recover all spawns
+from one parent turn. The field is **absent** when batch size = 1
+(V1 audit byte-compatibility).
+
+### Fail-Soft Semantics
+
+If one sub-agent in a parallel batch fails (raises an exception, hits its
+own timeout), siblings **continue to completion**. The failed sub-agent's
+result is wrapped as `is_error=True` `ToolResult` with text:
+
+- `[Sub-agent failed: <ExcType>] <message>` for general exceptions
+- `[Sub-agent timed out at <N>s]` for timeouts (matches V1 single-call format)
+- `[Sub-agent aborted by parent] <name>` when parent abort cancels mid-flight
+
+The parent's `abort` event still cancels **all** batch members (V1 invariant 5).
+
+### Tool Execution Order
+
+Within a single turn the runtime executes tool calls in 3 buckets:
+
+1. **`parallel`** (read-class tools, `side_effect=False`) — concurrent
+2. **`sequential`** (write-class tools, `side_effect=True`, NOT sub_agent) — one at a time
+3. **`subagent_parallel`** (sub_agent tool calls only) — concurrent
+
+This ordering means if a `bash` write **needs to consume** a sub-agent's
+output, **emit them in separate turns** (sub-agent in turn N, the consumer
+in turn N+1). The supervisor advisory in the frozen prefix tells the LLM
+this rule — see `subagent_advisory_section` in `system_prompt.py`.
+
+## `reduce_subagent_results` — Parent-Only Reducer Tool (V1.5 Phase 1)
+
+When fan-out produces N parallel results that share a structure or theme,
+the parent can call `reduce_subagent_results(strategy=..., results=[...])`
+to compress them into a single message.
+
+**Strategies**:
+
+| Strategy | Behavior |
+|----------|----------|
+| `concat` | Joins results with `\n\n---\n\n` separator. Cannot fail. |
+| `merge_json` | Parses each result as JSON; merges as JSON array. Falls back to `concat` + emits `fallback_reason` audit field on parse failure. |
+| `vote` | Returns the most common result (ties resolved by first occurrence). |
+| `first_success` | Returns the first non-error result. Errors detected via PyClaw-controlled prefixes only (`[Sub-agent failed:`, `[Sub-agent timed out at`, `[Sub-agent aborted by parent]`). If all fail, returns aggregated errors with `\n---ALL FAILED---\n` separator. |
+
+**Visibility**: parent agent only. Sub-agents calling `reduce_subagent_results`
+get `error_result(call_id, "reduce_subagent_results is parent-agent-only; sub-agents return raw results")`.
+
+**Audit**: every reducer call emits `pyclaw.audit.subagent.subagent_batch_reduced`
+event with `strategy_used`, `n_inputs`, optional `fallback_reason`.
+
 ## See Also
 
 - [permissions guide](./permissions.md) — how tier inheritance interacts with

@@ -254,10 +254,54 @@ for the schema.
 - **`todo`** — `update_working_memory` already provides per-session ephemeral
   state.
 - **`apply_patch` Lark grammar** — `edit` covers the same use cases.
-- **`sub_agent` / `Task`** — Reserved for a future change once SOP-extraction
-  signals show repeated multi-task fan-out patterns.
 - **LSP integration** — PyClaw is not IDE-embedded; Feishu/Web users derive no
   value from LSP feedback.
 - **Bundled SKILL.md content** — Skills are data-driven via self-evolution +
   the new `.claude/skills/` cross-ecosystem discovery (see
   [skill-hub-compatibility.md](./skill-hub-compatibility.md)).
+
+## `reduce_subagent_results` (V1.5 Phase 1)
+
+When sub-agent fan-out produces N parallel results, the parent agent can call
+`reduce_subagent_results(strategy, results)` to compress them into a single
+message before continuing.
+
+**Tool metadata**:
+
+| Field | Value |
+|---|---|
+| `name` | `reduce_subagent_results` |
+| `tool_class` | `read` (allowed under `tier=read-only`) |
+| `side_effect` | `false` (routes to `parallel` bucket in `execute_tool_calls`) |
+| Parent-only | Yes (sub-agents calling it get distinct error message — see [subagents.md](./subagents.md#reduce_subagent_results--parent-only-reducer-tool-v15-phase-1)) |
+
+**Parameters**:
+
+```json
+{
+  "strategy": "concat" | "merge_json" | "vote" | "first_success",
+  "results": ["text from sub-agent 1", "text from sub-agent 2", ...]
+}
+```
+
+`results` is `list[str]`, not `list[ToolResult]` — the LLM copies each
+sub-agent ToolResult's text content. The reducer is unaware of
+`ToolResult.is_error`; `first_success` detects errors via the framework-
+controlled text prefixes.
+
+**Strategies**:
+
+- `concat` — joins with `\n\n---\n\n` separator
+- `merge_json` — parses each as JSON, returns array; falls back to `concat`
+  on parse failure (audit records `fallback_reason`)
+- `vote` — returns most-common result (ties resolved by first occurrence)
+- `first_success` — returns first non-error result. Error detection uses
+  PyClaw-controlled prefixes only: `[Sub-agent failed:`,
+  `[Sub-agent timed out at`, `[Sub-agent aborted by parent]`. Sub-agent
+  output that legitimately starts with `Error:` is NOT misclassified.
+
+**Audit**: every reducer call emits `pyclaw.audit.subagent.subagent_batch_reduced`
+event with `strategy_used`, `n_inputs`, optional `fallback_reason`.
+
+See also: [subagents.md § Parallel Fan-Out](./subagents.md#parallel-fan-out-v15-phase-1)
+for the full fan-out pattern.

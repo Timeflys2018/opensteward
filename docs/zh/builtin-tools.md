@@ -237,8 +237,50 @@ schema 见 [permissions.md § Audit log](./permissions.md#audit-log)。
   灵活换 provider / API key。
 - **`todo`** —— `update_working_memory` 已经覆盖会话级临时状态。
 - **`apply_patch` Lark 文法** —— `edit` 已能覆盖同样的用例。
-- **`sub_agent` / `Task`** —— 等 SOP 提取数据出现"agent 想 fan-out 多任务"信号
-  之后再单独开 change。
 - **LSP 集成** —— PyClaw 不是 IDE-embedded,飞书/Web 用户用不上 LSP feedback。
 - **Bundled SKILL.md 内容** —— skill 走数据驱动:self-evolution + 新加的
   `.claude/skills/` 跨生态发现路径(见 [skill-hub-compatibility.md](./skill-hub-compatibility.md))。
+
+## `reduce_subagent_results`（V1.5 Phase 1）
+
+子代理 fan-out 产生 N 个并行结果时,主代理可调
+`reduce_subagent_results(strategy, results)` 把它们合并为单条消息再继续。
+
+**工具元数据**：
+
+| 字段 | 值 |
+|---|---|
+| `name` | `reduce_subagent_results` |
+| `tool_class` | `read`（在 `tier=read-only` 下也允许）|
+| `side_effect` | `false`（在 `execute_tool_calls` 进 `parallel` 桶）|
+| 仅主代理 | 是（子代理调时返不同错误信息——见 [subagents.md](./subagents.md#reduce_subagent_results--主代理专属-reducer-工具v15-phase-1)）|
+
+**参数**：
+
+```json
+{
+  "strategy": "concat" | "merge_json" | "vote" | "first_success",
+  "results": ["子代理 1 的文本", "子代理 2 的文本", ...]
+}
+```
+
+`results` 是 `list[str]` 而非 `list[ToolResult]` —— LLM 复制每个子代理
+ToolResult 的 text 进数组。reducer 不感知 `ToolResult.is_error`,
+`first_success` 通过框架控制的前缀检测错误。
+
+**策略**：
+
+- `concat` —— 用 `\n\n---\n\n` 分隔符拼接
+- `merge_json` —— 把每条结果解析为 JSON 后合并为数组；解析失败回落 `concat`
+  并在审计记 `fallback_reason`
+- `vote` —— 返回出现次数最多的结果（并列时取第一个）
+- `first_success` —— 返回第一个非错误结果。错误检测仅靠 PyClaw 控制的前缀
+  （`[Sub-agent failed:`、`[Sub-agent timed out at`、
+  `[Sub-agent aborted by parent]`）。合法以 `Error:` 开头的子代理输出
+  **不会**被误判。
+
+**审计**：每次 reducer 调用发出 `pyclaw.audit.subagent.subagent_batch_reduced`
+事件,含 `strategy_used`、`n_inputs`、可选 `fallback_reason`。
+
+详见：[subagents.md § 并行 Fan-out](./subagents.md#并行-fan-outv15-phase-1)
+完整介绍 fan-out 模式。
