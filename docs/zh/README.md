@@ -14,6 +14,7 @@
 - [context-engine.md](./context-engine.md) — Context Engine 设计
 - [builtin-tools.md](./builtin-tools.md) — 11 个内置工具(Tier 2 web_fetch / grep / glob)、tool_class 分类、进程内沙箱旁路约定
 - [skill-hub-compatibility.md](./skill-hub-compatibility.md) — ClawHub 集成 + 7 层跨生态发现(含 `.claude/skills/`)
+- [gpt-image-2-infographic-guide.md](./gpt-image-2-infographic-guide.md) — 用 gpt-image-2 一次画 infographic 的实战指南(5 段式 prompt + 文字渲染纪律 + PyClaw 主图 prompt 解剖)
 
 ## 参考与对比
 

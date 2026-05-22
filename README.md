@@ -533,6 +533,7 @@ PyClaw 当前的隔离模型是**单租户或可信团队** — Session 数据�
 - [上下文引擎](./docs/zh/context-engine.md) — assemble/ingest/compact Protocol
 - [内置工具](./docs/zh/builtin-tools.md) — 11 个内置工具、Tier 2 web_fetch / grep / glob、沙箱旁路约定
 - [Skill Hub 兼容性](./docs/zh/skill-hub-compatibility.md) — ClawHub 集成 + 7 层跨生态发现
+- [用 gpt-image-2 画 infographic 实战指南](./docs/zh/gpt-image-2-infographic-guide.md) — 5 段式 prompt + 文字渲染纪律 + 完整 PyClaw 主图 prompt 解剖
 - [开发路线图](./docs/zh/roadmap.md)
 
 英文文档：[docs/en/](./docs/en/)
