@@ -288,60 +288,219 @@ class SubAgentExecutor:
         turns = 0
         outcome: SubagentOutcome = "success"
 
-        for _ in range(max_turns):
-            if sub_ctx.abort.is_set():
-                outcome = "aborted"
-                break
+        emitter = self._resolve_progress_emitter(parent_ctx, manifest)
+        loop_started_at = time.monotonic()
 
-            tool_schemas = self._build_tool_schemas(allowed_tools)
+        try:
+            for _ in range(max_turns):
+                if sub_ctx.abort.is_set():
+                    outcome = "aborted"
+                    break
 
-            response = await self._llm.complete(
-                messages=messages,
-                model=model,
-                tools=tool_schemas,
-                system=system_prompt,
-                abort_event=sub_ctx.abort,
-            )
+                tool_schemas = self._build_tool_schemas(allowed_tools)
 
-            turns += 1
-            usage = getattr(response, "usage", None)
-            if usage is not None:
-                usage_acc["input_tokens"] += int(getattr(usage, "input_tokens", 0) or 0)
-                usage_acc["output_tokens"] += int(
-                    getattr(usage, "output_tokens", 0) or 0
+                response = await self._llm.complete(
+                    messages=messages,
+                    model=model,
+                    tools=tool_schemas,
+                    system=system_prompt,
+                    abort_event=sub_ctx.abort,
                 )
 
-            assistant_text = getattr(response, "text", "") or ""
-            tool_calls = list(getattr(response, "tool_calls", None) or [])
+                turns += 1
+                usage = getattr(response, "usage", None)
+                if usage is not None:
+                    usage_acc["input_tokens"] += int(
+                        getattr(usage, "input_tokens", 0) or 0
+                    )
+                    usage_acc["output_tokens"] += int(
+                        getattr(usage, "output_tokens", 0) or 0
+                    )
 
-            assistant_msg: dict[str, Any] = {
-                "role": "assistant",
-                "content": assistant_text,
-            }
-            if tool_calls:
-                assistant_msg["tool_calls"] = tool_calls
-            messages.append(assistant_msg)
+                assistant_text = getattr(response, "text", "") or ""
+                tool_calls = list(getattr(response, "tool_calls", None) or [])
 
-            if not tool_calls:
-                outcome = "success"
-                break
+                assistant_msg: dict[str, Any] = {
+                    "role": "assistant",
+                    "content": assistant_text,
+                }
+                if tool_calls:
+                    assistant_msg["tool_calls"] = tool_calls
+                messages.append(assistant_msg)
 
-            tool_results = await self._dispatch_tool_calls(
-                tool_calls, allowed_tools, sub_ctx, parent_ctx, manifest
-            )
+                if tool_calls:
+                    self._emit_progress(
+                        emitter,
+                        sub_ctx=sub_ctx,
+                        manifest=manifest,
+                        turn=turns,
+                        max_turns=max_turns,
+                        partial_status="tool_calling",
+                        current_tool=None,
+                        started_at=loop_started_at,
+                    )
+                else:
+                    self._emit_progress(
+                        emitter,
+                        sub_ctx=sub_ctx,
+                        manifest=manifest,
+                        turn=turns,
+                        max_turns=max_turns,
+                        partial_status="thinking",
+                        current_tool=None,
+                        started_at=loop_started_at,
+                    )
+                    outcome = "success"
+                    break
 
-            for call, result in zip(tool_calls, tool_results, strict=False):
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": call.get("id", "") or result.tool_call_id,
-                        "content": tool_result_to_llm_content(result),
-                    }
+                self._emit_progress(
+                    emitter,
+                    sub_ctx=sub_ctx,
+                    manifest=manifest,
+                    turn=turns,
+                    max_turns=max_turns,
+                    partial_status="tool_running",
+                    current_tool=self._first_tool_name(tool_calls),
+                    started_at=loop_started_at,
                 )
-        else:
-            outcome = "max_turns_exceeded"
+
+                tool_results = await self._dispatch_tool_calls(
+                    tool_calls, allowed_tools, sub_ctx, parent_ctx, manifest
+                )
+
+                self._emit_progress(
+                    emitter,
+                    sub_ctx=sub_ctx,
+                    manifest=manifest,
+                    turn=turns,
+                    max_turns=max_turns,
+                    partial_status="tool_calling",
+                    current_tool=None,
+                    started_at=loop_started_at,
+                )
+
+                for call, result in zip(tool_calls, tool_results, strict=False):
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": call.get("id", "") or result.tool_call_id,
+                            "content": tool_result_to_llm_content(result),
+                        }
+                    )
+            else:
+                outcome = "max_turns_exceeded"
+        except asyncio.CancelledError:
+            self._emit_terminal(
+                emitter,
+                sub_ctx=sub_ctx,
+                manifest=manifest,
+                turn=turns,
+                max_turns=max_turns,
+                partial_status="aborted",
+                started_at=loop_started_at,
+            )
+            raise
+        except Exception:
+            self._emit_terminal(
+                emitter,
+                sub_ctx=sub_ctx,
+                manifest=manifest,
+                turn=turns,
+                max_turns=max_turns,
+                partial_status="failed",
+                started_at=loop_started_at,
+            )
+            raise
+
+        terminal_status = {
+            "success": "completed",
+            "aborted": "aborted",
+            "max_turns_exceeded": "failed",
+        }.get(outcome, "failed")
+        self._emit_terminal(
+            emitter,
+            sub_ctx=sub_ctx,
+            manifest=manifest,
+            turn=turns,
+            max_turns=max_turns,
+            partial_status=terminal_status,
+            started_at=loop_started_at,
+        )
 
         return outcome, turns, usage_acc
+
+    @staticmethod
+    def _resolve_progress_emitter(
+        parent_ctx: ToolContext, manifest: AgentManifest
+    ) -> Any:
+        if manifest.omit_streaming_progress:
+            return None
+        return parent_ctx.extras.get("subagent_progress_emitter")
+
+    @staticmethod
+    def _first_tool_name(tool_calls: list[dict[str, Any]]) -> str | None:
+        if not tool_calls:
+            return None
+        fn = tool_calls[0].get("function") or {}
+        raw = fn.get("name") or ""
+        return raw.replace("__", ":", 1) if "__" in raw else (raw or None)
+
+    def _emit_progress(
+        self,
+        emitter: Any,
+        *,
+        sub_ctx: ToolContext,
+        manifest: AgentManifest,
+        turn: int,
+        max_turns: int,
+        partial_status: str,
+        current_tool: str | None,
+        started_at: float,
+    ) -> None:
+        if emitter is None:
+            return
+        try:
+            from pyclaw.models.agent import SubagentProgressItem
+
+            item = SubagentProgressItem(
+                sub_session_id=sub_ctx.session_id,
+                subagent_name=manifest.name,
+                turn=max(1, turn),
+                max_turns=max_turns,
+                partial_status=partial_status,
+                current_tool=current_tool,
+                duration_so_far=max(0.0, time.monotonic() - started_at),
+            )
+            emitter.update(item)
+        except Exception:
+            logger.warning(
+                "subagent.progress.emit_failed name=%s status=%s",
+                manifest.name,
+                partial_status,
+                exc_info=True,
+            )
+
+    def _emit_terminal(
+        self,
+        emitter: Any,
+        *,
+        sub_ctx: ToolContext,
+        manifest: AgentManifest,
+        turn: int,
+        max_turns: int,
+        partial_status: str,
+        started_at: float,
+    ) -> None:
+        self._emit_progress(
+            emitter,
+            sub_ctx=sub_ctx,
+            manifest=manifest,
+            turn=turn,
+            max_turns=max_turns,
+            partial_status=partial_status,
+            current_tool=None,
+            started_at=started_at,
+        )
 
     def _build_tool_schemas(
         self, allowed_tools: set[str] | None
