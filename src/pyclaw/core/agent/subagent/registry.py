@@ -6,7 +6,9 @@ ADDED Requirement "SubAgentRegistry discovers manifests from five layers...".
 The merge order (lowest priority first; later wins) is:
 
 1. ``~/.agents/agents/`` (personal cross-agent — broadest fallback)
-2. ``~/.openclaw/agents/`` (managed / OpenClaw-shared)
+2. ``~/.pyclaw/agents/`` (managed; was ``~/.openclaw/agents/`` before
+   the cleanup-home-dir-naming change. The legacy path is still honored
+   if explicitly set via ``managedSubagentsDir``.)
 3. ``<workspace>/.claude/agents/`` (project-level Claude Code ecosystem compat)
 4. ``<workspace>/.agents/agents/`` (project-level cross-agent standard)
 5. ``<workspace>/agents/`` (project-local — highest priority)

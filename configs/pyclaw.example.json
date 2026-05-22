@@ -101,7 +101,7 @@
     "workspaceSkillsDir": "skills",
     "projectAgentsSkillsDir": ".agents/skills",
     "projectClaudeSkillsDir": ".claude/skills",
-    "managedSkillsDir": "~/.openclaw/skills",
+    "managedSkillsDir": "~/.pyclaw/skills",
     "personalAgentsSkillsDir": "~/.agents/skills",
     "personalClaudeSkillsDir": "~/.claude/skills",
     "bundledSkillsDir": null,
