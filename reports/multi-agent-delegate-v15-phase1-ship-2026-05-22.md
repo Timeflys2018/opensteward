@@ -48,12 +48,25 @@ Phase 1 of V1.5 multi-agent delegate ships:
 | 1 | ≥45 new tests | ✅ | 49 new tests (37 unit + 9 integration + 3 e2e) |
 | 2 | 8 V1 invariants pass under fan-out | ✅ | `test_multi_agent_v15_phase1_invariants.py` — 7 explicit + 1 set-equality + 1 license-clean test |
 | 3 | V1 single-call byte-identical | ✅ | `test_single_subagent_call_v1_byte_identical` (no batch_id when N=1) + audit byte-compat verified |
-| 4 | Real-LLM e2e shows natural fan-out | ⏳ | `test_phase1_fanout_audit_batch_id_emitted` — runs with PYCLAW_LLM_API_KEY (3 e2e tests collect cleanly) |
-| 5 | Smoke wall-clock < 1.5× single-task | ⏳ | `test_phase1_fanout_wall_clock_under_1_5x_single_task` — assertion encodes gate; print() captures timings unconditionally |
+| 4 | Real-LLM e2e shows natural fan-out | ✅ | `test_phase1_fanout_audit_batch_id_emitted` PASSED 2026-05-22 against `anthropic/ppio/pa/claude-sonnet-4-6` via Mify proxy — 3 sub-agents emit, all 3 audit events share 1 batch_id |
+| 5 | Smoke wall-clock < 1.5× single-task | ✅ | **single=3.16s, parallel-3=1.65s, ratio=0.52×** (verified 2026-05-22). Far below the 1.5× threshold. asyncio.gather concurrency is real, no LLM client serialization. F6 (V2 LLM client pool) NOT needed. |
 | 6 | 14 OH-2 byte-stability tests pass | ✅ | 14/14 pass; +5 new advisory byte-stability tests pass |
 | 7 | Ship report with evidence | ✅ | This document |
 
-⏳ = deferred to user (requires `PYCLAW_LLM_API_KEY` budget); per AC5 fallback clause, smoke timings will be captured but functional ship is unblocked.
+**All 7 acceptance criteria pass.** AC4 + AC5 verified on 2026-05-22 via Mify-proxied Anthropic Claude Sonnet 4.6 ($PYCLAW_LLM_API_BASE=http://model.mify.ai.srv/anthropic).
+
+**E2E smoke output (verbatim)**:
+
+```
+[Phase 1 E2E wall-clock] single=3.16s parallel-3=1.65s ratio=0.52x
+
+PASSED tests/e2e/test_subagent_v15_phase1_live.py::test_phase1_fanout_wall_clock_under_1_5x_single_task
+PASSED tests/e2e/test_subagent_v15_phase1_live.py::test_phase1_fanout_audit_batch_id_emitted
+PASSED tests/e2e/test_subagent_v15_phase1_live.py::test_phase1_reducer_concat_real_llm
+3 passed in 8.26s
+```
+
+The 0.52× ratio (3-parallel actually faster than single-task baseline) reflects: (1) asyncio.gather concurrency at the LLM API layer, (2) connection pool reuse on subsequent calls (the single-task baseline pays one-time TLS/warmup overhead). F6 (V2 LLM client pool) is **NOT** needed.
 
 ---
 
@@ -148,7 +161,7 @@ OH-2 byte-stability suite:      14/14 pass throughout
 
 ## Outstanding Items / Deferred
 
-- **Real-LLM e2e + smoke wall-clock**: deferred to user — runs with `PYCLAW_LLM_API_KEY` budget. 3 tests collect cleanly. AC5 fallback clause: if smoke fails, flag F6 (V2 LLM client pool) but ship is unblocked.
+- ~~**Real-LLM e2e + smoke wall-clock**~~: ✅ **completed 2026-05-22** — all 3 e2e tests pass against `anthropic/ppio/pa/claude-sonnet-4-6` via Mify proxy. wall-clock ratio 0.52× far below 1.5× threshold.
 - **Manual web channel smoke**: deferred to user — requires running server, not part of atomic ship verification.
 - **PEF cleanup change**: spec drift items (`sub_session_id`, `depth` vs `subagent_depth`, `evaluate_and_gate` vs `evaluate_calls`, `uuid7()` vs `uuid4().hex[:12]`) tracked as pre-existing-cleanup; follow-up `cleanup-subagent-audit-spec` change recommended.
 
