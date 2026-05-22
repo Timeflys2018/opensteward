@@ -17,6 +17,7 @@ from pyclaw.channels.web.protocol import (
     SERVER_CHAT_TOOL_END,
     SERVER_CHAT_TOOL_START,
     SERVER_ERROR,
+    SERVER_SUBAGENT_PROGRESS,
     SERVER_TOOL_APPROVE_REQUEST,
     ChatAbortMessage,
     ChatSendMessage,
@@ -30,6 +31,7 @@ from pyclaw.infra.task_manager import TaskManager
 from pyclaw.models.agent import (
     Done,
     ErrorEvent,
+    SubagentProgressBatch,
     TextChunk,
     ToolApprovalRequest,
     ToolCallEnd,
@@ -492,6 +494,21 @@ async def _run_chat(
         )
         return
 
+    async def _subagent_progress_sink(batch: SubagentProgressBatch) -> None:
+        try:
+            await send_event(
+                state,
+                SERVER_SUBAGENT_PROGRESS,
+                msg.conversation_id,
+                {
+                    "parallel_batch_id": batch.parallel_batch_id,
+                    "batch_seq": batch.batch_seq,
+                    "items": [item.model_dump() for item in batch.items],
+                },
+            )
+        except Exception:
+            logger.warning("web.subagent_progress.send_failed", exc_info=True)
+
     if web_deps is not None and getattr(web_deps, "tool_approval_hook", None) is not None:
         web_audit = getattr(web_deps, "audit_logger", None)
         if dataclasses.is_dataclass(deps) and not isinstance(deps, type):
@@ -499,6 +516,7 @@ async def _run_chat(
                 deps,
                 tool_approval_hook=web_deps.tool_approval_hook,
                 audit_logger=web_audit,
+                subagent_progress_sink=_subagent_progress_sink,
                 channel="web",
             )
         else:
@@ -506,7 +524,18 @@ async def _run_chat(
                 deps.tool_approval_hook = web_deps.tool_approval_hook
                 if web_audit is not None:
                     deps.audit_logger = web_audit
+                deps.subagent_progress_sink = _subagent_progress_sink
                 deps.channel = "web"
+            except (AttributeError, TypeError):
+                pass
+    else:
+        if dataclasses.is_dataclass(deps) and not isinstance(deps, type):
+            deps = dataclasses.replace(
+                deps, subagent_progress_sink=_subagent_progress_sink
+            )
+        else:
+            try:
+                deps.subagent_progress_sink = _subagent_progress_sink
             except (AttributeError, TypeError):
                 pass
 

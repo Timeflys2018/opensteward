@@ -90,6 +90,7 @@ class AgentRunnerDeps:
     lock_manager: Any = field(default=None)
     audit_logger: Any = field(default=None)
     mcp_death_handler: Any = field(default=None)
+    subagent_progress_sink: Any = field(default=None)
     channel: str = "web"
 
 
@@ -303,6 +304,10 @@ async def run_agent_stream(
             tool_ctx.extras.setdefault("decision_audit_logger", deps.audit_logger)
         if deps.tool_approval_hook is not None:
             tool_ctx.extras.setdefault("tool_approval_hook", deps.tool_approval_hook)
+        if deps.subagent_progress_sink is not None:
+            tool_ctx.extras.setdefault(
+                "subagent_progress_sink", deps.subagent_progress_sink
+            )
         tool_ctx.extras.setdefault("channel", deps.channel)
 
         skills_prompt_str: str | None = None

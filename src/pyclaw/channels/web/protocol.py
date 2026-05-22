@@ -53,6 +53,7 @@ SERVER_CHAT_TOOL_END = "chat.tool_end"
 SERVER_CHAT_DONE = "chat.done"
 SERVER_CHAT_QUEUED = "chat.queued"
 SERVER_TOOL_APPROVE_REQUEST = "tool.approve_request"
+SERVER_SUBAGENT_PROGRESS = "subagent_progress"
 SERVER_PING = "ping"
 SERVER_ERROR = "error"
 

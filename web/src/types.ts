@@ -151,6 +151,32 @@ export interface WSServerToolApproveRequest {
   }
 }
 
+export interface SubagentProgressItem {
+  sub_session_id: string
+  subagent_name: string
+  turn: number
+  max_turns: number
+  partial_status:
+    | 'thinking'
+    | 'tool_calling'
+    | 'tool_running'
+    | 'completed'
+    | 'failed'
+    | 'aborted'
+  current_tool: string | null
+  duration_so_far: number
+}
+
+export interface WSServerSubagentProgress {
+  type: 'subagent_progress'
+  conversation_id: string
+  data: {
+    parallel_batch_id: string
+    batch_seq: number
+    items: SubagentProgressItem[]
+  }
+}
+
 export interface WSServerPing {
   type: 'ping'
 }
@@ -169,6 +195,7 @@ export type WSServerMessage =
   | WSServerChatDone
   | WSServerChatQueued
   | WSServerToolApproveRequest
+  | WSServerSubagentProgress
   | WSServerPing
   | WSServerError
 
