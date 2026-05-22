@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -17,13 +18,61 @@ from lark_oapi.api.cardkit.v1.model import (
 )
 from lark_oapi.api.im.v1 import ReplyMessageRequest, ReplyMessageRequestBody
 
+from pyclaw.models.agent import SubagentProgressBatch, SubagentProgressItem
+
 if TYPE_CHECKING:
     pass
 
 logger = logging.getLogger(__name__)
 
 STREAMING_ELEMENT_ID = "streaming_content"
+SUBAGENTS_STATUS_ELEMENT_ID = "subagents_status"
 _DEFAULT_THROTTLE_MS = 100
+
+
+_SUBAGENT_EMOJI: dict[str, str] = {
+    "oracle": "🟣",
+    "explore": "🟢",
+    "librarian": "🔵",
+    "adversarial": "🟠",
+}
+_SUBAGENT_FALLBACK_EMOJI = "⚪"
+
+_STATUS_GLYPH: dict[str, str] = {
+    "completed": "✅",
+    "failed": "❌",
+    "aborted": "⏹",
+}
+
+
+def _emoji_for(name: str) -> str:
+    return _SUBAGENT_EMOJI.get(name, _SUBAGENT_FALLBACK_EMOJI)
+
+
+def _format_item(item: SubagentProgressItem) -> str:
+    glyph = _STATUS_GLYPH.get(item.partial_status, "")
+    if item.partial_status in {"completed", "failed", "aborted"}:
+        trailing = f"{glyph} {item.partial_status}"
+    elif item.current_tool is not None:
+        trailing = item.current_tool
+    else:
+        trailing = item.partial_status
+    duration = f"{item.duration_so_far:.1f}s"
+    return (
+        f"- {_emoji_for(item.subagent_name)} **{item.subagent_name}** "
+        f"· turn {item.turn}/{item.max_turns} "
+        f"· {trailing} "
+        f"({duration})"
+    )
+
+
+def render_subagents_markdown(batch: SubagentProgressBatch) -> str:
+    if not batch.items:
+        return ""
+    sorted_items = sorted(batch.items, key=lambda it: it.sub_session_id)
+    lines = [f"**🤖 Sub-agents ({len(sorted_items)})**"]
+    lines.extend(_format_item(item) for item in sorted_items)
+    return "\n".join(lines)
 
 
 class StreamingConfig:
@@ -57,6 +106,7 @@ class FeishuStreamingCard:
         self._config = streaming_config or StreamingConfig()
         self._card_id: str | None = None
         self._seq = 1
+        self._seq_lock = asyncio.Lock()
         self._last_update: float = 0.0
         self._track_bot_message = track_bot_message
 
@@ -112,32 +162,76 @@ class FeishuStreamingCard:
         await self._close_streaming()
 
     async def _send_content_update(self, text: str) -> None:
-        body = ContentCardElementRequestBody.builder().content(text).sequence(self._seq).build()
-        self._seq += 1
-        req = (
-            ContentCardElementRequest.builder()
-            .card_id(self._card_id)  # type: ignore[arg-type]
-            .element_id(STREAMING_ELEMENT_ID)
-            .request_body(body)
-            .build()
-        )
-        resp = await self._client.cardkit.v1.card_element.acontent(req)  # type: ignore[attr-defined]
-        if not resp.success():
-            logger.warning("content update failed: %s %s", resp.code, resp.msg)
+        async with self._seq_lock:
+            seq = self._seq
+            self._seq += 1
+            body = (
+                ContentCardElementRequestBody.builder()
+                .content(text)
+                .sequence(seq)
+                .build()
+            )
+            req = (
+                ContentCardElementRequest.builder()
+                .card_id(self._card_id)  # type: ignore[arg-type]
+                .element_id(STREAMING_ELEMENT_ID)
+                .request_body(body)
+                .build()
+            )
+            resp = await self._client.cardkit.v1.card_element.acontent(req)  # type: ignore[attr-defined]
+            if not resp.success():
+                logger.warning("content update failed: %s %s", resp.code, resp.msg)
+
+    async def update_subagents(self, batch: SubagentProgressBatch) -> None:
+        if not self._card_id:
+            return
+        markdown = render_subagents_markdown(batch)
+        if not markdown:
+            return
+        async with self._seq_lock:
+            seq = self._seq
+            self._seq += 1
+            body = (
+                ContentCardElementRequestBody.builder()
+                .content(markdown)
+                .sequence(seq)
+                .build()
+            )
+            req = (
+                ContentCardElementRequest.builder()
+                .card_id(self._card_id)  # type: ignore[arg-type]
+                .element_id(SUBAGENTS_STATUS_ELEMENT_ID)
+                .request_body(body)
+                .build()
+            )
+            resp = await self._client.cardkit.v1.card_element.acontent(req)  # type: ignore[attr-defined]
+            if not resp.success():
+                logger.warning(
+                    "subagent progress update failed: %s %s",
+                    resp.code,
+                    resp.msg,
+                )
 
     async def _close_streaming(self) -> None:
-        settings_data = json.dumps({"config": {"streaming_mode": False}})
-        body = SettingsCardRequestBody.builder().settings(settings_data).sequence(self._seq).build()
-        self._seq += 1
-        req = (
-            SettingsCardRequest.builder()
-            .card_id(self._card_id)  # type: ignore[arg-type]
-            .request_body(body)
-            .build()
-        )
-        resp = await self._client.cardkit.v1.card.asettings(req)  # type: ignore[attr-defined]
-        if not resp.success():
-            logger.warning("close streaming failed: %s %s", resp.code, resp.msg)
+        async with self._seq_lock:
+            seq = self._seq
+            self._seq += 1
+            settings_data = json.dumps({"config": {"streaming_mode": False}})
+            body = (
+                SettingsCardRequestBody.builder()
+                .settings(settings_data)
+                .sequence(seq)
+                .build()
+            )
+            req = (
+                SettingsCardRequest.builder()
+                .card_id(self._card_id)  # type: ignore[arg-type]
+                .request_body(body)
+                .build()
+            )
+            resp = await self._client.cardkit.v1.card.asettings(req)  # type: ignore[attr-defined]
+            if not resp.success():
+                logger.warning("close streaming failed: %s %s", resp.code, resp.msg)
 
     def _build_initial_card(self) -> dict:  # type: ignore[type-arg]
         cfg = self._config
@@ -158,7 +252,12 @@ class FeishuStreamingCard:
                         "tag": "markdown",
                         "element_id": STREAMING_ELEMENT_ID,
                         "content": "...",
-                    }
+                    },
+                    {
+                        "tag": "markdown",
+                        "element_id": SUBAGENTS_STATUS_ELEMENT_ID,
+                        "content": "",
+                    },
                 ]
             },
         }
