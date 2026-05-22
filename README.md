@@ -8,7 +8,7 @@
 
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](./LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-3776ab.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-2643%20passed-brightgreen.svg?style=flat-square)]()
+[![Tests](https://img.shields.io/badge/tests-2749%20passed-brightgreen.svg?style=flat-square)]()
 [![Memory](https://img.shields.io/badge/记忆-4%20层架构%20%E2%9C%93-blueviolet.svg?style=flat-square)]()
 [![FTS5](https://img.shields.io/badge/FTS5-jieba%20分词-orange.svg?style=flat-square)]()
 [![Channels](https://img.shields.io/badge/通道-飞书%20%2B%20Web-blue.svg?style=flat-square)]()
@@ -59,7 +59,7 @@
 | **中文 FTS** | ❌ | ❌ | ❌ | ✅ FTS5 + jieba + 停用词 + trigram→jieba 自动迁移 |
 | **企业工具审批** | ✅ CardKit | ⚠️ command list | ❌ 仅桌面弹窗 | ✅ Web modal + 飞书 CardKit + originator-only + 三档权限 |
 | **跨生态 Skill 发现** | ⚠️ 自家 | ✅ agentskills.io | ⚠️ 自家 + QuickJS | ✅ 7 层 discovery（跨读 Claude Code / OpenCode / Crush / Cursor 等） |
-| **测试规模** | N/A | ⚠️ 部分 e2e | ⚠️ 部分 e2e | ✅ **2643** 单元/集成 + 10 真 LLM E2E |
+| **测试规模** | N/A | ⚠️ 部分 e2e | ⚠️ 部分 e2e | ✅ **2749** 单元/集成 + 13 真 LLM E2E |
 
 ### 适合 / 不适合
 
@@ -289,10 +289,10 @@ graph TB
 | **工具输出压缩器** | ✅ | 4 策略管线（strip_ansi / regex_replace / collapse_whitespace / head_tail），8 条 builtin 规则覆盖 git/pytest/npm/pip/docker/web_fetch。`enable_output_compression: true` 默认开启，bash-heavy session 节省 ~30-50% 输入 token。借鉴 OpenHuman TokenJuice (clean-room)。 |
 | **智能审批 (UX 层)** | ✅ | `bash_approval_mode: "smart"` 自动放行 ~50 个 read 命令(`cat`/`ls`/`git status`/`python -c`/...)；写命令仍走审批 modal/CardKit。Audit log 记 `decided_by="auto:bash-smart-read"`。消除审批疲劳但不削弱沙箱。 |
 | **Frozen Prefix 字节稳定** | ✅ | 14 个测试证明"90%+ prompt 缓存命中"声明可验证。OpenHuman KV-cache invariant 的 clean-room 借鉴。 |
-| **Multi-Agent Delegate (V1.5 Phase 1)** | ✅ | **并行 fan-out** (主代理同 turn N 个 sub_agent tool_call → `asyncio.gather` 并发) + `parallel_batch_id` audit 关联 + **fail-soft** (失败子代理不沉没兄弟) + `[Sub-agent failed:` / `[Sub-agent aborted by parent]` 区分前缀 + `max_parallel_per_turn` 上限 (默认 5) + `reduce_subagent_results` 内置 tool (4 strategy: concat/merge_json/vote/first_success) + 主代理 frozen prefix 加 supervisor advisory。8 个 V1 不变量在 fan-out 下全保留。**Phase 2/3** (streaming + cross-agent handoff) 等触发条件。**显式不做**：LangGraph DAG runtime、Hermes RPC mesh。 |
+| **Multi-Agent Delegate (V1.5 Phase 1 + Phase 2)** | ✅ | **Phase 1**: 并行 fan-out (主代理同 turn N 个 sub_agent tool_call → `asyncio.gather` 并发) + `parallel_batch_id` audit 关联 + fail-soft + `max_parallel_per_turn` (默认 5) + `reduce_subagent_results` 4 strategy + supervisor advisory。**Phase 2 (streaming sub-agent output)**: 三点 emit (turn-start / per-tool-start / per-tool-end) + 6-state 状态机 (`thinking` → `tool_calling` → `tool_running` → `completed`/`failed`/`aborted`) + 250ms cross-sibling batching + Web SPA 5-color 调色板 + 飞书 CardKit `subagents_status` 元素 + `omit_streaming_progress` manifest toggle。8 V1 + 4 Phase 1 invariants + OH-2 14 byte-stability 全保留; V1 single-spawn (N=1) byte-identical。**Phase 3** (cross-agent handoff) 等触发条件。**显式不做**：LangGraph DAG runtime、Hermes RPC mesh、token-by-token streaming。 |
 | **Dreaming 引擎** | 🔲 | 规划中：Light/Deep/REM 三阶段记忆整理 |
 
-**测试统计：** 2643 单元/集成测试 + 10 E2E · ~14K 行 Python · ~115 个源文件（截至 2026-05-21）
+**测试统计：** 2749 单元/集成测试 + 13 E2E · ~14K 行 Python · ~115 个源文件（截至 2026-05-22 V1.5 Phase 2 ship）
 
 ---
 
@@ -469,7 +469,7 @@ PYCLAW_TEST_REDIS_HOST=localhost .venv/bin/pytest tests/integration/
 PYCLAW_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/
 ```
 
-**2643 单元/集成测试** · 10 真 LLM E2E · ~14K 行代码 · ~115 个源文件（截至 2026-05-21）。
+**2749 单元/集成测试** · 13 真 LLM E2E · ~14K 行代码 · ~115 个源文件（截至 2026-05-22 V1.5 Phase 2 ship）。
 
 ---
 
@@ -569,7 +569,8 @@ PyClaw 当前的隔离模型是**单租户或可信团队** — Session 数据�
 ### 调研中（active）
 
 - ✅ **Multi-Agent Delegate V1.5 Phase 1** ship 2026-05-22 — 并行 fan-out + audit batch_id + fail-soft + reducer (4 strategy) + supervisor advisory + max_parallel rate limit。8 V1 不变量保留。Ship report: `reports/multi-agent-delegate-v15-phase1-ship-2026-05-22.md`。
-- 🔬 **Multi-Agent Delegate V1.5 Phase 2/3** — 等触发条件：Phase 2 (streaming sub-agent 输出) 触发条件 = 用户反馈 "看不到子代理进展"; Phase 3 (cross-agent handoff) 触发条件 = ≥3 次 "做完转 reviewer" 需求。**显式不做** LangGraph 风格 DAG runtime / Hermes 风格 RPC mesh。详细框架对比见公众号文章 [四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect)。
+- ✅ **Multi-Agent Delegate V1.5 Phase 2** ship 2026-05-22 — streaming sub-agent output: 三点 emit + 250ms 跨兄弟 batching + 6-state 状态机 + Web SPA 5-color 调色板 + 飞书 CardKit `subagents_status` 元素 + `omit_streaming_progress` toggle + `SubagentProgressEmitter` (race-safe `_dirty` ordering) + Decision 9 sink-bypass-runner 架构。10 commits, 2694→2749 (+55 tests), 0 regression。8 V1 + 4 Phase 1 invariants + OH-2 14 byte-stability 全保留; N=1 byte-identical。Ship report: `reports/multi-agent-delegate-v15-phase2-ship-2026-05-22.md`。
+- 🔬 **Multi-Agent Delegate V1.5 Phase 3** — 等触发条件：cross-agent handoff 触发条件 = ≥3 次 "做完转 reviewer" 需求。**显式不做** LangGraph 风格 DAG runtime / Hermes 风格 RPC mesh。详细框架对比见公众号文章 [四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect)。
 
 ### 规划中
 
