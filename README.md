@@ -8,7 +8,7 @@
 
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](./LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-3776ab.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-2749%20passed-brightgreen.svg?style=flat-square)]()
+[![Tests](https://img.shields.io/badge/tests-2760%20passed-brightgreen.svg?style=flat-square)]()
 [![Memory](https://img.shields.io/badge/记忆-4%20层架构%20%E2%9C%93-blueviolet.svg?style=flat-square)]()
 [![FTS5](https://img.shields.io/badge/FTS5-jieba%20分词-orange.svg?style=flat-square)]()
 [![Channels](https://img.shields.io/badge/通道-飞书%20%2B%20Web-blue.svg?style=flat-square)]()
@@ -292,7 +292,7 @@ graph TB
 | **Multi-Agent Delegate (V1.5 Phase 1 + Phase 2)** | ✅ | **Phase 1**: 并行 fan-out (主代理同 turn N 个 sub_agent tool_call → `asyncio.gather` 并发) + `parallel_batch_id` audit 关联 + fail-soft + `max_parallel_per_turn` (默认 5) + `reduce_subagent_results` 4 strategy + supervisor advisory。**Phase 2 (streaming sub-agent output)**: 三点 emit (turn-start / per-tool-start / per-tool-end) + 6-state 状态机 (`thinking` → `tool_calling` → `tool_running` → `completed`/`failed`/`aborted`) + 250ms cross-sibling batching + Web SPA 5-color 调色板 + 飞书 CardKit `subagents_status` 元素 + `omit_streaming_progress` manifest toggle。8 V1 + 4 Phase 1 invariants + OH-2 14 byte-stability 全保留; V1 single-spawn (N=1) byte-identical。**Phase 3** (cross-agent handoff) 等触发条件。**显式不做**：LangGraph DAG runtime、Hermes RPC mesh、token-by-token streaming。 |
 | **Dreaming 引擎** | 🔲 | 规划中：Light/Deep/REM 三阶段记忆整理 |
 
-**测试统计：** 2749 单元/集成测试 + 13 E2E · ~14K 行 Python · ~115 个源文件（截至 2026-05-22 V1.5 Phase 2 ship）
+**测试统计：** 2760 单元/集成测试 + 13 E2E · ~14K 行 Python · ~115 个源文件（截至 2026-05-22 V1.5 Phase 2 + cleanup-home-dir-naming ship）
 
 ---
 
@@ -469,7 +469,7 @@ PYCLAW_TEST_REDIS_HOST=localhost .venv/bin/pytest tests/integration/
 PYCLAW_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/
 ```
 
-**2749 单元/集成测试** · 13 真 LLM E2E · ~14K 行代码 · ~115 个源文件（截至 2026-05-22 V1.5 Phase 2 ship）。
+**2760 单元/集成测试** · 13 真 LLM E2E · ~14K 行代码 · ~115 个源文件（截至 2026-05-22 V1.5 Phase 2 + cleanup-home-dir-naming ship）。
 
 ---
 
