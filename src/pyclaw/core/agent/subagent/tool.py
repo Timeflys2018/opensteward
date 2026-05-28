@@ -129,6 +129,7 @@ class SubAgentTool:
                 f"{available or '(none)'}",
             )
 
+        context.extras.setdefault("subagent_registry", self._registry)
         result = await self._executor.run(manifest, task, context, call_id=call_id)
 
         self._emit_spawn_audit(

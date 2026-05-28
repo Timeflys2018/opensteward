@@ -170,10 +170,19 @@ class SubAgentExecutor:
 
         duration = time.monotonic() - started_at
         final_text = self._extract_last_assistant_text(messages) or ""
+        pending_handoff = (
+            sub_ctx.extras.get("pending_handoff")
+            if outcome == "success"
+            else None
+        )
+        metadata = (
+            {"handoff_request": pending_handoff} if pending_handoff is not None else None
+        )
         tool_result = ToolResult(
             tool_call_id=call_id,
             content=[TextBlock(text=final_text)],
             is_error=outcome != "success",
+            metadata=metadata,
         )
         return SubAgentRunResult(
             tool_result=tool_result,
@@ -193,6 +202,7 @@ class SubAgentExecutor:
             **parent_ctx.extras,
             "subagent_name": manifest.name,
             "subagent_source": manifest.source,
+            "subagent_manifest": manifest,
             "parent_session_id": parent_ctx.session_id,
         }
         return ToolContext(
@@ -387,6 +397,10 @@ class SubAgentExecutor:
                             "content": tool_result_to_llm_content(result),
                         }
                     )
+
+                if sub_ctx.extras.get("should_break_after_results"):
+                    outcome = "success"
+                    break
             else:
                 outcome = "max_turns_exceeded"
         except asyncio.CancelledError:
