@@ -29,6 +29,7 @@ class ToolResult(BaseModel):
     tool_call_id: str
     content: list[ContentBlock]
     is_error: bool = False
+    metadata: dict[str, Any] | None = None
 
 
 class AgentMessageDict(TypedDict, total=False):

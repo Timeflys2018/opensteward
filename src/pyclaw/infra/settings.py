@@ -529,6 +529,19 @@ class SubAgentSettings(BaseSettings):
     max_parallel_per_turn: int = Field(
         5, alias="maxParallelPerTurn", ge=1, le=20
     )
+    max_handoff_chain_length: int = Field(
+        5, alias="maxHandoffChainLength", ge=1, le=20
+    )
+    handoff_enabled: bool = Field(True, alias="handoffEnabled")
+    pending_handoff_ttl_turns: int = Field(
+        3, alias="pendingHandoffTtlTurns", ge=1, le=10
+    )
+    handoff_reverse_lookup_enabled: bool = Field(
+        True, alias="handoffReverseLookupEnabled"
+    )
+    handoff_phase3_deploy_grace_window_s: int = Field(
+        1800, alias="handoffPhase3DeployGraceWindowS", ge=0, le=86400
+    )
 
     model_config = SettingsConfigDict(
         env_prefix="PYCLAW_SUBAGENT_",
