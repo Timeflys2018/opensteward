@@ -157,6 +157,7 @@ async def create_agent_runner_deps(
         from pyclaw.core.agent.tools.reduce_subagent_results import (
             ReduceSubAgentResultsTool,
         )
+        from pyclaw.core.agent.tools.request_handoff import RequestHandoffTool
 
         subagent_workspace_path = resolver.resolve("default")
         subagent_registry = SubAgentRegistry(
@@ -180,6 +181,7 @@ async def create_agent_runner_deps(
                 )
             )
             tools.register(ReduceSubAgentResultsTool())
+            tools.register(RequestHandoffTool())
 
     return AgentRunnerDeps(
         llm=llm,

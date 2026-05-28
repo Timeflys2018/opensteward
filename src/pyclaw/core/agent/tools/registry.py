@@ -178,6 +178,12 @@ class ToolRegistry:
 _SUBAGENT_TOOL_NAME = "sub_agent"
 _SUBAGENT_PARALLEL_DEFAULT_LIMIT = 5
 
+_PARENT_BLOCKED_TOOLS: dict[str, str] = {
+    "request_handoff": (
+        "request_handoff is sub-agent-only; parent agents dispatch sub_agent directly"
+    ),
+}
+
 
 async def execute_tool_calls(
     registry: ToolRegistry,
@@ -190,9 +196,19 @@ async def execute_tool_calls(
     parallel: list[tuple[int, dict[str, Any]]] = []
     sequential: list[tuple[int, dict[str, Any]]] = []
     subagent_parallel: list[tuple[int, dict[str, Any]]] = []
+    parent_blocked: list[tuple[int, dict[str, Any], str]] = []
+
+    is_parent_agent = context.subagent_depth == 0
 
     for i, call in enumerate(tool_calls):
         name = _function_name(call)
+        if (
+            is_parent_agent
+            and name is not None
+            and name in _PARENT_BLOCKED_TOOLS
+        ):
+            parent_blocked.append((i, call, _PARENT_BLOCKED_TOOLS[name]))
+            continue
         tool = registry.get(name) if name else None
         if name == _SUBAGENT_TOOL_NAME and tool is not None:
             subagent_parallel.append((i, call))
@@ -202,6 +218,9 @@ async def execute_tool_calls(
             parallel.append((i, call))
 
     results: list[ToolResult | None] = [None] * len(tool_calls)
+
+    for i, call, message in parent_blocked:
+        results[i] = _error(call.get("id", ""), message)
 
     async def run_one(
         i: int, call: dict[str, Any], ctx_override: ToolContext | None = None
