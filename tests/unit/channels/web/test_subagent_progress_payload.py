@@ -36,7 +36,7 @@ class TestSubagentProgressPayload:
 
     def test_batch_payload_includes_chain_fields_per_item(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="batch-1",
+            progress_batch_id="batch-1",
             batch_seq=1,
             items=[
                 _item(handoff_chain_id="chain-a", from_subagent="coder"),
@@ -44,7 +44,7 @@ class TestSubagentProgressPayload:
             ],
         )
         payload = {
-            "parallel_batch_id": batch.parallel_batch_id,
+            "progress_batch_id": batch.progress_batch_id,
             "batch_seq": batch.batch_seq,
             "items": [it.model_dump() for it in batch.items],
         }

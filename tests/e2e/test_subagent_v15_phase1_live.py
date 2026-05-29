@@ -147,7 +147,7 @@ async def test_phase1_fanout_wall_clock_under_1_5x_single_task(
 async def test_phase1_fanout_audit_batch_id_emitted(
     llm_client: LLMClient, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Real-LLM end-to-end: 3 parallel sub_agent calls MUST emit 3 audit events sharing one parallel_batch_id."""
+    """Real-LLM end-to-end: 3 parallel sub_agent calls MUST emit 3 audit events sharing one progress_batch_id."""
     import json
     import logging
 
@@ -173,9 +173,9 @@ async def test_phase1_fanout_audit_batch_id_emitted(
     batch_ids = set()
     for record in invocation_records:
         payload = json.loads(record.getMessage())
-        assert "parallel_batch_id" in payload
-        batch_ids.add(payload["parallel_batch_id"])
-    assert len(batch_ids) == 1, "all 3 spawns MUST share ONE parallel_batch_id"
+        assert "progress_batch_id" in payload
+        batch_ids.add(payload["progress_batch_id"])
+    assert len(batch_ids) == 1, "all 3 spawns MUST share ONE progress_batch_id"
 
 
 @pytest.mark.e2e

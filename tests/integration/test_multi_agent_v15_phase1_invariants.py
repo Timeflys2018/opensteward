@@ -247,7 +247,7 @@ def test_invariant_8_license_clean_no_bundled_personas() -> None:
 async def test_audit_batch_id_correlation(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """SOC use case: query subagent_invocation audit events by parallel_batch_id, recover all same-turn spawns."""
+    """SOC use case: query subagent_invocation audit events by progress_batch_id, recover all same-turn spawns."""
     audit = logging.getLogger("test.audit.batchcorr")
     audit.propagate = True
     tool, _ = _build_subagent_tool(tmp_path, audit_logger=audit)
@@ -265,8 +265,8 @@ async def test_audit_batch_id_correlation(
     batch_ids = set()
     for record in records:
         payload = json.loads(record.getMessage())
-        assert "parallel_batch_id" in payload
-        batch_ids.add(payload["parallel_batch_id"])
+        assert "progress_batch_id" in payload
+        batch_ids.add(payload["progress_batch_id"])
     assert len(batch_ids) == 1, "all 3 spawns in the same turn MUST share ONE batch_id"
 
 

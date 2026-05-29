@@ -114,18 +114,18 @@ class TestSubagentProgressBatch:
 
     def test_required_fields(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="abcd1234",
+            progress_batch_id="abcd1234",
             batch_seq=1,
             items=[self._make_item("oracle"), self._make_item("explore")],
         )
-        assert batch.parallel_batch_id == "abcd1234"
+        assert batch.progress_batch_id == "abcd1234"
         assert batch.batch_seq == 1
         assert len(batch.items) == 2
         assert batch.items[0].subagent_name == "oracle"
 
     def test_empty_items_allowed(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="abcd1234",
+            progress_batch_id="abcd1234",
             batch_seq=1,
             items=[],
         )
@@ -134,14 +134,14 @@ class TestSubagentProgressBatch:
     def test_batch_seq_must_be_positive_int(self) -> None:
         with pytest.raises(ValidationError):
             SubagentProgressBatch(
-                parallel_batch_id="abcd",
+                progress_batch_id="abcd",
                 batch_seq=-1,
                 items=[],
             )
 
     def test_event_type_discriminator(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="abcd",
+            progress_batch_id="abcd",
             batch_seq=1,
             items=[],
         )
@@ -151,7 +151,7 @@ class TestSubagentProgressBatch:
 class TestAgentEventUnion:
     def test_subagent_progress_batch_in_union(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="abcd",
+            progress_batch_id="abcd",
             batch_seq=1,
             items=[],
         )

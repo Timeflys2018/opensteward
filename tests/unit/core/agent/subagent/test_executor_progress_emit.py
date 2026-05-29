@@ -98,7 +98,7 @@ def sink() -> _CapturingSink:
 @pytest.fixture
 def emitter(sink: _CapturingSink) -> SubagentProgressEmitter:
     return SubagentProgressEmitter(
-        parallel_batch_id="batch-test",
+        progress_batch_id="batch-test",
         sink=sink,
         flush_interval_s=10.0,
     )

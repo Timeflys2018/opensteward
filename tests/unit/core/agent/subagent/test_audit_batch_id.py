@@ -1,7 +1,7 @@
-"""Phase 1 F1: ``parallel_batch_id`` field in ``subagent_invocation`` audit events.
+"""Phase 1 F1: ``progress_batch_id`` field in ``subagent_invocation`` audit events.
 
 Per ``openspec/changes/add-multi-agent-delegate-v15-phase1/specs/multi-agent-delegate/spec.md``
-ADDED Requirement "parallel_batch_id correlates audit events for same-turn fan-out".
+ADDED Requirement "progress_batch_id correlates audit events for same-turn fan-out".
 
 These tests verify the audit emission layer reads the field from
 ``ToolContext.extras`` and conditionally adds it to the JSON payload. They do
@@ -113,13 +113,13 @@ _UUID4_HEX_RE = re.compile(r"^[0-9a-f]{32}$")
 async def test_single_tool_call_no_batch_id(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """When a single sub_agent call runs (no fan-out), audit MUST NOT include parallel_batch_id."""
+    """When a single sub_agent call runs (no fan-out), audit MUST NOT include progress_batch_id."""
     audit = logging.getLogger("test.audit.batch.single")
     audit.propagate = True
     tool = _build_tool(tmp_path, audit_logger=audit)
 
     ctx_without_batch_id = _ctx(tmp_path)
-    assert "parallel_batch_id" not in ctx_without_batch_id.extras
+    assert "progress_batch_id" not in ctx_without_batch_id.extras
 
     with caplog.at_level(logging.INFO, logger="test.audit.batch.single"):
         await tool.execute(
@@ -130,8 +130,8 @@ async def test_single_tool_call_no_batch_id(
     records = [r for r in caplog.records if r.name == "test.audit.batch.single"]
     assert len(records) == 1
     payload = json.loads(records[0].getMessage())
-    assert "parallel_batch_id" not in payload, (
-        "parallel_batch_id MUST be absent when context.extras has no batch_id "
+    assert "progress_batch_id" not in payload, (
+        "progress_batch_id MUST be absent when context.extras has no batch_id "
         "(single-call mode preserves V1 audit byte-compat)"
     )
 
@@ -140,7 +140,7 @@ async def test_single_tool_call_no_batch_id(
 async def test_n_tool_calls_share_batch_id(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """When 3 sub_agent calls share a parallel_batch_id in extras, all 3 audit events MUST emit the same value."""
+    """When 3 sub_agent calls share a progress_batch_id in extras, all 3 audit events MUST emit the same value."""
     audit = logging.getLogger("test.audit.batch.share")
     audit.propagate = True
     tool = _build_tool(tmp_path, audit_logger=audit)
@@ -152,15 +152,15 @@ async def test_n_tool_calls_share_batch_id(
         for call_id in ("c1", "c2", "c3"):
             await tool.execute(
                 {"agent_name": "oracle", "task": f"task-{call_id}", "_call_id": call_id},
-                _ctx(tmp_path, extras={"parallel_batch_id": shared_batch_id}),
+                _ctx(tmp_path, extras={"progress_batch_id": shared_batch_id}),
             )
 
     records = [r for r in caplog.records if r.name == "test.audit.batch.share"]
     assert len(records) == 3
     for record in records:
         payload = json.loads(record.getMessage())
-        assert payload.get("parallel_batch_id") == shared_batch_id, (
-            f"each audit event MUST emit shared batch_id, got {payload.get('parallel_batch_id')!r}"
+        assert payload.get("progress_batch_id") == shared_batch_id, (
+            f"each audit event MUST emit shared batch_id, got {payload.get('progress_batch_id')!r}"
         )
 
 
@@ -168,7 +168,7 @@ async def test_n_tool_calls_share_batch_id(
 async def test_batch_id_is_uuid4_hex(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """When the audit emits parallel_batch_id, it MUST be 32 lowercase hex chars (uuid4().hex format)."""
+    """When the audit emits progress_batch_id, it MUST be 32 lowercase hex chars (uuid4().hex format)."""
     import uuid
 
     audit = logging.getLogger("test.audit.batch.format")
@@ -181,16 +181,16 @@ async def test_batch_id_is_uuid4_hex(
     with caplog.at_level(logging.INFO, logger="test.audit.batch.format"):
         await tool.execute(
             {"agent_name": "oracle", "task": "x", "_call_id": "c1"},
-            _ctx(tmp_path, extras={"parallel_batch_id": real_batch_id}),
+            _ctx(tmp_path, extras={"progress_batch_id": real_batch_id}),
         )
 
     records = [r for r in caplog.records if r.name == "test.audit.batch.format"]
     assert len(records) == 1
     payload = json.loads(records[0].getMessage())
-    emitted = payload.get("parallel_batch_id")
-    assert emitted is not None, "parallel_batch_id MUST be present"
+    emitted = payload.get("progress_batch_id")
+    assert emitted is not None, "progress_batch_id MUST be present"
     assert _UUID4_HEX_RE.match(emitted), (
-        f"parallel_batch_id MUST match uuid4 hex format (32 lowercase hex), got {emitted!r}"
+        f"progress_batch_id MUST match uuid4 hex format (32 lowercase hex), got {emitted!r}"
     )
 
 
@@ -198,7 +198,7 @@ async def test_batch_id_is_uuid4_hex(
 async def test_batch_id_in_each_invocation_event(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """When fan-out batch contains 2 sub_agents, BOTH audit events MUST contain parallel_batch_id."""
+    """When fan-out batch contains 2 sub_agents, BOTH audit events MUST contain progress_batch_id."""
     audit = logging.getLogger("test.audit.batch.each")
     audit.propagate = True
     tool = _build_tool(tmp_path, audit_logger=audit)
@@ -208,28 +208,28 @@ async def test_batch_id_in_each_invocation_event(
     with caplog.at_level(logging.INFO, logger="test.audit.batch.each"):
         await tool.execute(
             {"agent_name": "oracle", "task": "alpha", "_call_id": "c1"},
-            _ctx(tmp_path, extras={"parallel_batch_id": batch_id}),
+            _ctx(tmp_path, extras={"progress_batch_id": batch_id}),
         )
         await tool.execute(
             {"agent_name": "oracle", "task": "beta", "_call_id": "c2"},
-            _ctx(tmp_path, extras={"parallel_batch_id": batch_id}),
+            _ctx(tmp_path, extras={"progress_batch_id": batch_id}),
         )
 
     records = [r for r in caplog.records if r.name == "test.audit.batch.each"]
     assert len(records) == 2
     for record in records:
         payload = json.loads(record.getMessage())
-        assert "parallel_batch_id" in payload, (
-            "every spawn audit MUST contain parallel_batch_id when batch is set"
+        assert "progress_batch_id" in payload, (
+            "every spawn audit MUST contain progress_batch_id when batch is set"
         )
-        assert payload["parallel_batch_id"] == batch_id
+        assert payload["progress_batch_id"] == batch_id
 
 
 @pytest.mark.asyncio
 async def test_audit_v1_fields_preserved(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """When parallel_batch_id is added, all V1 audit fields MUST remain present and unchanged.
+    """When progress_batch_id is added, all V1 audit fields MUST remain present and unchanged.
 
     V1 fields verified against tool.py:_emit_spawn_audit (code as of 2026-05-21):
     event, event_type, ts, subagent_name, subagent_source, parent_session_id,
@@ -245,7 +245,7 @@ async def test_audit_v1_fields_preserved(
     with caplog.at_level(logging.INFO, logger="test.audit.batch.v1"):
         await tool.execute(
             {"agent_name": "oracle", "task": "x", "_call_id": "c1"},
-            _ctx(tmp_path, extras={"parallel_batch_id": batch_id}),
+            _ctx(tmp_path, extras={"progress_batch_id": batch_id}),
         )
 
     records = [r for r in caplog.records if r.name == "test.audit.batch.v1"]
@@ -277,4 +277,4 @@ async def test_audit_v1_fields_preserved(
     assert payload.get("tier_inherited") == "approval", (
         "tier_inherited MUST equal 'approval' when extras has permission_tier"
     )
-    assert payload.get("parallel_batch_id") == batch_id
+    assert payload.get("progress_batch_id") == batch_id

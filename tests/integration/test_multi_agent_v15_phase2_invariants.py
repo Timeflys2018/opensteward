@@ -150,7 +150,7 @@ async def test_invariant_6_workspace_shared_under_phase2_emitter() -> None:
 
 
 @pytest.mark.asyncio
-async def test_phase1_invariant_parallel_batch_id_under_phase2_emitter() -> None:
+async def test_phase1_invariant_progress_batch_id_under_phase2_emitter() -> None:
     registry = ToolRegistry()
     sub_tool = _StubSubAgentTool()
     registry.register(sub_tool)
@@ -160,11 +160,11 @@ async def test_phase1_invariant_parallel_batch_id_under_phase2_emitter() -> None
 
     await execute_tool_calls(registry, [_call("c1"), _call("c2")], ctx)
 
-    pbids = [extras.get("parallel_batch_id") for extras in sub_tool.captured_extras]
+    pbids = [extras.get("progress_batch_id") for extras in sub_tool.captured_extras]
     assert pbids[0] == pbids[1]
     assert pbids[0] is not None
     if captured:
-        assert captured[-1].parallel_batch_id == pbids[0]
+        assert captured[-1].progress_batch_id == pbids[0]
 
 
 @pytest.mark.asyncio
@@ -223,7 +223,7 @@ async def test_v1_byte_identical_n1_no_phase2_extras_present() -> None:
     await execute_tool_calls(registry, [_call("c1")], ctx)
 
     extras = sub_tool.captured_extras[0]
-    assert "parallel_batch_id" not in extras
+    assert "progress_batch_id" not in extras
     assert "subagent_progress_emitter" not in extras
     assert captured == []
 

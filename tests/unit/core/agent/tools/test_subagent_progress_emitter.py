@@ -45,7 +45,7 @@ def _make_emitter(
     flush_interval_s: float = 0.05,
 ) -> SubagentProgressEmitter:
     return SubagentProgressEmitter(
-        parallel_batch_id="abcd1234",
+        progress_batch_id="abcd1234",
         sink=sink,
         flush_interval_s=flush_interval_s,
     )

@@ -151,7 +151,7 @@ async def test_n_subagent_calls_run_concurrently(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_single_subagent_call_v1_byte_identical(tmp_path: Path) -> None:
-    """When N=1, the resulting ToolContext.extras for the call MUST NOT contain parallel_batch_id (V1 byte-compat)."""
+    """When N=1, the resulting ToolContext.extras for the call MUST NOT contain progress_batch_id (V1 byte-compat)."""
     registry = ToolRegistry()
     sub_tool = _StubSubAgentTool(sleep_seconds=0.0)
     registry.register(sub_tool)
@@ -165,8 +165,8 @@ async def test_single_subagent_call_v1_byte_identical(tmp_path: Path) -> None:
     assert len(results) == 1
     assert not results[0].is_error
     assert len(sub_tool.captured_extras) == 1
-    assert "parallel_batch_id" not in sub_tool.captured_extras[0], (
-        "single sub_agent call MUST NOT receive parallel_batch_id "
+    assert "progress_batch_id" not in sub_tool.captured_extras[0], (
+        "single sub_agent call MUST NOT receive progress_batch_id "
         "(V1 audit byte-compat — field absent when N=1)"
     )
 
@@ -203,12 +203,12 @@ async def test_mixed_turn_read_write_subagent(tmp_path: Path) -> None:
     )
 
     assert len(sub_tool.captured_extras) == 2
-    batch_ids = [extras.get("parallel_batch_id") for extras in sub_tool.captured_extras]
+    batch_ids = [extras.get("progress_batch_id") for extras in sub_tool.captured_extras]
     assert all(b is not None for b in batch_ids), (
-        "fan-out batch (N=2 sub_agents) MUST receive parallel_batch_id"
+        "fan-out batch (N=2 sub_agents) MUST receive progress_batch_id"
     )
     assert batch_ids[0] == batch_ids[1], (
-        "all sub_agents in same batch MUST share the SAME parallel_batch_id"
+        "all sub_agents in same batch MUST share the SAME progress_batch_id"
     )
 
 
@@ -261,4 +261,4 @@ async def test_max_parallel_subagents_caps_fanout(
     assert payload["requested_n"] == 8
     assert payload["accepted_n"] == 5
     assert payload["rejected_n"] == 3
-    assert "parallel_batch_id" in payload
+    assert "progress_batch_id" in payload

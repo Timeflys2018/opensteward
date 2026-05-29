@@ -52,12 +52,12 @@ def _item(
 
 class TestRenderSubagentsMarkdown:
     def test_empty_batch_returns_empty_string(self) -> None:
-        batch = SubagentProgressBatch(parallel_batch_id="b", batch_seq=1, items=[])
+        batch = SubagentProgressBatch(progress_batch_id="b", batch_seq=1, items=[])
         assert render_subagents_markdown(batch) == ""
 
     def test_single_subagent_running(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="b",
+            progress_batch_id="b",
             batch_seq=1,
             items=[_item("oracle", "tool_running", current_tool="grep", duration=2.5)],
         )
@@ -69,7 +69,7 @@ class TestRenderSubagentsMarkdown:
 
     def test_three_subagents_color_emojis(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="b",
+            progress_batch_id="b",
             batch_seq=1,
             items=[
                 _item("oracle", "tool_running", "grep"),
@@ -85,7 +85,7 @@ class TestRenderSubagentsMarkdown:
 
     def test_terminal_states_show_status_glyphs(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="b",
+            progress_batch_id="b",
             batch_seq=1,
             items=[
                 _item("oracle", "completed"),
@@ -100,7 +100,7 @@ class TestRenderSubagentsMarkdown:
 
     def test_unknown_subagent_name_falls_back_to_gray(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="b",
+            progress_batch_id="b",
             batch_seq=1,
             items=[_item("custom-bot", "tool_running", "bash")],
         )
@@ -110,7 +110,7 @@ class TestRenderSubagentsMarkdown:
 
     def test_handoff_chain_renders_from_subagent_label(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="b",
+            progress_batch_id="b",
             batch_seq=1,
             items=[
                 _item(
@@ -128,7 +128,7 @@ class TestRenderSubagentsMarkdown:
 
     def test_no_chain_context_does_not_render_handoff_label(self) -> None:
         batch = SubagentProgressBatch(
-            parallel_batch_id="b",
+            progress_batch_id="b",
             batch_seq=1,
             items=[_item("reviewer", "tool_running", current_tool="grep")],
         )
@@ -160,7 +160,7 @@ class TestFeishuStreamingCardSubagents:
     async def test_update_subagents_renders_markdown_with_palette(self) -> None:
         card, client = self._make_card()
         batch = SubagentProgressBatch(
-            parallel_batch_id="b",
+            progress_batch_id="b",
             batch_seq=1,
             items=[
                 _item("oracle", "tool_running", "grep"),
@@ -184,7 +184,7 @@ class TestFeishuStreamingCardSubagents:
             lark_client=client,
             reply_to_message_id="m1",
         )
-        batch = SubagentProgressBatch(parallel_batch_id="b", batch_seq=1, items=[])
+        batch = SubagentProgressBatch(progress_batch_id="b", batch_seq=1, items=[])
         await card.update_subagents(batch)
         assert client.acontent_calls == []
 
@@ -196,7 +196,7 @@ class TestFeishuStreamingCardSubagents:
 
         card, client = self._make_card()
         batch = SubagentProgressBatch(
-            parallel_batch_id="b",
+            progress_batch_id="b",
             batch_seq=1,
             items=[_item("oracle", "tool_running", "grep")],
         )

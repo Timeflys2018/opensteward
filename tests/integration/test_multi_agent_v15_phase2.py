@@ -9,7 +9,7 @@ Verifies _run_subagent_parallel_bucket correctly:
   - injects emitter into per-call sub-context's extras
   - manages flush_task lifecycle: spawn before gather, flush_final +
     cancel + suppress(CancelledError) in finally
-  - preserves Phase 1 fan-out invariants under emitter (parallel_batch_id,
+  - preserves Phase 1 fan-out invariants under emitter (progress_batch_id,
     fail-soft, parent abort, max_parallel_per_turn)
 """
 
@@ -127,7 +127,7 @@ async def test_n1_single_spawn_does_not_construct_emitter_v1_byte_identical() ->
     assert len(sub_tool.captured_emitters) == 1
     assert sub_tool.captured_emitters[0] is None
     assert "subagent_progress_emitter" not in sub_tool.captured_extras[0]
-    assert "parallel_batch_id" not in sub_tool.captured_extras[0]
+    assert "progress_batch_id" not in sub_tool.captured_extras[0]
     assert captured_batches == []
 
 
@@ -171,7 +171,7 @@ async def test_n2_fanout_no_sink_callback_emitter_still_constructed() -> None:
 
 
 @pytest.mark.asyncio
-async def test_phase1_parallel_batch_id_correlation_preserved() -> None:
+async def test_phase1_progress_batch_id_correlation_preserved() -> None:
     registry = ToolRegistry()
     sub_tool = _StubSubAgentTool()
     registry.register(sub_tool)
@@ -181,11 +181,11 @@ async def test_phase1_parallel_batch_id_correlation_preserved() -> None:
 
     await execute_tool_calls(registry, [_call("c1"), _call("c2")], ctx)
 
-    pbids = [extras.get("parallel_batch_id") for extras in sub_tool.captured_extras]
+    pbids = [extras.get("progress_batch_id") for extras in sub_tool.captured_extras]
     assert pbids[0] == pbids[1]
     assert pbids[0] is not None
     if captured_batches:
-        assert captured_batches[0].parallel_batch_id == pbids[0]
+        assert captured_batches[0].progress_batch_id == pbids[0]
 
 
 @pytest.mark.asyncio
