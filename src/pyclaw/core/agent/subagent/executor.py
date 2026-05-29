@@ -476,6 +476,12 @@ class SubAgentExecutor:
         try:
             from pyclaw.models.agent import SubagentProgressItem
 
+            handoff_chain_id = sub_ctx.extras.get("handoff_chain_id")
+            from_subagent: str | None = None
+            if handoff_chain_id is not None:
+                pending = sub_ctx.extras.get("pending_handoff_source_subagent")
+                if pending is not None:
+                    from_subagent = pending
             item = SubagentProgressItem(
                 sub_session_id=sub_ctx.session_id,
                 subagent_name=manifest.name,
@@ -484,6 +490,8 @@ class SubAgentExecutor:
                 partial_status=partial_status,
                 current_tool=current_tool,
                 duration_so_far=max(0.0, time.monotonic() - started_at),
+                handoff_chain_id=handoff_chain_id,
+                from_subagent=from_subagent,
             )
             emitter.update(item)
         except Exception:

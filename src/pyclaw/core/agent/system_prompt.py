@@ -165,6 +165,26 @@ def _select_advisory_variant(inputs: PromptInputs) -> str | None:
     return _SUBAGENT_ADVISORY_TEXT + _PHASE3_HANDOFF_DISABLED_ADVISORY_TEXT
 
 
+def advisory_variant_label(inputs: PromptInputs) -> str:
+    """Return one of A / B / C / D for the current advisory variant.
+
+    A: registry empty (no advisory).
+    B: registry non-empty + handoff disabled (Phase 1+2 only).
+    C: handoff enabled + cap >= 2 (Phase 1+2 + Phase 3 enabled).
+    D: handoff enabled + cap == 1 (Phase 1+2 + Phase 3 disabled-mode).
+    """
+    if inputs.subagent_registry_size <= 0:
+        return "A"
+    handoff_active = (
+        inputs.handoff_enabled or inputs.any_manifest_has_can_handoff_to
+    )
+    if not handoff_active:
+        return "B"
+    if inputs.max_handoff_chain_length >= 2:
+        return "C"
+    return "D"
+
+
 def subagent_advisory_section(inputs: PromptInputs) -> str | None:
     return _select_advisory_variant(inputs)
 

@@ -170,6 +170,8 @@ export interface SubagentProgressItem {
     | 'aborted'
   current_tool: string | null
   duration_so_far: number
+  handoff_chain_id?: string | null
+  from_subagent?: string | null
 }
 
 export interface WSServerSubagentProgress {

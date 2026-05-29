@@ -94,6 +94,25 @@ class SubAgentRegistry:
             for manifest in self._scan_layer(directory, source):
                 self._manifests[manifest.name] = manifest
 
+        self._warn_can_handoff_to_typos()
+
+    def _warn_can_handoff_to_typos(self) -> None:
+        registered_names = set(self._manifests.keys())
+        for manifest in self._manifests.values():
+            if manifest.can_handoff_to is None:
+                continue
+            for entry in manifest.can_handoff_to:
+                if entry in registered_names:
+                    continue
+                suggestion = _closest_match(entry, registered_names, max_dist=2)
+                hint = f" Did you mean '{suggestion}'?" if suggestion else ""
+                logger.warning(
+                    "subagent.can_handoff_to.unknown_target manifest=%s entry=%s%s",
+                    manifest.name,
+                    entry,
+                    hint,
+                )
+
     def register(
         self,
         name: str,
@@ -188,6 +207,38 @@ class SubAgentRegistry:
             loaded.append(manifest.model_copy(update={"source": source}))
 
         return loaded
+
+
+def _levenshtein(a: str, b: str) -> int:
+    if a == b:
+        return 0
+    if not a:
+        return len(b)
+    if not b:
+        return len(a)
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        curr = [i] + [0] * len(b)
+        for j, cb in enumerate(b, 1):
+            cost = 0 if ca == cb else 1
+            curr[j] = min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost)
+        prev = curr
+    return prev[-1]
+
+
+def _closest_match(
+    target: str, candidates: set[str], *, max_dist: int = 2
+) -> str | None:
+    best: str | None = None
+    best_dist = max_dist + 1
+    for cand in candidates:
+        dist = _levenshtein(target, cand)
+        if dist < best_dist:
+            best_dist = dist
+            best = cand
+    if best_dist > max_dist:
+        return None
+    return best
 
 
 __all__ = ["SubAgentRegistry"]

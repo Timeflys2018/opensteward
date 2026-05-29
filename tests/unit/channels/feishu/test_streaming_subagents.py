@@ -26,8 +26,17 @@ from pyclaw.channels.feishu.streaming import (
 from pyclaw.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 
-def _item(name: str, status: str, current_tool: str | None = None,
-          turn: int = 1, max_turns: int = 5, duration: float = 1.5) -> SubagentProgressItem:
+def _item(
+    name: str,
+    status: str,
+    current_tool: str | None = None,
+    turn: int = 1,
+    max_turns: int = 5,
+    duration: float = 1.5,
+    *,
+    handoff_chain_id: str | None = None,
+    from_subagent: str | None = None,
+) -> SubagentProgressItem:
     return SubagentProgressItem(
         sub_session_id=f"ses#sub:{name}",
         subagent_name=name,
@@ -36,6 +45,8 @@ def _item(name: str, status: str, current_tool: str | None = None,
         partial_status=status,
         current_tool=current_tool,
         duration_so_far=duration,
+        handoff_chain_id=handoff_chain_id,
+        from_subagent=from_subagent,
     )
 
 
@@ -96,6 +107,33 @@ class TestRenderSubagentsMarkdown:
         out = render_subagents_markdown(batch)
         assert "⚪" in out
         assert "custom-bot" in out
+
+    def test_handoff_chain_renders_from_subagent_label(self) -> None:
+        batch = SubagentProgressBatch(
+            parallel_batch_id="b",
+            batch_seq=1,
+            items=[
+                _item(
+                    "reviewer",
+                    "tool_running",
+                    current_tool="grep",
+                    handoff_chain_id="chain-xyz",
+                    from_subagent="coder",
+                )
+            ],
+        )
+        out = render_subagents_markdown(batch)
+        assert "↳ from coder" in out
+        assert "reviewer" in out
+
+    def test_no_chain_context_does_not_render_handoff_label(self) -> None:
+        batch = SubagentProgressBatch(
+            parallel_batch_id="b",
+            batch_seq=1,
+            items=[_item("reviewer", "tool_running", current_tool="grep")],
+        )
+        out = render_subagents_markdown(batch)
+        assert "↳ from" not in out
 
 
 class TestFeishuStreamingCardSubagents:

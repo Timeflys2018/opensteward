@@ -816,6 +816,10 @@ async def run_agent_stream(
                             "handoff_hop_index": dispatch_extras.handoff_hop_index,
                             "effective_hop_index": dispatch_extras.effective_hop_index,
                         }
+                        if dispatch_extras.from_subagent is not None:
+                            per_call["pending_handoff_source_subagent"] = (
+                                dispatch_extras.from_subagent
+                            )
                         if dispatch_extras.merged_from_chains is not None:
                             per_call["merged_from_chains"] = (
                                 dispatch_extras.merged_from_chains

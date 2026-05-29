@@ -28,6 +28,7 @@ class HandoffDispatchExtras:
     handoff_chain_id: str
     handoff_hop_index: int
     effective_hop_index: int
+    from_subagent: str | None = None
     merged_from_chains: list[str] | None = None
 
 
@@ -150,6 +151,7 @@ class HandoffSupervisor:
                         handoff_chain_id=merged_chain_id,
                         handoff_hop_index=0,
                         effective_hop_index=effective,
+                        from_subagent=ordered[0].source_subagent,
                         merged_from_chains=[e.source_chain_id for e in ordered],
                     )
                 continue
@@ -187,6 +189,7 @@ class HandoffSupervisor:
                             handoff_chain_id=single.entry.source_chain_id,
                             handoff_hop_index=single.entry.source_hop_index + 1,
                             effective_hop_index=effective,
+                            from_subagent=single.entry.source_subagent,
                         )
         return result_map, cap_exceeded_map
 

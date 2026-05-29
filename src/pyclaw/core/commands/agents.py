@@ -170,6 +170,30 @@ async def _cmd_agents_reload(
     workspace_path = Path(ctx.workspace_base) / ctx.workspace_id
 
     from pyclaw.core.agent.subagent.registry import SubAgentRegistry
+    from pyclaw.core.agent.system_prompt import (
+        PromptInputs,
+        advisory_variant_label,
+    )
+
+    def _variant(reg: Any) -> str:
+        manifests = reg.list_all() if reg is not None else []
+        any_can_handoff = any(getattr(m, "can_handoff_to", None) for m in manifests)
+        return advisory_variant_label(
+            PromptInputs(
+                session_id="",
+                workspace_id="",
+                agent_id="",
+                model="",
+                subagent_registry_size=1 if manifests else 0,
+                handoff_enabled=getattr(subagent_settings, "handoff_enabled", False),
+                any_manifest_has_can_handoff_to=any_can_handoff,
+                max_handoff_chain_length=getattr(
+                    subagent_settings, "max_handoff_chain_length", 5
+                ),
+            )
+        )
+
+    old_variant = _variant(getattr(tool, "_registry", None))
 
     try:
         new_registry = SubAgentRegistry(
@@ -183,6 +207,16 @@ async def _cmd_agents_reload(
     tool._registry = new_registry
     if hasattr(tool, "refresh_description"):
         tool.refresh_description()
+
+    new_variant = _variant(new_registry)
+    if new_variant != old_variant:
+        logger.warning(
+            "frozen_prefix_invalidated: subagent_advisory variant changed "
+            "from %s to %s after /agents reload; downstream prompt cache may "
+            "miss for next turn",
+            old_variant,
+            new_variant,
+        )
 
     count = len(new_registry.list_all())
     await ctx.reply(f"✓ Sub-agent 注册重载完成（{count} 个 manifest）")

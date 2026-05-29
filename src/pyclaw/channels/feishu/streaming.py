@@ -58,8 +58,12 @@ def _format_item(item: SubagentProgressItem) -> str:
     else:
         trailing = item.partial_status
     duration = f"{item.duration_so_far:.1f}s"
+    chain_prefix = (
+        f"↳ from {item.from_subagent} · " if item.from_subagent else ""
+    )
     return (
-        f"- {_emoji_for(item.subagent_name)} **{item.subagent_name}** "
+        f"- {_emoji_for(item.subagent_name)} {chain_prefix}"
+        f"**{item.subagent_name}** "
         f"· turn {item.turn}/{item.max_turns} "
         f"· {trailing} "
         f"({duration})"
