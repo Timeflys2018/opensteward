@@ -204,6 +204,19 @@ class SubAgentTool:
             )
             if batch_id is not None:
                 payload["parallel_batch_id"] = batch_id
+            if context.extras:
+                handoff_chain_id = context.extras.get("handoff_chain_id")
+                if handoff_chain_id is not None:
+                    payload["handoff_chain_id"] = handoff_chain_id
+                handoff_hop_index = context.extras.get("handoff_hop_index")
+                if handoff_hop_index is not None:
+                    payload["handoff_hop_index"] = handoff_hop_index
+                effective_hop_index = context.extras.get("effective_hop_index")
+                if effective_hop_index is not None:
+                    payload["effective_hop_index"] = effective_hop_index
+                merged_from_chains = context.extras.get("merged_from_chains")
+                if merged_from_chains is not None:
+                    payload["merged_from_chains"] = merged_from_chains
             if context.user_id is not None:
                 payload["user_id"] = context.user_id
             if context.role is not None:

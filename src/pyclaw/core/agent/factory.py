@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from pyclaw.core.agent.llm import LLMClient, LLMError, resolve_provider_for_model
 from pyclaw.core.agent.runner import AgentRunnerDeps
@@ -148,7 +149,10 @@ async def create_agent_runner_deps(
     if external_tool_registrar is not None:
         external_tool_registrar(tools)
 
+    handoff_supervisor: Any = None
     if settings.subagent.enabled:
+        from pyclaw.core.agent.handoff_store import PendingHandoffStore
+        from pyclaw.core.agent.handoff_supervisor import HandoffSupervisor
         from pyclaw.core.agent.subagent import (
             SubAgentExecutor,
             SubAgentRegistry,
@@ -182,6 +186,17 @@ async def create_agent_runner_deps(
             )
             tools.register(ReduceSubAgentResultsTool())
             tools.register(RequestHandoffTool())
+            if settings.subagent.handoff_enabled:
+                handoff_store = PendingHandoffStore(
+                    redis_client=None,
+                    ttl_seconds=(
+                        settings.subagent.pending_handoff_ttl_turns * 600
+                    ),
+                    reverse_lookup_enabled=(
+                        settings.subagent.handoff_reverse_lookup_enabled
+                    ),
+                )
+                handoff_supervisor = HandoffSupervisor(store=handoff_store)
 
     return AgentRunnerDeps(
         llm=llm,
@@ -196,4 +211,5 @@ async def create_agent_runner_deps(
         lock_manager=lock_manager,
         tool_approval_hook=tool_approval_hook,
         mcp_death_handler=mcp_death_handler,
+        handoff_supervisor=handoff_supervisor,
     )

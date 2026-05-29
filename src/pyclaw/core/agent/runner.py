@@ -91,6 +91,7 @@ class AgentRunnerDeps:
     audit_logger: Any = field(default=None)
     mcp_death_handler: Any = field(default=None)
     subagent_progress_sink: Any = field(default=None)
+    handoff_supervisor: Any = field(default=None)
     channel: str = "web"
 
 
@@ -777,12 +778,56 @@ async def run_agent_stream(
                 if not response.tool_calls:
                     continue
 
+            handoff_extras_by_call_id: dict[str, dict[str, Any]] = {}
+            if deps.handoff_supervisor is not None:
+                deps.handoff_supervisor.increment_turn(request.session_id)
+                sub_agent_calls = [
+                    tc
+                    for tc in response.tool_calls
+                    if (((tc or {}).get("function") or {}).get("name") or "")
+                    == "sub_agent"
+                ]
+                if sub_agent_calls:
+                    resolved = await deps.handoff_supervisor.resolve_dispatch_extras(
+                        session_id=request.session_id,
+                        sub_agent_calls=sub_agent_calls,
+                    )
+                    for call_id, dispatch_extras in resolved.items():
+                        per_call: dict[str, Any] = {
+                            "handoff_chain_id": dispatch_extras.handoff_chain_id,
+                            "handoff_hop_index": dispatch_extras.handoff_hop_index,
+                            "effective_hop_index": dispatch_extras.effective_hop_index,
+                        }
+                        if dispatch_extras.merged_from_chains is not None:
+                            per_call["merged_from_chains"] = (
+                                dispatch_extras.merged_from_chains
+                            )
+                        handoff_extras_by_call_id[call_id] = per_call
+                if handoff_extras_by_call_id:
+                    tool_ctx.extras["pending_handoff_dispatch_extras"] = (
+                        handoff_extras_by_call_id
+                    )
+
             results: list[ToolResult] = await execute_tool_calls(
                 deps.tools,
                 response.tool_calls,
                 tool_ctx,
                 default_tool_timeout_s=deps.config.timeouts.tool_seconds,
             )
+
+            tool_ctx.extras.pop("pending_handoff_dispatch_extras", None)
+
+            if deps.handoff_supervisor is not None:
+                try:
+                    await deps.handoff_supervisor.insert_from_tool_results(
+                        session_id=request.session_id, results=results
+                    )
+                except Exception:
+                    logger.warning(
+                        "handoff_supervisor.insert_failed session_id=%s",
+                        request.session_id,
+                        exc_info=True,
+                    )
 
             truncated_results: list[ToolResult] = []
             for call, result in zip(response.tool_calls, results, strict=False):

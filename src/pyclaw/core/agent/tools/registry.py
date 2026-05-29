@@ -320,17 +320,30 @@ async def _run_subagent_parallel_bucket(
         )
         flush_task = asyncio.create_task(emitter._flush_loop())
 
-    if batch_id is not None:
-        per_call_extras = {**parent_context.extras, "parallel_batch_id": batch_id}
-        if emitter is not None:
-            per_call_extras["subagent_progress_emitter"] = emitter
-        per_call_ctx = _replace(parent_context, extras=per_call_extras)
-    else:
-        per_call_ctx = parent_context
+    handoff_extras_by_call_id: dict[str, dict[str, Any]] = (
+        parent_context.extras.get("pending_handoff_dispatch_extras") or {}
+    )
+
+    def _build_per_call_ctx(call: dict[str, Any]) -> ToolContext:
+        if batch_id is None and not handoff_extras_by_call_id:
+            return parent_context
+        per_call_extras = dict(parent_context.extras)
+        if batch_id is not None:
+            per_call_extras["parallel_batch_id"] = batch_id
+            if emitter is not None:
+                per_call_extras["subagent_progress_emitter"] = emitter
+        call_id = call.get("id", "")
+        handoff_extras = handoff_extras_by_call_id.get(call_id)
+        if handoff_extras:
+            per_call_extras.update(handoff_extras)
+        return _replace(parent_context, extras=per_call_extras)
 
     coros = [
         _execute_subagent_with_failsoft(
-            registry, call, per_call_ctx, default_timeout_s=default_tool_timeout_s
+            registry,
+            call,
+            _build_per_call_ctx(call),
+            default_timeout_s=default_tool_timeout_s,
         )
         for _idx, call in accepted
     ]
