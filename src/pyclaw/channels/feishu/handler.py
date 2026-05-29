@@ -665,8 +665,15 @@ async def stream_agent_reply(
                 accumulated += event.text
                 await card.update(accumulated)
             elif isinstance(event, ToolCallStart):
-                accumulated += f"\n🔧 {event.name}...\n"
-                await card.update(accumulated)
+                # Web SPA renders tool calls in a dedicated trace pane
+                # (chat.py:564-574 emits SERVER_CHAT_TOOL_START as a separate
+                # SSE event). Feishu mirrors that pattern: tool call signals
+                # belong in the sub-agents progress card (Phase 3.1) and the
+                # CardKit summary, NOT inlined into the streaming message body
+                # where they collide with LLM-generated markdown headings and
+                # produce ugly mid-stream renders (e.g. "# 第一步 \n🔧 ..."
+                # rendering as oversized H1 with tool noise).
+                continue
             elif isinstance(event, ToolApprovalRequest):
                 continue
             elif isinstance(event, Done):
