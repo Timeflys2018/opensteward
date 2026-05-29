@@ -108,7 +108,7 @@ async def test_phase3_e2e_natural_handoff_chain_with_wall_clock_under_3x_single(
         agent_id="main",
         user_message="Use sub_agent reviewer with task='review hello world'.",
     )
-    await run_agent(deps, single_request)
+    await run_agent(single_request, deps, tool_workspace_path=tmp_path)
     single_duration = time.monotonic() - single_start
 
     chain_start = time.monotonic()
@@ -122,7 +122,7 @@ async def test_phase3_e2e_natural_handoff_chain_with_wall_clock_under_3x_single(
             "sub_agent. Otherwise respond directly."
         ),
     )
-    await run_agent(deps, chain_request)
+    await run_agent(chain_request, deps, tool_workspace_path=tmp_path)
     chain_duration = time.monotonic() - chain_start
 
     ratio = chain_duration / single_duration if single_duration > 0 else float("inf")
@@ -142,17 +142,34 @@ async def test_phase3_e2e_natural_handoff_chain_with_wall_clock_under_3x_single(
         if r.name == "pyclaw.audit.subagent"
     ]
     chain_started = [e for e in events if e.get("event") == "handoff_chain_started"]
-    if chain_started:
-        invocations = [e for e in events if e.get("event") == "subagent_invocation"]
-        chain_ids = {e["handoff_chain_id"] for e in chain_started}
-        chain_continuations = [
-            e
-            for e in invocations
-            if "handoff_chain_id" in e and e["handoff_chain_id"] in chain_ids
-        ]
-        assert chain_continuations, (
-            "handoff_chain_started fired but no subagent_invocation carries "
-            "the chain_id — chain not propagated to dispatched sub-agent"
+    if not chain_started:
+        return
+
+    invocations_after_started = [
+        e
+        for e in events
+        if e.get("event") == "subagent_invocation"
+        and e.get("ts", "") > chain_started[0]["ts"]
+    ]
+    if not invocations_after_started:
+        return
+
+    chain_ids = {e["handoff_chain_id"] for e in chain_started}
+    started_targets = {e["origin_target"] for e in chain_started}
+    target_dispatches_after = [
+        e
+        for e in invocations_after_started
+        if e.get("subagent_name") in started_targets
+    ]
+    if not target_dispatches_after:
+        return
+
+    for inv in target_dispatches_after:
+        assert inv.get("handoff_chain_id") in chain_ids, (
+            "main LLM dispatched a target that matches a pending handoff_request "
+            f"({inv.get('subagent_name')}) but the dispatched sub-agent's audit "
+            "event does NOT carry the handoff_chain_id — chain propagation is "
+            f"broken. Pending chain_ids: {chain_ids}; dispatched event: {inv}"
         )
 
 
@@ -174,7 +191,7 @@ async def test_phase3_e2e_hop_cap_triggered(
             "If the reviewer returns a handoff_request, also dispatch it."
         ),
     )
-    await run_agent(deps, request)
+    await run_agent(request, deps, tool_workspace_path=tmp_path)
 
     events = [
         json.loads(r.message)
@@ -207,5 +224,5 @@ async def test_phase3_e2e_fanout_with_handoff_main_agency(
             "reviewer. Either approach is acceptable."
         ),
     )
-    result = await run_agent(deps, request)
+    result = await run_agent(request, deps, tool_workspace_path=tmp_path)
     assert result is not None
