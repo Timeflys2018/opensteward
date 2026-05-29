@@ -29,7 +29,7 @@ Phase 3 of V1.5 multi-agent delegate ships:
 
 ---
 
-## Commits (15 atomic on branch)
+## Commits (18 atomic on branch, latest `6e23692`)
 
 | Commit | Section | Description | Tests Δ |
 |---|---|---|---|
@@ -199,6 +199,44 @@ Main LLM agency observed (per Q5=B spec):
 - `s_fanout` session: LLM chose option 2 (reducer-merge) — `subagent_batch_reduced` event emitted
 
 All 3 spec-defined main-LLM agency paths verified in a single e2e run.
+
+## P0 Post-Ship Fix (commit `6e23692`, 2026-05-29)
+
+**Defect**: Web UI smoke testing surfaced that the main LLM saw the message
+"no handoff_request metadata was present in the result" even though server
+logs showed `request_handoff` tool calls and `handoff_chain_started` events.
+
+**Root cause**: `tool_result_to_llm_content` (registry.py:572) serializes
+only `result.content[].text` to LLM messages. The `metadata` field on
+`ToolResult` is a sidecar consumed by supervisor + audit only. The Phase 3
+spec (`multi-agent-delegate/spec.md` line 5) assumed "the runner SHALL
+surface this metadata to the main LLM" via frozen-prefix advisory, but
+the metadata was never actually injected into the LLM message stream.
+
+The advisory taught the LLM to look for `handoff_request` metadata in
+ToolResults, but no such metadata ever appeared. The 3 e2e tests passed
+because they relied on the LLM reading the sub-agent's `final_text`
+natural-language output and inferring intent — not on the structured
+metadata. When the LLM rephrased the task (instead of copying verbatim),
+LCS matching failed and `handoff_chain_id` did not propagate to the
+dispatched reviewer's audit event.
+
+**Fix**: Append a `[HANDOFF_REQUEST]` block (target/task/context_hint)
+to the sub-agent `final_text` whenever `pending_handoff` is set, and
+update advisory variants C/D to reference the block explicitly while
+requiring verbatim task copy. The block is machine-parseable and
+human-readable; LLMs reliably extract the verbatim task field for
+deterministic LCS chain_id propagation.
+
+**V1 byte-identical guarantee preserved**: marker appended ONLY when
+`pending_handoff is not None`. Non-handoff sub-agents are byte-identical
+to V1/Phase 1/Phase 2 behavior. Token budget invariant
+(`test_phase3_paragraph_under_120_tokens`) maintained at ≤120.
+
+**Verification**: 4 new unit tests (`TestExecutorAppendsHandoffMarkerToFinalText`),
+total 2937 unit/integration pass (0 regression), 3/3 phase3 e2e pass
+against real LLM in 97s. Wall-clock ratio 1.44× when LLM truly dispatches
+chain (previous 0.78× was when LLM chose option 3 ignore).
 
 ## Outstanding Items / Deferred
 
