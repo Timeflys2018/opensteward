@@ -284,3 +284,28 @@ ToolResult 的 text 进数组。reducer 不感知 `ToolResult.is_error`,
 
 详见：[subagents.md § 并行 Fan-out](./subagents.md#并行-fan-outv15-phase-1)
 完整介绍 fan-out 模式。
+
+## `request_handoff`（V1.5 Phase 3）
+
+仅子代理可见的内置工具。子代理跑完任务后通过它声明"把后续工作交给指定的另一个子代理"。
+
+```jsonc
+{
+  "target": "reviewer",          // 必填，^[a-z][a-z0-9-]*$
+  "task": "review the diff for security",  // 必填，8-8192 codepoints，≥4 distinct chars
+  "context_hint": "focus on auth.py"        // 可选，≤16384 codepoints
+}
+```
+
+**调用后行为**：sub-agent loop 在本轮结束（处理完同 turn 的其他 tool calls）后干净退出；`ToolResult.metadata.handoff_request` 携带结构化 intent 给 supervisor。supervisor 在下一轮 LLM 调用时拿到 metadata，由 main LLM 自主决定是否派发 `sub_agent(target, task)`。
+
+**校验顺序**（首次失败即生效，"first attempt wins"）：
+1. 格式 (target 模式 / task 长度 + 熵 / context_hint 长度)
+2. Dedup（`handoff_request_seen` 标志，格式失败不计入）
+3. Abort/timeout 检查（异常退出时丢弃 metadata）
+4. Registry 存在性
+5. `manifest.can_handoff_to` 白名单（如果设置）
+
+**主代理调用被拦截**：parent agent 直接调 `request_handoff` → `error_result(call_id, "request_handoff is sub-agent-only; parent agents dispatch sub_agent directly")`。
+
+完整 cross-agent handoff 模型（链长度上限、merge dispatch、6 个新审计事件）见 [subagents.md § V1.5 Phase 3](./subagents.md#v15-phase-3跨代理-handoffcross-agent-handoff)。

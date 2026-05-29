@@ -430,6 +430,92 @@ get `error_result(call_id, "reduce_subagent_results is parent-agent-only; sub-ag
 **Audit**: every reducer call emits `pyclaw.audit.subagent.subagent_batch_reduced`
 event with `strategy_used`, `n_inputs`, optional `fallback_reason`.
 
+## V1.5 Phase 3: Cross-Agent Handoff
+
+Phase 3 introduces supervisor-mediated chain delegation. Sub-agent A may
+explicitly declare "transfer to reviewer" via the `request_handoff`
+built-in tool; the main agent (supervisor) sees `handoff_request`
+metadata in A's ToolResult on the next turn and **decides whether to
+dispatch the suggested sub_agent** (full agency: dispatch, merge via
+`reduce_subagent_results`, or ignore).
+
+### Key design points
+
+- **Preserves depth-1 invariant**: handoff is supervisor-mediated (the
+  main agent dispatches the new sub_agent in a follow-up turn), NOT
+  sub-agent-direct nested spawn. All 8 V1 architectural invariants
+  preserved.
+- **Main LLM has full agency**: no auto-cascade. Three options
+  per handoff: (1) dispatch suggested target, (2) merge via reducer
+  then dispatch one, (3) ignore.
+- **Session-isolated state**: `pending_handoffs[session_id]` strictly
+  per-session.
+- **Redis-persisted with sha256-hashed key** for cross-worker failover
+  (Session Affinity Gateway compat) and key-injection safety.
+
+### `AgentManifest.can_handoff_to`
+
+Optional whitelist with two-state semantics:
+
+```yaml
+---
+name: coder
+description: Writes code and hands off to reviewer
+allowed_tools: [request_handoff]
+can_handoff_to: [reviewer]   # may only hand off to reviewer
+---
+```
+
+Empty list `[]` rejected at parse time. Cross-field check: when set,
+`allowed_tools` (if also set) must include `request_handoff` (prevents
+unreachable-whitelist dead-config).
+
+### `request_handoff` builtin tool
+
+Sub-agent visible only (parent dispatch is blocked at runtime).
+Validation: format (target regex, task 8-8192 codepoints + ≥4 distinct
+chars, context_hint ≤16384), then registry existence, then whitelist.
+Format failures don't count toward "first attempt wins" dedup;
+target/whitelist failures do. Abort/timeout discards metadata.
+
+### Chain length cap
+
+`SubAgentSettings.max_handoff_chain_length` (default 5, range 1-20).
+Cap uses `effective_hop_index` (NOT `handoff_hop_index`), which closes
+the reducer-merge bypass: merged dispatches inherit
+`effective_hop_index = max(source) + 1`, so a 4-chain merge cannot
+reset hop counting to 0.
+
+`max_handoff_chain_length=1` enables "diagnostic mode": handoffs are
+rejected at the first continuation; the advisory switches to Variant D
+with a NEGATIVE imperative ("DO NOT attempt to dispatch the suggested
+sub_agent") to prevent main LLM retry storms.
+
+### Audit events
+
+Six new event types in addition to extended `subagent_invocation`
+(adds `handoff_chain_id`, `handoff_hop_index`, `effective_hop_index`,
+`merged_from_chains`):
+
+| Event | When |
+|---|---|
+| `handoff_chain_started` | supervisor inserts handoff_request into pending_handoffs |
+| `subagent_handoff_chain_terminated` | cap exceeded |
+| `handoff_request_expired` | pending entry not consumed within `pending_handoff_ttl_turns` |
+| `handoff_request_lost` | worker failover detected un-recoverable chain (best-effort) |
+| `handoff_chain_blocked_at_origin` | cap=1 short-circuit |
+| `handoff_chain_recovered_from_legacy_extras` | rolling-deploy fallback when `effective_hop_index` missing in extras |
+
+### Settings
+
+| Field | Default | Purpose |
+|---|---|---|
+| `subagent.handoff_enabled` | `True` | Master switch; `False` keeps frozen prefix byte-identical to Phase 2 |
+| `subagent.max_handoff_chain_length` | `5` (1-20) | Effective hop cap |
+| `subagent.pending_handoff_ttl_turns` | `3` (1-10) | Pending entry expiry in main agent turns |
+| `subagent.handoff_reverse_lookup_enabled` | `True` | Disable to skip storing raw session_id in Redis (privacy mode) |
+| `subagent.handoff_phase3_deploy_grace_window_s` | `1800` (0-86400) | Rolling-deploy grace window for tagging recovery audit events |
+
 ## See Also
 
 - [permissions guide](./permissions.md) — how tier inheritance interacts with

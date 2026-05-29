@@ -6,6 +6,88 @@ publish numbered versions; entries are dated and grouped by OpenSpec change.
 
 ## [Unreleased]
 
+### `add-multi-agent-delegate-v15-phase3` — V1.5 Phase 3 (cross-agent handoff)
+
+Phase 3 of V1.5 multi-agent delegate: supervisor-mediated structured
+handoff between sub-agents. Sub-agent A may declare "transfer to
+reviewer" via `request_handoff` tool; main agent observes
+`handoff_request` metadata in next turn and decides whether to dispatch.
+All 8 V1 + 9 Phase 1 + 8 Phase 2 + 20 Phase 3 = 51 invariants pass.
+
+#### Added
+
+- **`request_handoff` builtin tool** (sub-agent-only) — sub-agents declare
+  structured handoff intent; format validation (8-codepoint floor + 4-distinct
+  entropy floor + 8KB cap on task; 16KB on context_hint), registry existence
+  check, manifest whitelist check, "first attempt wins" dedup. Parent agent
+  invocation auto-blocked at dispatch.
+- **`AgentManifest.can_handoff_to: list[str] | None = None`** — two-state
+  hybrid whitelist (None=open, list=whitelist; empty list rejected at parse
+  time). Cross-field check: when set, `allowed_tools` must include
+  `request_handoff` if `allowed_tools` is also set.
+- **`HandoffSupervisor` + `PendingHandoffStore`** — session-keyed
+  `pending_handoffs[session_id]` with sha256-hashed Redis key (prevents
+  key-pattern injection); composite key
+  `source_sub_session_id|target|task_hash` (prevents fan-out collision);
+  worker-failover hydrate from Redis.
+- **Deterministic LCS matching** — NFC-normalized longest common
+  SUBSTRING + 4-decimal rounding + integer-multiplied threshold comparison
+  (eliminates `difflib.SequenceMatcher` cross-Python-version flakiness).
+  Single-match threshold 50%; merge-detection 30%.
+- **Multi-match resolution** — merge-detection FIRST when ≥2 entries pass
+  ≥30%; otherwise highest-LCS single-match with FIFO insertion_seq tie-break.
+- **`effective_hop_index` tracking** — closes reducer-merge cap bypass
+  (merged dispatches inherit `max(source) + 1`, so 4-chain merge cannot
+  reset hop counting to 0).
+- **`SubAgentSettings.max_handoff_chain_length: int = 5`** (range 1-20) —
+  cap enforcement at supervisor dispatch using `effective_hop_index`. cap=1
+  triggers Variant D advisory with NEGATIVE imperative.
+- **`SubAgentSettings.handoff_enabled` / `pending_handoff_ttl_turns` /
+  `handoff_reverse_lookup_enabled` / `handoff_phase3_deploy_grace_window_s`**
+  — additional Phase 3 controls.
+- **6 new audit event types**: `handoff_chain_started`,
+  `subagent_handoff_chain_terminated`, `handoff_request_expired`,
+  `handoff_request_lost`, `handoff_chain_blocked_at_origin`,
+  `handoff_chain_recovered_from_legacy_extras`.
+- **`subagent_invocation` audit fields** (conditional): `handoff_chain_id`,
+  `handoff_hop_index`, `effective_hop_index`, `merged_from_chains`
+  (deterministic ordering: `(effective_hop_index DESC, subagent_name ASC,
+  chain_id ASC)`).
+- **Frozen-prefix advisory variants A/B/C/D** — based on registry state +
+  handoff_enabled + cap value. Variant B byte-identical to Phase 2 (no
+  Phase 3 paragraph). Variant D (cap=1) emits NEGATIVE imperative.
+- **`$synthetic:` namespace for SubagentProgressItem** — synthetic
+  `$synthetic:chain_cap_exceeded:<target>` items emitted on cap-rejected
+  dispatch; namespace prefix `$` forbidden in real agent names
+  (manifest regex enforces); forward-compat for Phase 4+ synthetic events.
+- **`SubagentProgressItem.handoff_chain_id` + `from_subagent`** —
+  optional fields for chain context UI rendering.
+- **`ToolResult.metadata: dict[str, Any] | None = None`** — new optional
+  field carrying handoff_request intent. All audit/SSE serialization uses
+  `model_dump(exclude_none=True)` so Phase 1/2 byte-compat preserved when
+  metadata is None.
+
+#### Changed
+
+- `_run_subagent_parallel_bucket` builds per-call `ToolContext` with chain
+  extras layered on top of Phase 1's `parallel_batch_id` and Phase 2's
+  `subagent_progress_emitter`. The handoff_extras lookup keyed by call_id
+  is read from `parent_context.extras["pending_handoff_dispatch_extras"]`
+  populated by the runner before `execute_tool_calls`.
+- `subagent_advisory_section()` (real function name; not
+  `frozen_prefix_advisory`) gains conditional Phase 3 sub-section. Format
+  is markdown (`## Cross-Agent Handoff` heading), NOT XML wrapper as
+  earlier draft claimed.
+
+#### Test stats
+
+- 163 new tests + 3 e2e (gated)
+- Full suite: 2923 passed (+163 from 2760 baseline), 0 regression
+- 51/51 invariants pass (14 OH-2 + 9 Phase 1 + 8 Phase 2 + 20 Phase 3)
+
+See [reports/multi-agent-delegate-v15-phase3-ship-2026-05-29.md](./reports/multi-agent-delegate-v15-phase3-ship-2026-05-29.md)
+for full details.
+
 ### `fix-tool-approval-and-permission-tiers` — Sprint 1
 
 > **⚠️ Behaviour change — required reading for operators upgrading from

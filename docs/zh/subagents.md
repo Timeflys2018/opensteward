@@ -396,6 +396,102 @@ advisory 提示词会告知 LLM 这一规则——见 `system_prompt.py` 的
 **审计**：每次 reducer 调用发出 `pyclaw.audit.subagent.subagent_batch_reduced`
 事件,含 `strategy_used`、`n_inputs`、可选 `fallback_reason`。
 
+## V1.5 Phase 3：跨代理 handoff（cross-agent handoff）
+
+Phase 3 引入 supervisor-mediated 链式委派：子代理 A 跑完后可通过 `request_handoff` 工具显式声明 "把这个任务交给 reviewer"，主代理（supervisor）在下一轮 LLM 调用时看到 `handoff_request` metadata，然后**自主决定**是否派发下一个子代理。
+
+### 关键设计点
+
+- **保留 depth-1 不变量**：handoff 是 supervisor-mediated（通过主代理派发新 sub_agent），不是 sub-agent 直接 spawn 嵌套子代理。所有 8 条 V1 不变量保留。
+- **Main LLM 完全自主**：no auto-cascade。主代理可以 (1) 派发建议的 sub_agent；(2) 通过 `reduce_subagent_results` 合并多个 handoff_request 后派发一个；(3) 直接忽略 handoff intent 自己回复。
+- **Session-isolated 状态**：`pending_handoffs[session_id]` 严格按会话隔离，防止跨租户泄露。
+- **Redis 持久化** + **worker failover hydrate**：通过 sha256-hashed key 存到 Redis，TTL = `pending_handoff_ttl_turns × 600s`（默认 1800s）。
+
+### `AgentManifest.can_handoff_to`
+
+可选白名单字段，二态语义（per Q2 follow-up）：
+
+```yaml
+---
+name: coder
+description: 写代码并把结果交给 reviewer
+allowed_tools: [request_handoff]
+can_handoff_to: [reviewer]   # 仅可转交给 reviewer
+---
+```
+
+| 值 | 语义 |
+|---|---|
+| 不写 / `None` | open —— 可转交给任何已注册的 sub-agent |
+| 非空 list | whitelist —— 只能转交到列表中的目标 |
+| 空列表 `[]` | parse 时拒绝（语义模糊） |
+
+**跨字段一致性**：当 `can_handoff_to` 设了非空 list 时，`allowed_tools`（如果也设了）必须包含 `request_handoff`，否则 manifest 在解析时被拒（防止"声明可以转交但工具不可用"的死配置）。
+
+### `request_handoff` 内置工具
+
+子代理可见、主代理不可见（dispatch-time block）。schema：
+
+```json
+{
+  "target": "reviewer",
+  "task": "review the diff for security",
+  "context_hint": "focus on auth.py"
+}
+```
+
+校验顺序（首次失败即生效，"first attempt wins"）：
+1. **格式校验**：`target` 匹配 `^[a-z][a-z0-9-]*$`；`task` 8-8192 codepoints + 至少 4 个不同字符；`context_hint` ≤16384 codepoints。**格式失败不计入 dedup**（允许重试）。
+2. **Dedup**：第一次进入步骤 3 之后就锁定，后续 `request_handoff` 在同 loop 中返回错误。
+3. **Abort/timeout 丢弃**：异常退出时不传播 metadata。
+4. **Registry 存在性**：target 必须在已注册 sub-agent 中。
+5. **白名单**：如果 `can_handoff_to` 非空 list，target 必须在其中。
+6. **成功**：写 `_pending_handoff` 到 `ctx.extras["pending_handoff"]`，置 `should_break_after_results=True`，sub-agent loop 在本轮结束后干净退出。
+
+### 链长度上限（cap）
+
+`SubAgentSettings.max_handoff_chain_length`（默认 5，范围 1-20）。Cap 用 `effective_hop_index`（不是 `handoff_hop_index`）—— 这关闭了 reducer-merge 反复重置的 bypass。
+
+| 配置 | 行为 |
+|---|---|
+| `max_handoff_chain_length=5`（默认） | 链最长 5 跳；第 6 跳被拒，主代理收到 error_result |
+| `max_handoff_chain_length=1` | "诊断模式"：handoffs 在 origin 即被拦下；advisory 切换到 Variant D，明确告诉主代理 **"DO NOT attempt to dispatch the suggested sub_agent"** |
+
+cap 超过时：
+- 不派发新 sub_agent
+- 主代理收到 error_result（含 hop number + cap + "decide directly" 指引）
+- 发出 `subagent_handoff_chain_terminated` 审计事件
+- 发出合成 `$synthetic:chain_cap_exceeded:<target>` `SubagentProgressBatch`（前端可视化用）
+
+### Audit 事件
+
+Phase 3 新增 6 个事件类型（在现有 `subagent_invocation` event 基础上）：
+
+| 事件 | 触发时机 |
+|---|---|
+| `handoff_chain_started` | supervisor 把 `handoff_request` 插入 `pending_handoffs` |
+| `subagent_handoff_chain_terminated` | cap 超过 |
+| `handoff_request_expired` | pending entry 在 `pending_handoff_ttl_turns` 内未消费 |
+| `handoff_request_lost` | worker failover 时检测到 chain_id 不可恢复（best-effort） |
+| `handoff_chain_blocked_at_origin` | cap=1 short-circuit |
+| `handoff_chain_recovered_from_legacy_extras` | rolling-deploy 时 `effective_hop_index` 缺失，fallback 到 `source_hop_index` |
+
+`subagent_invocation` event 在 chain 上下文里增加：
+- `handoff_chain_id`（chain 标识）
+- `handoff_hop_index`（链上的第几跳，0-based）
+- `effective_hop_index`（cap 检查依据；merged 派发的累积上限）
+- `merged_from_chains`（merge 派发时列出源 chain_ids，按 `(effective_hop_index DESC, subagent_name ASC, chain_id ASC)` 排序）
+
+### 设置开关
+
+| 字段 | 默认 | 用途 |
+|---|---|---|
+| `subagent.handoff_enabled` | `True` | 总开关；`False` 时 advisory 不注入 Phase 3 段落，frozen prefix 跟 Phase 2 byte-identical |
+| `subagent.max_handoff_chain_length` | `5`（1-20） | 链长上限 |
+| `subagent.pending_handoff_ttl_turns` | `3`（1-10） | pending entry 保留多少主代理 turn 后过期 |
+| `subagent.handoff_reverse_lookup_enabled` | `True` | 是否在 Redis 存 reverse-lookup `session_hash → session_id`（隐私敏感场景可关） |
+| `subagent.handoff_phase3_deploy_grace_window_s` | `1800`（0-86400） | rolling-deploy 期间 `handoff_chain_recovered_from_legacy_extras` 事件标 `recovery_reason: "rolling_deploy"` 而非 `unknown_extras_clobber` |
+
 ## 参见
 
 - [permissions guide](./permissions.md) —— 层级继承如何与子代理调用交互

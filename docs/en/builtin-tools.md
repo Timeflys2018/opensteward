@@ -305,3 +305,33 @@ event with `strategy_used`, `n_inputs`, optional `fallback_reason`.
 
 See also: [subagents.md § Parallel Fan-Out](./subagents.md#parallel-fan-out-v15-phase-1)
 for the full fan-out pattern.
+
+## `request_handoff` (V1.5 Phase 3)
+
+Sub-agent-only built-in tool for declaring structured handoff intent.
+
+```jsonc
+{
+  "target": "reviewer",          // required, ^[a-z][a-z0-9-]*$
+  "task": "review the diff for security",  // required, 8-8192 codepoints, ≥4 distinct chars
+  "context_hint": "focus on auth.py"        // optional, ≤16384 codepoints
+}
+```
+
+**Behavior**: sub-agent loop terminates cleanly at end of current turn;
+`ToolResult.metadata.handoff_request` carries structured intent to the
+supervisor. The main agent decides on the next turn whether to dispatch
+`sub_agent(target, task)` (full agency: dispatch / merge via reducer /
+ignore).
+
+**Validation order** (first attempt wins; format failures exempt):
+format → dedup → abort/timeout → registry existence → manifest
+`can_handoff_to` whitelist.
+
+**Parent invocation blocked**: parent agent calling `request_handoff`
+returns `error_result(call_id, "request_handoff is sub-agent-only;
+parent agents dispatch sub_agent directly")`.
+
+Full cross-agent handoff model (chain length cap, merge dispatch,
+6 new audit events) is documented in
+[subagents.md § V1.5 Phase 3](./subagents.md#v15-phase-3-cross-agent-handoff).
