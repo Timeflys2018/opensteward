@@ -28,6 +28,7 @@ async def dispatch_message(
     role: str | None = None,
     user_profile: Any = None,
     sandbox_policy: Any = None,
+    subagent_progress_sink: Any = None,
 ) -> AsyncIterator[AgentEvent]:
     request = RunRequest(
         session_id=inbound.session_id,
@@ -42,13 +43,19 @@ async def dispatch_message(
         user_profile=user_profile,
         sandbox_policy=sandbox_policy,
     )
-    if tool_approval_hook is not None or audit_logger is not None:
+    if (
+        tool_approval_hook is not None
+        or audit_logger is not None
+        or subagent_progress_sink is not None
+    ):
         if dataclasses.is_dataclass(deps) and not isinstance(deps, type):
             replace_kwargs: dict[str, Any] = {"channel": "feishu"}
             if tool_approval_hook is not None:
                 replace_kwargs["tool_approval_hook"] = tool_approval_hook
             if audit_logger is not None:
                 replace_kwargs["audit_logger"] = audit_logger
+            if subagent_progress_sink is not None:
+                replace_kwargs["subagent_progress_sink"] = subagent_progress_sink
             deps = dataclasses.replace(deps, **replace_kwargs)
         else:
             try:
@@ -56,6 +63,8 @@ async def dispatch_message(
                     deps.tool_approval_hook = tool_approval_hook
                 if audit_logger is not None:
                     deps.audit_logger = audit_logger
+                if subagent_progress_sink is not None:
+                    deps.subagent_progress_sink = subagent_progress_sink
                 deps.channel = "feishu"
             except (AttributeError, TypeError):
                 pass

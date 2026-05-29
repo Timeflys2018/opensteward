@@ -601,6 +601,16 @@ async def _dispatch_and_reply(
         use_card = False
 
     if use_card:
+        from pyclaw.models.agent import SubagentProgressBatch as _SpBatch
+
+        async def _feishu_subagent_progress_sink(batch: _SpBatch) -> None:
+            try:
+                await card.update_subagents(batch)
+            except Exception:
+                logger.warning(
+                    "feishu.subagent_progress.send_failed", exc_info=True
+                )
+
         await stream_agent_reply(
             dispatch_message(
                 inbound,
@@ -615,6 +625,7 @@ async def _dispatch_and_reply(
                 role=user_profile.role if user_profile else None,
                 user_profile=user_profile,
                 sandbox_policy=ctx.sandbox_policy,
+                subagent_progress_sink=_feishu_subagent_progress_sink,
             ),
             card=card,
             fallback_fn=_fallback,
