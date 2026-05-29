@@ -794,6 +794,7 @@ async def run_agent_stream(
 
             handoff_extras_by_call_id: dict[str, dict[str, Any]] = {}
             cap_exceeded_call_ids: dict[str, str] = {}
+            cap_exceeded_info_by_call: dict[str, Any] = {}
             if deps.handoff_supervisor is not None:
                 deps.handoff_supervisor.increment_turn(request.session_id)
                 sub_agent_calls = [
@@ -831,10 +832,22 @@ async def run_agent_stream(
                                 cap_info, terminated_at_hop=terminated_at_hop
                             )
                         )
+                        cap_exceeded_info_by_call[call_id] = cap_info
                 if handoff_extras_by_call_id:
                     tool_ctx.extras["pending_handoff_dispatch_extras"] = (
                         handoff_extras_by_call_id
                     )
+                if cap_exceeded_info_by_call and deps.subagent_progress_sink is not None:
+                    try:
+                        await _emit_cap_exceeded_synthetic_progress(
+                            sink=deps.subagent_progress_sink,
+                            cap_info_by_call=cap_exceeded_info_by_call,
+                        )
+                    except Exception:
+                        logger.warning(
+                            "handoff.cap_exceeded.synthetic_emit_failed",
+                            exc_info=True,
+                        )
 
             if cap_exceeded_call_ids:
                 response.tool_calls = [
@@ -1053,6 +1066,46 @@ def _retry_limit_for(classification: str, config: AgentRunConfig) -> int:
     if classification == "empty":
         return config.retry.empty_response_limit
     return 0
+
+
+async def _emit_cap_exceeded_synthetic_progress(
+    *,
+    sink: Any,
+    cap_info_by_call: dict[str, Any],
+) -> None:
+    import uuid as _uuid
+
+    from pyclaw.models.agent import (
+        SubagentProgressBatch,
+        SubagentProgressItem,
+    )
+
+    items: list[SubagentProgressItem] = []
+    for call_id, cap_info in cap_info_by_call.items():
+        synthetic_name = (
+            f"$synthetic:chain_cap_exceeded:{cap_info.requested_target}"
+        )
+        items.append(
+            SubagentProgressItem(
+                sub_session_id=f"$synthetic#{call_id}",
+                subagent_name=synthetic_name,
+                turn=0,
+                max_turns=1,
+                partial_status="failed",
+                current_tool=None,
+                duration_so_far=0.0,
+                handoff_chain_id=cap_info.handoff_chain_id,
+                from_subagent=cap_info.source_subagent,
+            )
+        )
+    if not items:
+        return
+    batch = SubagentProgressBatch(
+        parallel_batch_id=f"$synthetic-cap-{_uuid.uuid4().hex[:12]}",
+        batch_seq=1,
+        items=items,
+    )
+    await sink(batch)
 
 
 def _update_tool_loop_state(

@@ -93,11 +93,13 @@ class SubagentProgressItem(BaseModel):
 
     sub_session_id: str
     subagent_name: str
-    turn: int = Field(ge=1)
+    turn: int = Field(ge=0)
     max_turns: int = Field(ge=1)
     partial_status: SubagentPartialStatus
     current_tool: str | None = None
     duration_so_far: float = Field(ge=0.0)
+    handoff_chain_id: str | None = None
+    from_subagent: str | None = None
 
 
 class SubagentProgressBatch(BaseModel):
