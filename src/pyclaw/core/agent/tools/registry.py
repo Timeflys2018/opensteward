@@ -278,8 +278,18 @@ async def _run_subagent_parallel_bucket(
     accepted_n = len(accepted)
     rejected_n = len(rejected)
 
+    handoff_extras_by_call_id: dict[str, dict[str, Any]] = (
+        parent_context.extras.get("pending_handoff_dispatch_extras") or {}
+    )
+    # Phase 3.1: emitter activates for fan-out N>=2 OR accepted N>=1 chain dispatch.
+    # Defensive intersect with accepted call_ids so rate-limited chain calls
+    # never spuriously trigger emitter for non-chain siblings.
+    has_accepted_chain_dispatch = any(
+        call.get("id") in handoff_extras_by_call_id for _, call in accepted
+    )
+
     batch_id: str | None = None
-    if accepted_n >= 2:
+    if accepted_n >= 2 or has_accepted_chain_dispatch:
         batch_id = _uuid.uuid4().hex
 
     for idx, call in rejected:
@@ -312,17 +322,13 @@ async def _run_subagent_parallel_bucket(
 
     emitter: SubagentProgressEmitter | None = None
     flush_task: asyncio.Task[None] | None = None
-    if accepted_n >= 2 and batch_id is not None:
+    if (accepted_n >= 2 or has_accepted_chain_dispatch) and batch_id is not None:
         sink = parent_context.extras.get("subagent_progress_sink")
         emitter = SubagentProgressEmitter(
             progress_batch_id=batch_id,
             sink=sink,
         )
         flush_task = asyncio.create_task(emitter._flush_loop())
-
-    handoff_extras_by_call_id: dict[str, dict[str, Any]] = (
-        parent_context.extras.get("pending_handoff_dispatch_extras") or {}
-    )
 
     def _build_per_call_ctx(call: dict[str, Any]) -> ToolContext:
         if batch_id is None and not handoff_extras_by_call_id:
