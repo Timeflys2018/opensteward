@@ -178,7 +178,7 @@ export interface WSServerSubagentProgress {
   type: 'subagent_progress'
   conversation_id: string
   data: {
-    parallel_batch_id: string
+    progress_batch_id: string
     batch_seq: number
     items: SubagentProgressItem[]
   }
