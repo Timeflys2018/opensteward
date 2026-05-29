@@ -339,16 +339,16 @@ PyClaw 的 `extra = "ignore"` Pydantic 配置丢弃未知字段。识别清单�
 
 ### 审计关联
 
-同一并行批次共享一个 `parallel_batch_id`（uuid4 hex），写入该批次每个
+同一并行批次共享一个 `progress_batch_id`（uuid4 hex），写入该批次每个
 `subagent_invocation` 审计事件：
 
 ```json
-{"event":"subagent_invocation","subagent_name":"oracle","parallel_batch_id":"abc...","..."}
-{"event":"subagent_invocation","subagent_name":"reviewer","parallel_batch_id":"abc...","..."}
-{"event":"subagent_invocation","subagent_name":"summarizer","parallel_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"oracle","progress_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"reviewer","progress_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"summarizer","progress_batch_id":"abc...","..."}
 ```
 
-SOC 工具可 `grep "parallel_batch_id":"abc..."` 回溯出同一轮 spawn 的全部
+SOC 工具可 `grep "progress_batch_id":"abc..."` 回溯出同一轮 spawn 的全部
 子代理。批次大小为 1 时该字段**不出现**（V1 审计字节兼容）。
 
 ### Fail-soft 语义

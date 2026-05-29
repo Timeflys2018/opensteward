@@ -371,16 +371,16 @@ The runtime fans them out, runs all 3 concurrently, and returns 3 separate
 
 ### Audit Correlation
 
-Each parallel batch shares one `parallel_batch_id` (uuid4 hex) embedded in
+Each parallel batch shares one `progress_batch_id` (uuid4 hex) embedded in
 all `subagent_invocation` audit events for the batch:
 
 ```json
-{"event":"subagent_invocation","subagent_name":"oracle","parallel_batch_id":"abc...","..."}
-{"event":"subagent_invocation","subagent_name":"reviewer","parallel_batch_id":"abc...","..."}
-{"event":"subagent_invocation","subagent_name":"summarizer","parallel_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"oracle","progress_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"reviewer","progress_batch_id":"abc...","..."}
+{"event":"subagent_invocation","subagent_name":"summarizer","progress_batch_id":"abc...","..."}
 ```
 
-SOC tools can `grep "parallel_batch_id":"abc..."` to recover all spawns
+SOC tools can `grep "progress_batch_id":"abc..."` to recover all spawns
 from one parent turn. The field is **absent** when batch size = 1
 (V1 audit byte-compatibility).
 

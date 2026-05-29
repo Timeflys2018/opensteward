@@ -70,7 +70,7 @@ All 8 V1 + 9 Phase 1 + 8 Phase 2 + 20 Phase 3 = 51 invariants pass.
 #### Changed
 
 - `_run_subagent_parallel_bucket` builds per-call `ToolContext` with chain
-  extras layered on top of Phase 1's `parallel_batch_id` and Phase 2's
+  extras layered on top of Phase 1's `progress_batch_id` and Phase 2's
   `subagent_progress_emitter`. The handoff_extras lookup keyed by call_id
   is read from `parent_context.extras["pending_handoff_dispatch_extras"]`
   populated by the runner before `execute_tool_calls`.
