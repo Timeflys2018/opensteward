@@ -79,6 +79,14 @@ class SubAgentTool:
         self.parameters = _PARAMETERS_SCHEMA
         self.description = self._render_description()
 
+    @property
+    def registry(self):
+        return self._registry
+
+    @property
+    def settings(self):
+        return self._settings
+
     def refresh_description(self) -> None:
         self.description = self._render_description()
 

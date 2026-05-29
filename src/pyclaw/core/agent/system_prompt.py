@@ -31,6 +31,9 @@ class PromptInputs:
     now_iso: str | None = None
     identity: str = "You are PyClaw, a multi-channel AI assistant with tool access."
     subagent_registry_size: int = 0
+    handoff_enabled: bool = False
+    any_manifest_has_can_handoff_to: bool = False
+    max_handoff_chain_length: int = 5
 
 
 @dataclass
@@ -129,11 +132,41 @@ _SUBAGENT_ADVISORY_TEXT = (
     "strategy=..., results=[...]) to compress them into a single message."
 )
 
+_PHASE3_HANDOFF_ADVISORY_TEXT = (
+    "\n\n## Cross-Agent Handoff\n"
+    "Sub-agents may emit request_handoff; their ToolResults then carry "
+    "handoff_request metadata. You may (1) dispatch the suggested sub_agent "
+    "— runtime propagates handoff_chain_id; (2) merge several via "
+    "reduce_subagent_results then dispatch one — audit records "
+    "merged_from_chains; (3) ignore. A configurable hop cap exists (default 5); "
+    "exceeding returns an error_result."
+)
 
-def subagent_advisory_section(inputs: PromptInputs) -> str | None:
+_PHASE3_HANDOFF_DISABLED_ADVISORY_TEXT = (
+    "\n\n## Cross-Agent Handoff (administratively limited)\n"
+    "Handoffs are administratively limited to chain length 1 — request_handoff "
+    "calls from sub-agents will fail at dispatch. DO NOT attempt to dispatch "
+    "the suggested sub_agent (option 1 always fails in this mode). Treat all "
+    "sub-agents as terminal: when you receive handoff_request metadata, "
+    "respond directly to the user (option 3) without further handoffs."
+)
+
+
+def _select_advisory_variant(inputs: PromptInputs) -> str | None:
     if inputs.subagent_registry_size <= 0:
         return None
-    return _SUBAGENT_ADVISORY_TEXT
+    handoff_active = (
+        inputs.handoff_enabled or inputs.any_manifest_has_can_handoff_to
+    )
+    if not handoff_active:
+        return _SUBAGENT_ADVISORY_TEXT
+    if inputs.max_handoff_chain_length >= 2:
+        return _SUBAGENT_ADVISORY_TEXT + _PHASE3_HANDOFF_ADVISORY_TEXT
+    return _SUBAGENT_ADVISORY_TEXT + _PHASE3_HANDOFF_DISABLED_ADVISORY_TEXT
+
+
+def subagent_advisory_section(inputs: PromptInputs) -> str | None:
+    return _select_advisory_variant(inputs)
 
 
 _TRUNCATION_PRIORITY = [

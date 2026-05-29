@@ -320,9 +320,20 @@ async def run_agent_stream(
             for t in (deps.tools.get(n) for n in deps.tools.names())
             if t is not None
         ]
-        subagent_registry_size = (
-            1 if deps.tools.get("sub_agent") is not None else 0
-        )
+        sub_agent_tool = deps.tools.get("sub_agent")
+        subagent_registry_size = 1 if sub_agent_tool is not None else 0
+        handoff_enabled = False
+        any_manifest_has_can_handoff_to = False
+        max_handoff_chain_length = 5
+        if sub_agent_tool is not None and deps.handoff_supervisor is not None:
+            handoff_enabled = True
+            max_handoff_chain_length = deps.handoff_supervisor.max_chain_length
+            registry = getattr(sub_agent_tool, "registry", None)
+            if registry is not None:
+                manifests = registry.list_all() if hasattr(registry, "list_all") else []
+                any_manifest_has_can_handoff_to = any(
+                    getattr(m, "can_handoff_to", None) for m in manifests
+                )
         prompt_inputs = PromptInputs(
             session_id=request.session_id,
             workspace_id=request.workspace_id,
@@ -332,6 +343,9 @@ async def run_agent_stream(
             skills_prompt=skills_prompt_str,
             workspace_path=str(tool_workspace_path),
             subagent_registry_size=subagent_registry_size,
+            handoff_enabled=handoff_enabled,
+            any_manifest_has_can_handoff_to=any_manifest_has_can_handoff_to,
+            max_handoff_chain_length=max_handoff_chain_length,
         )
 
         bootstrap_text: str | None = None
