@@ -31,16 +31,32 @@ class HandoffDispatchExtras:
     merged_from_chains: list[str] | None = None
 
 
+@dataclass
+class CapExceededInfo:
+    handoff_chain_id: str
+    requested_target: str
+    requested_task_preview: str
+    source_subagent: str
+    effective_hop_count: int
+    cap: int
+
+
 class HandoffSupervisor:
     def __init__(
         self,
         store: PendingHandoffStore,
         *,
         audit_logger: logging.Logger | None = None,
+        max_handoff_chain_length: int = 5,
     ) -> None:
         self._store = store
         self._audit = audit_logger or logging.getLogger(_AUDIT_LOGGER_NAME)
         self._turn_counter: dict[str, int] = {}
+        self._max_chain_length = max_handoff_chain_length
+
+    @property
+    def max_chain_length(self) -> int:
+        return self._max_chain_length
 
     @property
     def store(self) -> PendingHandoffStore:
@@ -83,14 +99,15 @@ class HandoffSupervisor:
         *,
         session_id: str,
         sub_agent_calls: list[dict[str, Any]],
-    ) -> dict[str, HandoffDispatchExtras]:
+    ) -> tuple[dict[str, HandoffDispatchExtras], dict[str, CapExceededInfo]]:
         if not sub_agent_calls:
-            return {}
+            return {}, {}
         entries = await self._store.get_all(session_id)
         if not entries:
-            return {}
+            return {}, {}
 
         result_map: dict[str, HandoffDispatchExtras] = {}
+        cap_exceeded_map: dict[str, CapExceededInfo] = {}
         for call in sub_agent_calls:
             call_id = call.get("id", "")
             if not call_id:
@@ -113,29 +130,93 @@ class HandoffSupervisor:
                         session_id, _entry_to_subkey(entry)
                     )
                 entries = await self._store.get_all(session_id)
-                result_map[call_id] = HandoffDispatchExtras(
-                    handoff_chain_id=merged_chain_id,
-                    handoff_hop_index=0,
-                    effective_hop_index=effective,
-                    merged_from_chains=[e.source_chain_id for e in ordered],
-                )
+                if effective >= self._max_chain_length:
+                    cap_info = CapExceededInfo(
+                        handoff_chain_id=merged_chain_id,
+                        requested_target=target,
+                        requested_task_preview=task[:200],
+                        source_subagent=ordered[0].source_subagent,
+                        effective_hop_count=effective,
+                        cap=self._max_chain_length,
+                    )
+                    cap_exceeded_map[call_id] = cap_info
+                    self._emit_chain_terminated(
+                        session_id=session_id,
+                        cap_info=cap_info,
+                        terminated_at_hop=0,
+                    )
+                else:
+                    result_map[call_id] = HandoffDispatchExtras(
+                        handoff_chain_id=merged_chain_id,
+                        handoff_hop_index=0,
+                        effective_hop_index=effective,
+                        merged_from_chains=[e.source_chain_id for e in ordered],
+                    )
                 continue
 
             single = find_single_match(entries, target=target, task=task)
             if single is not None:
-                consumed = await self._store.consume(
-                    session_id, _entry_to_subkey(single.entry)
-                )
-                if consumed:
-                    entries = await self._store.get_all(session_id)
-                    result_map[call_id] = HandoffDispatchExtras(
-                        handoff_chain_id=single.entry.source_chain_id,
-                        handoff_hop_index=single.entry.source_hop_index + 1,
-                        effective_hop_index=(
-                            single.entry.source_effective_hop_index + 1
-                        ),
+                effective = single.entry.source_effective_hop_index + 1
+                if effective >= self._max_chain_length:
+                    consumed = await self._store.consume(
+                        session_id, _entry_to_subkey(single.entry)
                     )
-        return result_map
+                    if consumed:
+                        entries = await self._store.get_all(session_id)
+                    cap_info = CapExceededInfo(
+                        handoff_chain_id=single.entry.source_chain_id,
+                        requested_target=target,
+                        requested_task_preview=task[:200],
+                        source_subagent=single.entry.source_subagent,
+                        effective_hop_count=effective,
+                        cap=self._max_chain_length,
+                    )
+                    cap_exceeded_map[call_id] = cap_info
+                    self._emit_chain_terminated(
+                        session_id=session_id,
+                        cap_info=cap_info,
+                        terminated_at_hop=single.entry.source_hop_index + 1,
+                    )
+                else:
+                    consumed = await self._store.consume(
+                        session_id, _entry_to_subkey(single.entry)
+                    )
+                    if consumed:
+                        entries = await self._store.get_all(session_id)
+                        result_map[call_id] = HandoffDispatchExtras(
+                            handoff_chain_id=single.entry.source_chain_id,
+                            handoff_hop_index=single.entry.source_hop_index + 1,
+                            effective_hop_index=effective,
+                        )
+        return result_map, cap_exceeded_map
+
+    def build_cap_exceeded_error_text(self, info: CapExceededInfo, *, terminated_at_hop: int) -> str:
+        return (
+            f"[Handoff chain length cap reached: this would be hop "
+            f"{terminated_at_hop} (effective hop {info.effective_hop_count}), "
+            f"max is {info.cap}. Chain history is in your message context. "
+            f"Decide how to respond directly without further handoffs.]"
+        )
+
+    def _emit_chain_terminated(
+        self,
+        *,
+        session_id: str,
+        cap_info: CapExceededInfo,
+        terminated_at_hop: int,
+    ) -> None:
+        payload = {
+            "event": "subagent_handoff_chain_terminated",
+            "ts": _now_iso(),
+            "handoff_chain_id": cap_info.handoff_chain_id,
+            "terminated_at_hop": terminated_at_hop,
+            "effective_hop_count": cap_info.effective_hop_count,
+            "requested_target": cap_info.requested_target,
+            "requested_task_preview": cap_info.requested_task_preview,
+            "cap": cap_info.cap,
+            "session_id": session_id,
+        }
+        self._emit_audit(payload)
 
     async def expire_aged(
         self, *, session_id: str, ttl_turns: int
@@ -259,4 +340,4 @@ def _extract_target_task(call: dict[str, Any]) -> tuple[str, str]:
     return target, task
 
 
-__all__ = ["HandoffDispatchExtras", "HandoffSupervisor"]
+__all__ = ["CapExceededInfo", "HandoffDispatchExtras", "HandoffSupervisor"]

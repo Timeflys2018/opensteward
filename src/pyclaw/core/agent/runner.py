@@ -779,6 +779,7 @@ async def run_agent_stream(
                     continue
 
             handoff_extras_by_call_id: dict[str, dict[str, Any]] = {}
+            cap_exceeded_call_ids: dict[str, str] = {}
             if deps.handoff_supervisor is not None:
                 deps.handoff_supervisor.increment_turn(request.session_id)
                 sub_agent_calls = [
@@ -788,9 +789,11 @@ async def run_agent_stream(
                     == "sub_agent"
                 ]
                 if sub_agent_calls:
-                    resolved = await deps.handoff_supervisor.resolve_dispatch_extras(
-                        session_id=request.session_id,
-                        sub_agent_calls=sub_agent_calls,
+                    resolved, cap_exceeded = (
+                        await deps.handoff_supervisor.resolve_dispatch_extras(
+                            session_id=request.session_id,
+                            sub_agent_calls=sub_agent_calls,
+                        )
                     )
                     for call_id, dispatch_extras in resolved.items():
                         per_call: dict[str, Any] = {
@@ -803,10 +806,28 @@ async def run_agent_stream(
                                 dispatch_extras.merged_from_chains
                             )
                         handoff_extras_by_call_id[call_id] = per_call
+                    for call_id, cap_info in cap_exceeded.items():
+                        terminated_at_hop = (
+                            cap_info.effective_hop_count
+                            if cap_info.effective_hop_count > 0
+                            else 1
+                        )
+                        cap_exceeded_call_ids[call_id] = (
+                            deps.handoff_supervisor.build_cap_exceeded_error_text(
+                                cap_info, terminated_at_hop=terminated_at_hop
+                            )
+                        )
                 if handoff_extras_by_call_id:
                     tool_ctx.extras["pending_handoff_dispatch_extras"] = (
                         handoff_extras_by_call_id
                     )
+
+            if cap_exceeded_call_ids:
+                response.tool_calls = [
+                    tc
+                    for tc in response.tool_calls
+                    if tc.get("id", "") not in cap_exceeded_call_ids
+                ]
 
             results: list[ToolResult] = await execute_tool_calls(
                 deps.tools,
@@ -814,6 +835,28 @@ async def run_agent_stream(
                 tool_ctx,
                 default_tool_timeout_s=deps.config.timeouts.tool_seconds,
             )
+
+            if cap_exceeded_call_ids:
+                synthetic_results = [
+                    ToolResult(
+                        tool_call_id=cid,
+                        content=[TextBlock(text=msg)],
+                        is_error=True,
+                    )
+                    for cid, msg in cap_exceeded_call_ids.items()
+                ]
+                results = synthetic_results + results
+                response.tool_calls = [
+                    {
+                        "id": cid,
+                        "type": "function",
+                        "function": {
+                            "name": "sub_agent",
+                            "arguments": "{}",
+                        },
+                    }
+                    for cid in cap_exceeded_call_ids
+                ] + response.tool_calls
 
             tool_ctx.extras.pop("pending_handoff_dispatch_extras", None)
 

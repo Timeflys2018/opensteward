@@ -196,7 +196,10 @@ async def create_agent_runner_deps(
                         settings.subagent.handoff_reverse_lookup_enabled
                     ),
                 )
-                handoff_supervisor = HandoffSupervisor(store=handoff_store)
+                handoff_supervisor = HandoffSupervisor(
+                    store=handoff_store,
+                    max_handoff_chain_length=settings.subagent.max_handoff_chain_length,
+                )
 
     return AgentRunnerDeps(
         llm=llm,

@@ -147,7 +147,7 @@ class TestResolveDispatchExtrasSingleMatch:
     async def test_no_pending_returns_empty(
         self, supervisor: HandoffSupervisor
     ) -> None:
-        result = await supervisor.resolve_dispatch_extras(
+        result, _ = await supervisor.resolve_dispatch_extras(
             session_id="s1",
             sub_agent_calls=[_sub_agent_call()],
         )
@@ -176,7 +176,7 @@ class TestResolveDispatchExtrasSingleMatch:
             agent_name="reviewer",
             task="review the diff for security",
         )
-        extras = await supervisor.resolve_dispatch_extras(
+        extras, _ = await supervisor.resolve_dispatch_extras(
             session_id="s1", sub_agent_calls=[call]
         )
         assert "dispatch-1" in extras
@@ -203,7 +203,7 @@ class TestResolveDispatchExtrasSingleMatch:
         call = _sub_agent_call(
             agent_name="reviewer", task="completely different task content here"
         )
-        extras = await supervisor.resolve_dispatch_extras(
+        extras, _ = await supervisor.resolve_dispatch_extras(
             session_id="s1", sub_agent_calls=[call]
         )
         assert extras == {}
@@ -225,7 +225,7 @@ class TestSessionIsolation:
         call = _sub_agent_call(
             agent_name="reviewer", task="review the diff for security"
         )
-        extras_b = await supervisor.resolve_dispatch_extras(
+        extras_b, _ = await supervisor.resolve_dispatch_extras(
             session_id="s_b", sub_agent_calls=[call]
         )
         assert extras_b == {}
@@ -262,7 +262,7 @@ class TestMergeDispatch:
             agent_name="reviewer",
             task="review module chain-a aaaaa and module chain-b aaaaa together",
         )
-        extras = await supervisor.resolve_dispatch_extras(
+        extras, _ = await supervisor.resolve_dispatch_extras(
             session_id="s1", sub_agent_calls=[merge_call]
         )
         assert "merged" in extras
@@ -329,7 +329,7 @@ class TestNonSubAgentCallsIgnored:
                 "arguments": json.dumps({"command": "ls"}),
             },
         }
-        extras = await supervisor.resolve_dispatch_extras(
+        extras, _ = await supervisor.resolve_dispatch_extras(
             session_id="s1", sub_agent_calls=[call]
         )
         assert extras == {}

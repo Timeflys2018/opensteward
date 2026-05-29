@@ -296,7 +296,7 @@ class TestSupervisorPickupAcrossTurns:
             agent_name="reviewer",
             task="review the diff for security",
         )
-        extras = await supervisor.resolve_dispatch_extras(
+        extras, _ = await supervisor.resolve_dispatch_extras(
             session_id="ses_main",
             sub_agent_calls=[sub_agent_call],
         )
