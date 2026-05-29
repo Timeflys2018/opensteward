@@ -104,7 +104,7 @@ class SubagentProgressItem(BaseModel):
 
 class SubagentProgressBatch(BaseModel):
     type: Literal["subagent_progress"] = "subagent_progress"
-    parallel_batch_id: str
+    progress_batch_id: str
     batch_seq: int = Field(ge=1)
     items: list[SubagentProgressItem] = Field(default_factory=list)
 

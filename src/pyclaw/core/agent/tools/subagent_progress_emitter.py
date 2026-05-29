@@ -36,11 +36,11 @@ class SubagentProgressEmitter:
     def __init__(
         self,
         *,
-        parallel_batch_id: str,
+        progress_batch_id: str,
         sink: SubagentProgressSink | None,
         flush_interval_s: float = _DEFAULT_FLUSH_INTERVAL_S,
     ) -> None:
-        self._parallel_batch_id = parallel_batch_id
+        self._progress_batch_id = progress_batch_id
         self._sink = sink
         self._flush_interval_s = flush_interval_s
         self._states: dict[str, SubagentProgressItem] = {}
@@ -78,7 +78,7 @@ class SubagentProgressEmitter:
             return
         self._seq += 1
         batch = SubagentProgressBatch(
-            parallel_batch_id=self._parallel_batch_id,
+            progress_batch_id=self._progress_batch_id,
             batch_seq=self._seq,
             items=items_snapshot,
         )

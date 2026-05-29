@@ -208,10 +208,10 @@ class SubAgentTool:
             if tier is not None:
                 payload["tier_inherited"] = tier
             batch_id = (
-                context.extras.get("parallel_batch_id") if context.extras else None
+                context.extras.get("progress_batch_id") if context.extras else None
             )
             if batch_id is not None:
-                payload["parallel_batch_id"] = batch_id
+                payload["progress_batch_id"] = batch_id
             if context.extras:
                 handoff_chain_id = context.extras.get("handoff_chain_id")
                 if handoff_chain_id is not None:

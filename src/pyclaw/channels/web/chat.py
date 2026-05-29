@@ -501,7 +501,7 @@ async def _run_chat(
                 SERVER_SUBAGENT_PROGRESS,
                 msg.conversation_id,
                 {
-                    "parallel_batch_id": batch.parallel_batch_id,
+                    "progress_batch_id": batch.progress_batch_id,
                     "batch_seq": batch.batch_seq,
                     "items": [item.model_dump() for item in batch.items],
                 },

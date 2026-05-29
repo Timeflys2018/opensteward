@@ -1105,7 +1105,7 @@ async def _emit_cap_exceeded_synthetic_progress(
     if not items:
         return
     batch = SubagentProgressBatch(
-        parallel_batch_id=f"$synthetic-cap-{_uuid.uuid4().hex[:12]}",
+        progress_batch_id=f"$synthetic-cap-{_uuid.uuid4().hex[:12]}",
         batch_seq=1,
         items=items,
     )

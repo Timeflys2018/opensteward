@@ -304,7 +304,7 @@ async def _run_subagent_parallel_bucket(
             requested_n=requested_n,
             accepted_n=accepted_n,
             rejected_n=rejected_n,
-            parallel_batch_id=batch_id,
+            progress_batch_id=batch_id,
         )
 
     if not accepted:
@@ -315,7 +315,7 @@ async def _run_subagent_parallel_bucket(
     if accepted_n >= 2 and batch_id is not None:
         sink = parent_context.extras.get("subagent_progress_sink")
         emitter = SubagentProgressEmitter(
-            parallel_batch_id=batch_id,
+            progress_batch_id=batch_id,
             sink=sink,
         )
         flush_task = asyncio.create_task(emitter._flush_loop())
@@ -329,7 +329,7 @@ async def _run_subagent_parallel_bucket(
             return parent_context
         per_call_extras = dict(parent_context.extras)
         if batch_id is not None:
-            per_call_extras["parallel_batch_id"] = batch_id
+            per_call_extras["progress_batch_id"] = batch_id
             if emitter is not None:
                 per_call_extras["subagent_progress_emitter"] = emitter
         call_id = call.get("id", "")
@@ -447,7 +447,7 @@ def _emit_fanout_rate_limited_audit(
     requested_n: int,
     accepted_n: int,
     rejected_n: int,
-    parallel_batch_id: str | None,
+    progress_batch_id: str | None,
 ) -> None:
     from datetime import UTC, datetime
     import json as _json
@@ -461,8 +461,8 @@ def _emit_fanout_rate_limited_audit(
         "accepted_n": accepted_n,
         "rejected_n": rejected_n,
     }
-    if parallel_batch_id is not None:
-        payload["parallel_batch_id"] = parallel_batch_id
+    if progress_batch_id is not None:
+        payload["progress_batch_id"] = progress_batch_id
     try:
         audit_logger.info(_json.dumps(payload, separators=(",", ":"), sort_keys=False))
     except Exception:
