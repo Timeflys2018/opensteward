@@ -29,3 +29,8 @@ node_modules/
 logs/
 
 .worktrees/
+
+# OS / IDE junk
+.DS_Store
+Thumbs.db
+.idea/
