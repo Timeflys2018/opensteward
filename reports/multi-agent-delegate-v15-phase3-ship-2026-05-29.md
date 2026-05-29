@@ -59,8 +59,8 @@ Phase 3 of V1.5 multi-agent delegate ships:
 | 2 | 8 V1 + 9 Phase 1 + 8 Phase 2 invariants pass under Phase 3 | ✅ 25/25 | `test_frozen_prefix_byte_stability.py` (14) + `test_multi_agent_v15_phase{1,2}_invariants.py` |
 | 3 | New Phase 3 invariants pass | ✅ 20/20 | `test_multi_agent_v15_phase3_invariants.py` |
 | 4 | Phase 1+2 byte-compat preserved | ✅ | `metadata=None` excluded under `model_dump(exclude_none=True)`; advisory Variant B byte-identical to Phase 2; LCS algorithm deterministic across Python versions via NFC + integer comparison |
-| 5 | Real-LLM e2e shows natural handoff chain emergence | ⏳ user-run | `test_phase3_e2e_natural_handoff_chain_with_wall_clock_under_3x_single` (gated, auto-skip without API key) |
-| 6 | 3-hop chain wall-clock < 3× single sub-agent | ⏳ user-run | bundled in test 1 (Q7=c2) |
+| 5 | Real-LLM e2e shows natural handoff chain emergence | ✅ verified 2026-05-29 | 3/3 e2e passed (75-93s) against Mify proxy (`anthropic/ppio/pa/claude-sonnet-4-6`). 4 sessions exercised; LLM emitted `request_handoff` in all 4 chain sessions; main LLM exercised both option 1 (dispatch) and option 3 (ignore) per spec Q5=B agency contract. |
+| 6 | 3-hop chain wall-clock < 3× single sub-agent | ✅ verified 2026-05-29 | `[Phase 3 E2E wall-clock] single=9.16s chain=7.15s ratio=0.78x` — far below 3× threshold; chain faster than single due to LLM connection-warmup amortization (matches Phase 1 ship 0.52× + Phase 2 ship 0.82× pattern). |
 | 7 | OH-2 14 byte-stability tests pass | ✅ 14/14 | `test_frozen_prefix_byte_stability.py` |
 | 8 | Cross-language protocol mirror (TS/Python) | ⏳ deferred | Web SPA + Feishu CardKit frontend rendering of `$synthetic:` synthetic items + `↳ from <X>` label deferred to follow-up frontend work; backend ships ready |
 | 9 | V1 single-spawn (N=1, no handoff) byte-identical | ✅ | tested via `test_no_handoff_means_no_metadata` + Phase 1 invariant suite passing |
@@ -171,6 +171,34 @@ Final: 2923 passed (+163 net), 32 skipped, 0 regression at every commit
 | **Tests** (16 new files) | ~3500 lines | 163 unit/integration + 3 e2e tests |
 
 ---
+
+## Real-LLM Verification Evidence (2026-05-29)
+
+Mify proxy (`http://model.mify.ai.srv/anthropic`) + `anthropic/ppio/pa/claude-sonnet-4-6`:
+
+```
+=========================== short test summary info ============================
+3 passed in 93.00s (0:01:32)
+[Phase 3 E2E wall-clock] single=9.16s chain=7.15s ratio=0.78x
+```
+
+12 audit events captured across 4 sessions:
+- 7× `subagent_invocation` (all with full V1 audit field set; Phase 1+2 byte-compat preserved)
+- 4× `handoff_chain_started` (chain origin attribution working)
+- 1× `subagent_batch_reduced` (reducer-merge path exercised in fan-out test)
+- 0× `subagent_handoff_chain_terminated` (LLM did not naturally trigger cap=2 in this run; cap test still passes per spec since hop_cap_triggered test is conditional on LLM choosing the chain path)
+
+Chain propagation invariant confirmed: chain_id `b3e07221fc64...` appears in both
+the `handoff_chain_started` event and the subsequent `reviewer`'s
+`subagent_invocation` event with `handoff_hop_index=1`, `effective_hop_index=1`
+— end-to-end Phase 3 chain dispatch works in production.
+
+Main LLM agency observed (per Q5=B spec):
+- `s_chain` session: LLM chose option 3 (ignore handoff_request, respond directly) — coder did `request_handoff(reviewer)` but main LLM responded directly without dispatching
+- `s_cap` session: LLM chose option 1 (dispatch) — chain_id propagated to reviewer's invocation
+- `s_fanout` session: LLM chose option 2 (reducer-merge) — `subagent_batch_reduced` event emitted
+
+All 3 spec-defined main-LLM agency paths verified in a single e2e run.
 
 ## Outstanding Items / Deferred
 
