@@ -295,3 +295,121 @@ class TestSubAgentManifestInjected:
 
         assert result.outcome == "success"
         assert result.tool_result.metadata is None
+
+
+class TestExecutorAppendsHandoffMarkerToFinalText:
+    @pytest.mark.asyncio
+    async def test_handoff_marker_present_in_final_text_when_pending_handoff(
+        self, tmp_path: Path
+    ) -> None:
+        tools = ToolRegistry()
+        tools.register(RequestHandoffTool())
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="working...",
+                    tool_calls=[
+                        _llm_call(
+                            "1",
+                            "request_handoff",
+                            target="reviewer",
+                            task="review the diff for security issues",
+                            context_hint="focus on auth.py",
+                        )
+                    ],
+                ),
+            ]
+        )
+        registry = _registry_with("reviewer", "coder")
+        ctx = _ctx(tmp_path, registry=registry)
+
+        result = await _executor(tools, llm).run(
+            _coder_manifest(), "write code", ctx, call_id="x"
+        )
+
+        text = result.tool_result.content[0].text
+        assert "[HANDOFF_REQUEST]" in text
+        assert "target: reviewer" in text
+        assert "task: review the diff for security issues" in text
+        assert "context_hint: focus on auth.py" in text
+        assert "[/HANDOFF_REQUEST]" in text
+
+    @pytest.mark.asyncio
+    async def test_handoff_marker_omits_context_hint_when_absent(
+        self, tmp_path: Path
+    ) -> None:
+        tools = ToolRegistry()
+        tools.register(RequestHandoffTool())
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="working...",
+                    tool_calls=[
+                        _llm_call(
+                            "1",
+                            "request_handoff",
+                            target="reviewer",
+                            task="review the diff for security",
+                        )
+                    ],
+                ),
+            ]
+        )
+        registry = _registry_with("reviewer", "coder")
+        ctx = _ctx(tmp_path, registry=registry)
+
+        result = await _executor(tools, llm).run(
+            _coder_manifest(), "write code", ctx, call_id="x"
+        )
+
+        text = result.tool_result.content[0].text
+        assert "[HANDOFF_REQUEST]" in text
+        assert "context_hint:" not in text
+
+    @pytest.mark.asyncio
+    async def test_no_handoff_marker_when_no_pending_handoff(
+        self, tmp_path: Path
+    ) -> None:
+        tools = ToolRegistry()
+        llm = _ScriptedLLM([_StubLLMResponse(text="all done with the work")])
+        ctx = _ctx(tmp_path)
+
+        result = await _executor(tools, llm).run(
+            _coder_manifest(), "write code", ctx, call_id="x"
+        )
+
+        text = result.tool_result.content[0].text
+        assert text == "all done with the work"
+        assert "HANDOFF_REQUEST" not in text
+
+    @pytest.mark.asyncio
+    async def test_handoff_marker_preserves_final_text_prefix(
+        self, tmp_path: Path
+    ) -> None:
+        tools = ToolRegistry()
+        tools.register(RequestHandoffTool())
+        llm = _ScriptedLLM(
+            [
+                _StubLLMResponse(
+                    text="here is my work; deferring next step",
+                    tool_calls=[
+                        _llm_call(
+                            "1",
+                            "request_handoff",
+                            target="reviewer",
+                            task="review the diff carefully",
+                        )
+                    ],
+                ),
+            ]
+        )
+        registry = _registry_with("reviewer", "coder")
+        ctx = _ctx(tmp_path, registry=registry)
+
+        result = await _executor(tools, llm).run(
+            _coder_manifest(), "write code", ctx, call_id="x"
+        )
+
+        text = result.tool_result.content[0].text
+        assert text.startswith("here is my work; deferring next step\n")
+        assert text.endswith("[/HANDOFF_REQUEST]")

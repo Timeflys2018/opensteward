@@ -134,21 +134,18 @@ _SUBAGENT_ADVISORY_TEXT = (
 
 _PHASE3_HANDOFF_ADVISORY_TEXT = (
     "\n\n## Cross-Agent Handoff\n"
-    "Sub-agents may emit request_handoff; their ToolResults then carry "
-    "handoff_request metadata. You may (1) dispatch the suggested sub_agent "
-    "— runtime propagates handoff_chain_id; (2) merge several via "
-    "reduce_subagent_results then dispatch one — audit records "
-    "merged_from_chains; (3) ignore. A configurable hop cap exists (default 5); "
-    "exceeding returns an error_result."
+    "Sub-agents may emit request_handoff; the ToolResult final_text ends "
+    "with a [HANDOFF_REQUEST] block (target/task/context_hint). You may "
+    "(1) dispatch the suggested sub_agent — copy task VERBATIM so runtime "
+    "propagates handoff_chain_id; (2) merge via reduce_subagent_results "
+    "(audit records merged_from_chains); (3) ignore. Hop cap applies."
 )
 
 _PHASE3_HANDOFF_DISABLED_ADVISORY_TEXT = (
     "\n\n## Cross-Agent Handoff (administratively limited)\n"
-    "Handoffs are administratively limited to chain length 1 — request_handoff "
-    "calls from sub-agents will fail at dispatch. DO NOT attempt to dispatch "
-    "the suggested sub_agent (option 1 always fails in this mode). Treat all "
-    "sub-agents as terminal: when you receive handoff_request metadata, "
-    "respond directly to the user (option 3) without further handoffs."
+    "Handoffs limited to chain length 1 — request_handoff fails at dispatch. "
+    "DO NOT attempt to dispatch the suggested sub_agent. Treat sub-agents as "
+    "terminal: when you receive a [HANDOFF_REQUEST] block, respond directly."
 )
 
 

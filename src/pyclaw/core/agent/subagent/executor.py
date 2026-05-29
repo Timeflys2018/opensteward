@@ -178,9 +178,17 @@ class SubAgentExecutor:
         metadata = (
             {"handoff_request": pending_handoff} if pending_handoff is not None else None
         )
+        # Phase 3 P0: `metadata` is a sidecar that never reaches the LLM
+        # (tool_result_to_llm_content reads only content[].text). The marker
+        # surfaces handoff target/task into final_text so the main LLM can
+        # dispatch with the verbatim task string for deterministic LCS match.
+        # V1 byte-identical: appended ONLY when pending_handoff is not None.
+        text_with_marker = final_text
+        if pending_handoff is not None:
+            text_with_marker = _append_handoff_marker(final_text, pending_handoff)
         tool_result = ToolResult(
             tool_call_id=call_id,
-            content=[TextBlock(text=final_text)],
+            content=[TextBlock(text=text_with_marker)],
             is_error=outcome != "success",
             metadata=metadata,
         )
@@ -701,6 +709,27 @@ class SubAgentExecutor:
     @staticmethod
     def _count_assistant_turns(messages: list[dict[str, Any]]) -> int:
         return sum(1 for m in messages if m.get("role") == "assistant")
+
+
+def _append_handoff_marker(
+    final_text: str, pending_handoff: dict[str, Any]
+) -> str:
+    target = pending_handoff.get("target", "")
+    task = pending_handoff.get("task", "")
+    context_hint = pending_handoff.get("context_hint")
+    lines = [
+        "",
+        "[HANDOFF_REQUEST]",
+        f"target: {target}",
+        f"task: {task}",
+    ]
+    if context_hint:
+        lines.append(f"context_hint: {context_hint}")
+    lines.append("[/HANDOFF_REQUEST]")
+    suffix = "\n".join(lines)
+    if final_text:
+        return f"{final_text}\n{suffix}"
+    return suffix.lstrip("\n")
 
 
 __all__ = ["SubAgentExecutor", "SubAgentRunResult"]
