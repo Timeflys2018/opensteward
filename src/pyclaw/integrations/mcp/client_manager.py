@@ -433,10 +433,13 @@ class MCPClientManager:
             return RestartResult(ok=False, reason=f"server {name!r} disabled")
         async with self._get_lock(name):
             old_adapters = list(self._adapters.get(name, []))
+            old_session = self._sessions.pop(name, None)
             for adapter in old_adapters:
                 if self._registry is not None:
                     self._registry.unregister(adapter.name)
             self._adapters[name] = []
+            if old_session is not None:
+                self._remove_session_components(old_session)
 
         await self._connect_one(name, config)
 
@@ -461,6 +464,18 @@ class MCPClientManager:
             elif status == "literal" and raw_value:
                 joined = joined.replace(raw_value, "<REDACTED>")
         return joined
+
+    def _remove_session_components(self, session: "mcp.ClientSession") -> None:
+        component_names = self._group._sessions.pop(session, None)
+        if component_names is None:
+            return
+        for prompt in component_names.prompts:
+            self._group._prompts.pop(prompt, None)
+        for resource in component_names.resources:
+            self._group._resources.pop(resource, None)
+        for tool in component_names.tools:
+            self._group._tools.pop(tool, None)
+            self._group._tool_to_session.pop(tool, None)
 
     def list_servers(self) -> list[ServerStatus]:
         return [self._servers[name] for name in self._settings.servers]

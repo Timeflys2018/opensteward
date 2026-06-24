@@ -20,7 +20,7 @@ import asyncio
 import errno
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import anyio
@@ -37,6 +37,7 @@ from pyclaw.integrations.mcp.adapter import MCPToolAdapter
 from pyclaw.integrations.mcp.client_manager import MCPClientManager, ServerStatus
 from pyclaw.integrations.mcp.errors import MCPServerDeadError
 from pyclaw.integrations.mcp.settings import McpServerConfig, McpSettings
+from pyclaw.models import TextBlock, ToolResult
 
 
 def _make_remote_tool(name: str, read_only: bool = True) -> mcp_types.Tool:
@@ -53,6 +54,12 @@ def _make_call_result(text: str = "ok") -> mcp_types.CallToolResult:
         content=[mcp_types.TextContent(type="text", text=text)],
         isError=False,
     )
+
+
+def _first_text(result: ToolResult) -> str:
+    block = result.content[0]
+    assert isinstance(block, TextBlock)
+    return block.text
 
 
 def _make_adapter(server_name: str, tool_name: str, group: Any) -> MCPToolAdapter:
@@ -117,10 +124,10 @@ class TestParallelGatherSurvivesDeadServer:
 
         assert len(results) == 2
         assert not results[0].is_error
-        assert "filesystem-result" in results[0].content[0].text
+        assert "filesystem-result" in _first_text(results[0])
         assert results[1].is_error
-        assert "github" in results[1].content[0].text
-        assert "unavailable" in results[1].content[0].text
+        assert "github" in _first_text(results[1])
+        assert "unavailable" in _first_text(results[1])
 
         assert ("mcp:death:github", "mcp") in spawned
 
@@ -159,7 +166,7 @@ class TestParallelGatherSurvivesDeadServer:
 
         assert len(results) == 2
         assert all(r.is_error for r in results)
-        assert all("github" in r.content[0].text for r in results)
+        assert all("github" in _first_text(r) for r in results)
         assert spawn_calls.count("mcp:death:github") == 2
 
 
@@ -221,6 +228,60 @@ class TestRestartFailureRemovesOldAdapters:
         assert registry.get("flaky:old_tool") is None
         assert manager._adapters.get("flaky") == []
         assert manager._servers["flaky"].status == "failed"
+
+    @pytest.mark.asyncio
+    async def test_restart_disconnects_old_session_before_reconnect(self, task_manager):
+        cfg = McpServerConfig(command="echo", connect_timeout_seconds=0.5)
+        settings = McpSettings(enabled=True, servers={"knowme": cfg})
+        manager = MCPClientManager(settings, task_manager=task_manager)
+
+        registry = ToolRegistry()
+        manager.attach_and_register(registry)
+
+        old_session = object()
+        old_group = MagicMock()
+        existing = _make_adapter("knowme", "search", old_group)
+        manager._adapters["knowme"] = [existing]
+        manager._sessions["knowme"] = old_session
+        registry.register(existing)
+        manager._servers["knowme"] = ServerStatus(
+            name="knowme",
+            status="connected",
+            tool_count=1,
+            last_connect_at=datetime.now(timezone.utc),
+        )
+
+        component_names = manager._group._ComponentNames()
+        component_names.tools.add("search")
+        manager._group._sessions[cast(Any, old_session)] = component_names
+        manager._group._tools["search"] = _make_remote_tool("search")
+        manager._group._tool_to_session["search"] = cast(Any, old_session)
+
+        async def reconnect(name, config):
+            if "search" in manager._group._tools:
+                manager._servers[name] = ServerStatus(
+                    name=name,
+                    status="failed",
+                    reason="tool name collision: old session still registered",
+                )
+                return
+            manager._servers[name] = ServerStatus(
+                name=name,
+                status="connected",
+                tool_count=1,
+                last_connect_at=datetime.now(timezone.utc),
+            )
+
+        manager._connect_one = reconnect
+
+        result = await manager.restart_server("knowme")
+
+        assert result.ok is True
+        assert manager._sessions.get("knowme") is None
+        assert cast(Any, old_session) not in manager._group._sessions
+        assert "search" not in manager._group._tools
+        assert "search" not in manager._group._tool_to_session
+        assert registry.get("knowme:search") is None
 
 
 class TestHandleServerDeathIdempotent:
