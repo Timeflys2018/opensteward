@@ -6,6 +6,26 @@ publish numbered versions; entries are dated and grouped by OpenSpec change.
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-08-05
+
+### `add-pip-installable-webui` — pip 安装即可用 Web UI
+
+`pip install zeyi` 现在自带 React SPA 前端，不再需要 git clone + npm build。
+
+#### Added
+
+- **wheel 打包 `web/dist/`** — `pyproject.toml` force-include 前端构建产物，`pip install zeyi` 后 `zeyi` 命令直接启动完整 Web UI（不再是 404）。
+- **`zeyi webui` CLI 子命令** — 显式别名，向后兼容 `zeyi`（无参 = 起 server + UI）。argparse subparser 可扩展未来子命令。
+- **`--port` / `--host` CLI flags** — 端口优先级链：CLI > `PORT` env > `zeyi.json server.port` > 默认 8000。`--port 0` 支持随机端口（`is not None` 检查，非 `or`）。
+- **`scripts/build.sh`** — 发布构建脚本，强制 `npm run build` → `python -m build` 顺序，并验证 wheel 含 `index.html`。
+- **`scripts/install.sh`** — `curl | bash` 一键安装：检测 Python 3.12+ → 建 `~/.zeyi/venv` → pip install → `~/.local/bin/zeyi` wrapper。
+- **`src/zeyi/cli_args.py`** — CLI 解析独立模块，不拉 FastAPI/uvicorn 依赖链，可单独测试。
+- **11 个 TDD 测试** — 端口优先级、host、webui 子命令、`--port 0` 边界、短 flag `-p`。
+
+#### Fixed
+
+- **`app.py` SPA 路径解析** — 从硬编码源码树路径改为包内优先（`zeyi/web/dist`）+ dev fallback（`../../web/dist`），pip 安装和 dev 模式都正确解析。
+
 ### `add-multi-agent-delegate-v15-phase3` — V1.5 Phase 3 (cross-agent handoff)
 
 Phase 3 of V1.5 multi-agent delegate: supervisor-mediated structured

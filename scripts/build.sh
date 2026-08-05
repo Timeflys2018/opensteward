@@ -11,12 +11,12 @@ fi
 npm run build
 cd ..
 
-echo "Building wheel..."
-python -m build --wheel
+echo "Building wheel + sdist..."
+python -m build
 
 echo "Verifying wheel contains frontend..."
-WHEEL=$(ls dist/zeyi-*.whl | tail -1)
-if ! unzip -l "$WHEEL" | grep -q "zeyi/web/dist/index.html"; then
+WHEEL=$(ls -1 dist/zeyi-*.whl 2>/dev/null | sort -V | tail -1)
+if [ -z "$WHEEL" ] || ! unzip -l "$WHEEL" 2>/dev/null | grep -q "zeyi/web/dist/index.html"; then
   echo "ERROR: wheel does not contain zeyi/web/dist/index.html" >&2
   exit 1
 fi
