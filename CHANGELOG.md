@@ -6,6 +6,13 @@ publish numbered versions; entries are dated and grouped by OpenSpec change.
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-08-05
+
+### Fixed
+
+- **redis 延迟导入** — 5 个文件（`infra/redis.py`、`storage/lock/redis.py`、`storage/lock/mutex.py`、`storage/workspace/redis.py`、`storage/session/redis.py`）顶层 `import redis.asyncio` 导致 `pip install zeyi`（无 extras）import 失败。改为 TYPE_CHECKING + 函数内延迟导入，`pip install zeyi` 现在无需 `redis` 包即可 import，InMemory fallback 照常工作。
+- **`/help` 命令展示** — 从纯文本空格 `ljust` 对齐改为 markdown 表格，Web 端 MarkdownRenderer 渲染为带边框/padding 的 HTML table，不再因空格压缩而错位。
+
 ## [0.2.1] — 2026-08-05
 
 ### `add-pip-installable-webui` — pip 安装即可用 Web UI
