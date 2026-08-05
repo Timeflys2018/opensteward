@@ -82,6 +82,9 @@ export default function MessageBubble({ message, isStreaming, onRetry }: Props) 
       isStreaming === true)
 
   const { text, images } = splitMessageContent(message.content)
+  const timeStr = message.timestamp
+    ? new Date(message.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    : ''
 
   return (
     <div className={`flex w-full mb-6 ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -90,6 +93,11 @@ export default function MessageBubble({ message, isStreaming, onRetry }: Props) 
           <span className="text-xs font-medium text-[var(--c-text-secondary)] uppercase tracking-wide">
             {isUser ? 'You' : '🐾 Zeyi'}
           </span>
+          {timeStr && (
+            <span className="text-[10px] text-[var(--c-text-secondary)]/60 tabular-nums">
+              {timeStr}
+            </span>
+          )}
         </div>
 
         {hasTrace && (
