@@ -557,28 +557,32 @@ async def cmd_help(args: str, ctx: CommandContext) -> None:
     grouped = registry.list_by_category()
 
     has_idle_locked = False
-    lines = ["📖 Zeyi 命令帮助", ""]
+    lines = ["## 📖 Zeyi 命令帮助", ""]
     for category in sorted(grouped.keys()):
-        lines.append(f"📂 {category}")
+        lines.append(f"### 📂 {category}")
+        lines.append("")
+        lines.append("| 命令 | 参数 | 说明 |")
+        lines.append("| --- | --- | --- |")
         for spec in grouped[category]:
-            args_part = spec.args_hint
-            args_padded = (args_part + " ").ljust(23) if args_part else "".ljust(23)
-            help_part = spec.help_text
+            cmd_cell = spec.name
             if spec.aliases:
-                alias_str = ", ".join(spec.aliases)
-                help_part = f"{help_part} (别名: {alias_str})"
+                cmd_cell += f" *(别名: {', '.join(spec.aliases)})*"
             if spec.requires_idle:
-                help_part = f"{help_part} 🔒"
+                cmd_cell += " 🔒"
                 has_idle_locked = True
-            lines.append(f"  {spec.name} {args_padded}{help_part}")
+            lines.append(f"| `{cmd_cell}` | {spec.args_hint or '—'} | {spec.help_text} |")
         lines.append("")
 
-    lines.append("⚡ Runtime Operations（运行时控制，不进队列）")
-    lines.append(f"  /stop {''.ljust(22)}停止当前运行")
+    lines.append("### ⚡ Runtime Operations")
+    lines.append("")
+    lines.append("| 命令 | 参数 | 说明 |")
+    lines.append("| --- | --- | --- |")
+    lines.append("| `/stop` | — | 停止当前运行（不进队列） |")
     lines.append("")
 
     if has_idle_locked:
-        lines.append("提示：🔒 标记的命令需要 runner 闲置时执行")
+        lines.append("> 💡 🔒 标记的命令需要 runner 闲置时执行")
+        lines.append("")
 
     await ctx.reply("\n".join(lines).rstrip() + "\n")
 

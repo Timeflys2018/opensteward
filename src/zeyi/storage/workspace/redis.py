@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-import redis.asyncio as aioredis
-
 
 class RedisWorkspaceStore:
-    def __init__(self, client: aioredis.Redis, key_prefix: str = "zeyi:") -> None:
+    def __init__(self, client, key_prefix: str = "zeyi:") -> None:
         self._client = client
         self._prefix = key_prefix
 

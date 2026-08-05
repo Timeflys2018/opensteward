@@ -16,8 +16,6 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING
 
-import redis.exceptions
-
 from zeyi.storage.lock.redis import LockLostError
 
 if TYPE_CHECKING:
@@ -168,6 +166,8 @@ class DistributedMutex:
         ``LockLostError`` (which terminates the task). On cancellation: re-raise
         ``CancelledError`` so TaskManager can observe clean shutdown.
         """
+        import redis.exceptions as _redis_exc
+
         assert self._lock_lost_event is not None
         assert self._token is not None
         try:
@@ -181,8 +181,8 @@ class DistributedMutex:
                     )
                 except (
                     TimeoutError,
-                    redis.exceptions.ConnectionError,
-                    redis.exceptions.TimeoutError,
+                    _redis_exc.ConnectionError,
+                    _redis_exc.TimeoutError,
                     OSError,
                 ) as exc:
                     self._lock_lost_event.set()

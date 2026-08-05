@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 import logging
 import time
+from typing import TYPE_CHECKING
 
-import redis.asyncio as aioredis
+if TYPE_CHECKING:
+    import redis.asyncio as aioredis
 
 from zeyi.models import SessionEntry, SessionHeader, SessionTree
 from zeyi.models.session import (

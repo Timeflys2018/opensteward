@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import logging
 
-import redis.asyncio as aioredis
-
 from zeyi.infra.settings import RedisSettings
 
 logger = logging.getLogger(__name__)
 
 
-async def get_client(settings: RedisSettings) -> aioredis.Redis:
+async def get_client(settings: RedisSettings):
+    import redis.asyncio as aioredis
+
     url = settings.build_url()
-    client: aioredis.Redis = aioredis.from_url(
+    client = aioredis.from_url(
         url,
         decode_responses=True,
         encoding="utf-8",
@@ -19,14 +19,14 @@ async def get_client(settings: RedisSettings) -> aioredis.Redis:
     return client
 
 
-async def close_client(client: aioredis.Redis) -> None:
+async def close_client(client) -> None:
     try:
         await client.aclose()
     except Exception:
         logger.exception("error closing Redis client")
 
 
-async def ping(client: aioredis.Redis) -> bool:
+async def ping(client) -> bool:
     try:
         return await client.ping()
     except Exception:
