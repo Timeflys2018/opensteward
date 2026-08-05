@@ -600,7 +600,11 @@ def create_app() -> FastAPI:
         app.include_router(openai_router)
         app.include_router(admin_router)
 
-        spa_dir = Path(__file__).resolve().parent.parent.parent / "web" / "dist"
+        # pip install: site-packages/zeyi/web/dist; dev: src/zeyi/../../web/dist
+        _pkg = Path(__file__).resolve().parent
+        spa_dir = _pkg / "web" / "dist"
+        if not spa_dir.is_dir():
+            spa_dir = _pkg.parent.parent / "web" / "dist"
         if spa_dir.is_dir():
             from zeyi.channels.web.spa import SPAStaticFiles
 
@@ -640,12 +644,19 @@ def _install_access_log_filter() -> None:
     access_logger.addFilter(_DropStaticAssets())
 
 
+def _parse_cli_args(argv: list[str] | None = None):
+    from zeyi.cli_args import parse_cli_args
+    return parse_cli_args(argv)
+
+
 def main() -> None:
     import uvicorn
 
+    args = _parse_cli_args()
     settings = load_settings()
-    port = int(os.environ.get("PORT", settings.server.port))
-    host = os.environ.get("HOST", settings.server.host)
+
+    port = args.port if args.port is not None else int(os.environ.get("PORT", settings.server.port))
+    host = args.host or os.environ.get("HOST", settings.server.host)
     _install_access_log_filter()
     uvicorn.run("zeyi.app:create_app", factory=True, host=host, port=port, reload=True)
 
