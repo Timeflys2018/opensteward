@@ -4,9 +4,9 @@ import type { Theme } from '../types'
 const THEME_KEY = 'zeyi-theme'
 
 function loadInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark'
+  if (typeof window === 'undefined') return 'light'
   const stored = window.localStorage.getItem(THEME_KEY)
-  return stored === 'light' ? 'light' : 'dark'
+  return stored === 'dark' ? 'dark' : 'light'
 }
 
 function applyThemeToDOM(theme: Theme): void {

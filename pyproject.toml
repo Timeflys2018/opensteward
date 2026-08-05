@@ -1,6 +1,6 @@
 [project]
 name = "zeyi"
-version = "0.2.3"
+version = "0.2.4"
 description = "Python rewrite of OpenClaw - a multi-channel AI assistant gateway with compute-storage separation"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
