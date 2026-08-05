@@ -174,9 +174,12 @@ class AsyncPyClaw:
             lock_manager=self._lock_manager,
         )
 
-        for tool in self._user_tools:
-            self._deps.tools.register(tool)
-        for hook in self._user_hooks:
+        for tool in self.tools._pending:
+            try:
+                self._deps.tools.register(tool)
+            except ValueError:
+                pass
+        for hook in self.hooks._pending:
             self._deps.hooks.register(hook)
 
         return self._deps

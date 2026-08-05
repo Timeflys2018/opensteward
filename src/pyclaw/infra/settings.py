@@ -659,7 +659,14 @@ def _ensure_example_config() -> Path:
     return user_example if user_example.is_file() else bundled
 
 
-def load_settings() -> Settings:
+def load_settings(config_path: str | Path | None = None) -> Settings:
+    if config_path is not None:
+        path = Path(config_path).expanduser()
+        if not path.is_file():
+            raise FileNotFoundError(f"Config file not found: {path}")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return Settings.model_validate(data)
+
     config_file = find_config_file()
     if config_file is None:
         example_path = _ensure_example_config()

@@ -115,20 +115,54 @@ Web 渠道开箱即用：流式聊天（含执行轨迹面板：工具调用 + �
 
 > 📖 **更多**：调整三档权限模型（`read-only` / `approval` / `yolo`）见 [权限指南](./docs/zh/permissions.md)。挂 MCP 服务器（GitHub、filesystem 等）见 [MCP 指南](./docs/zh/mcp.md)。多用户团队部署 + per-user tier 隔离见 [多用户部署](./docs/zh/multi-user-deployment.md)。
 
-### 作为库使用
+### 作为库使用（SDK）
 
 ```python
-from pyclaw.core.agent.factory import build_agent_runner
-from pyclaw.infra.settings import load_settings
+import pyclaw
+import asyncio
 
-settings = load_settings("configs/pyclaw.json")
-runner = build_agent_runner(settings)
+async def main():
+    # 零配置启动 — 只需 API key
+    client = pyclaw.AsyncPyClaw(api_key="sk-xxx", model="gpt-4o")
+    
+    # 一次性调用
+    response = await client.run("帮我看一下这个 Python 报错...")
+    print(response.text)
+    
+    # 流式调用
+    async for event in client.stream("帮我写个排序算法"):
+        match event:
+            case pyclaw.TextChunk(text=t):
+                print(t, end="", flush=True)
+            case pyclaw.Done(usage=u):
+                print(f"\nTokens: {u}")
+    
+    # 自定义工具
+    @client.tools.register(name="query_db", description="查询数据库")
+    async def query_db(sql: str, limit: int = 10) -> str:
+        return f"执行了 {sql}，返回 {limit} 行"
+    
+    # 记忆操作
+    await client.memory.memorize(session_key="user:alice", content="Alice 偏好 Python 3.12")
+    results = await client.memory.search(session_key="user:alice", query="Alice 喜欢什么")
+    
+    await client.close()
 
-async for event in runner.run("帮我看一下这个 Python 报错..."):
-    print(event)
+asyncio.run(main())
 ```
 
-> 📖 **更多**：Settings 类型、Hook、Agent 主循环 API 见 [架构决策](./docs/zh/architecture-decisions.md)（D1–D26）和 [Context Engine](./docs/zh/context-engine.md)。
+**同步版**（适合脚本）：
+
+```python
+import pyclaw
+
+client = pyclaw.PyClaw(api_key="sk-xxx", model="gpt-4o")
+response = client.run("你好")
+print(response.text)
+client.close()
+```
+
+> 📖 **更多示例**：见 [`examples/`](./examples/) 目录（quickstart / custom_tool / memory / embedded_fastapi / sync_usage）。
 
 ---
 
