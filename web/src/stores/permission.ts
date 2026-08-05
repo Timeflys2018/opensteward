@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 export type PermissionTier = 'read-only' | 'approval' | 'yolo'
 
-const STORAGE_KEY = 'pyclaw-permission-tier'
+const STORAGE_KEY = 'zeyi-permission-tier'
 const VALID_TIERS: readonly PermissionTier[] = [
   'read-only',
   'approval',

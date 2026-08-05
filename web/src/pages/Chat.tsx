@@ -363,7 +363,7 @@ export default function Chat() {
     <div className="h-screen flex flex-col bg-[var(--c-bg)] text-[var(--c-text)]">
       <header className="flex items-center justify-between h-13 px-4 shrink-0 bg-[var(--c-bg)]">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-display font-semibold tracking-tight">🐾 PyClaw</span>
+          <span className="text-sm font-display font-semibold tracking-tight">🐾 Zeyi</span>
           {wsIndicator}
         </div>
         <div className="flex items-center gap-1">

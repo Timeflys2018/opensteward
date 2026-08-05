@@ -107,12 +107,15 @@ async def format_session_status(
         deps.llm.default_model if hasattr(deps, "llm") else "unknown"
     )
     lines = [
-        "📊 **会话状态**",
-        f"SessionKey: `{session_key}`",
-        f"SessionId:  `...{short_id}`",
-        f"消息数:     {msg_count}",
-        f"模型:       {model}",
-        f"创建时间:   {created_at[:19].replace('T', ' ')}",
+        "## 📊 会话状态",
+        "",
+        "| 属性 | 值 |",
+        "| --- | --- |",
+        f"| SessionKey | `{session_key}` |",
+        f"| SessionId | `...{short_id}` |",
+        f"| 消息数 | {msg_count} |",
+        f"| 模型 | {model} |",
+        f"| 创建时间 | {created_at[:19].replace('T', ' ')} |",
     ]
 
     if channel == "feishu":
@@ -121,12 +124,15 @@ async def format_session_status(
         override = await get_session_tier(redis_client, session_key)
         effective = override or (channel_default_tier or "approval")
         source = "session" if override else "default"
-        lines.append(f"Tier:       `{effective}` ({source})  — `/tier` 切换")
+        lines.append(f"| Tier | `{effective}` ({source}) — `/tier` 切换 |")
 
     if worker_registry is not None:
         lines.append("")
-        lines.append("🏗️ **集群**")
-        lines.append(f"Worker:     `{worker_registry.worker_id}`")
+        lines.append("### 🏗️ 集群")
+        lines.append("")
+        lines.append("| 属性 | 值 |")
+        lines.append("| --- | --- |")
+        lines.append(f"| Worker | `{worker_registry.worker_id}` |")
         if gateway_router is not None and worker_registry.available:
             try:
                 owner = await gateway_router.affinity.resolve(session_key)
@@ -136,7 +142,7 @@ async def format_session_status(
                     affinity_str = "本 worker ✅"
                 else:
                     affinity_str = f"`{owner}`"
-                lines.append(f"Affinity:   {affinity_str}")
+                lines.append(f"| Affinity | {affinity_str} |")
             except Exception:
                 logger.warning("failed to resolve affinity for /status", exc_info=True)
         if worker_registry.available:
@@ -150,7 +156,7 @@ async def format_session_status(
                     detail += f" / {stale} stale"
                 if dead:
                     detail += f" / {dead} dead"
-                lines.append(f"Cluster:    {detail}")
+                lines.append(f"| Cluster | {detail} |")
             except Exception:
                 logger.warning("failed to read cluster info for /status", exc_info=True)
 

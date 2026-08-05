@@ -13,8 +13,8 @@ const SUGGESTIONS: SuggestionPrompt[] = [
     icon: Sparkles,
   },
   {
-    label: 'Explain PyClaw memory',
-    prompt: '解释一下 PyClaw 的 4 层记忆系统是怎么工作的。',
+    label: 'Explain Zeyi memory',
+    prompt: '解释一下 Zeyi 的 4 层记忆系统是怎么工作的。',
     icon: Brain,
   },
   {

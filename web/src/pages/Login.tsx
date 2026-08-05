@@ -23,7 +23,7 @@ export default function Login() {
             <Terminal size={22} strokeWidth={2.5} />
           </div>
           <h1 className="text-2xl font-display font-semibold tracking-tight text-[var(--c-text)]">
-            PyClaw
+            Zeyi
           </h1>
         </div>
 

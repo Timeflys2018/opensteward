@@ -88,7 +88,7 @@ export default function MessageBubble({ message, isStreaming, onRetry }: Props) 
       <div className={`max-w-[80%] ${isUser ? 'items-end' : 'items-start'} min-w-0`}>
         <div className={`flex items-center gap-2 mb-1 ${isUser ? 'justify-end' : 'justify-start'}`}>
           <span className="text-xs font-medium text-[var(--c-text-secondary)] uppercase tracking-wide">
-            {isUser ? 'You' : '🐾 PyClaw'}
+            {isUser ? 'You' : '🐾 Zeyi'}
           </span>
         </div>
 

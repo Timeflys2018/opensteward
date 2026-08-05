@@ -44,7 +44,7 @@ async def test_model_override_set_displays_override() -> None:
 
     output = await format_session_status("user1", "web:user1:s:abc123", deps)
 
-    assert "模型:       anthropic/ppio/pa/claude-opus-4-6" in output
+    assert "anthropic/ppio/pa/claude-opus-4-6" in output
     assert "claude-sonnet-4-6" not in output
 
 
@@ -57,7 +57,7 @@ async def test_model_override_falsy_falls_back_to_default(override: str | None) 
 
     output = await format_session_status("user1", "web:user1:s:abc123", deps)
 
-    assert "模型:       anthropic/ppio/pa/claude-sonnet-4-6" in output
+    assert "anthropic/ppio/pa/claude-sonnet-4-6" in output
 
 
 @pytest.mark.asyncio
@@ -67,9 +67,9 @@ async def test_tree_none_falls_back_to_default() -> None:
 
     output = await format_session_status("user1", "web:user1:s:abc123", deps)
 
-    assert "模型:       anthropic/ppio/pa/claude-sonnet-4-6" in output
-    assert "创建时间:   unknown" in output
-    assert "消息数:     0" in output
+    assert "anthropic/ppio/pa/claude-sonnet-4-6" in output
+    assert "unknown" in output
+    assert "| 消息数 | 0 |" in output
 
 
 @pytest.mark.asyncio
@@ -93,4 +93,4 @@ async def test_deps_llm_missing_with_or_without_override(
 
     output = await format_session_status("user1", "web:user1:s:abc123", deps)
 
-    assert f"模型:       {expected_model}" in output
+    assert expected_model in output

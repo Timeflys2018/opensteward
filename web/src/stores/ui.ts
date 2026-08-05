@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Theme } from '../types'
 
-const THEME_KEY = 'pyclaw-theme'
+const THEME_KEY = 'zeyi-theme'
 
 function loadInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark'

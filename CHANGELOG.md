@@ -6,6 +6,13 @@ publish numbered versions; entries are dated and grouped by OpenSpec change.
 
 ## [Unreleased]
 
+## [0.2.3] — 2026-08-05
+
+### Fixed
+
+- **`/status` 命令展示** — 从纯文本空格对齐改为 markdown 表格，Web 端渲染为结构化 HTML table。
+- **Web UI 品牌名残留** — 6 处 "PyClaw" 残留（左上角标题、登录页、消息气泡、空状态建议、localStorage key）全部改为 "Zeyi"。
+
 ## [0.2.2] — 2026-08-05
 
 ### Fixed
