@@ -8,10 +8,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.core.agent.runner import AgentRunnerDeps
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.session_router import SessionRouter
+from unione.core.agent.runner import AgentRunnerDeps
+from unione.infra.task_manager import TaskManager
+from unione.storage.session.base import InMemorySessionStore
 
 # --- 11.2 ---
 
@@ -107,9 +107,9 @@ async def test_shutdown_phase_ordering(caplog: pytest.LogCaptureFixture) -> None
     task_manager.spawn("short-task", _short_task(), category="generic")
     await asyncio.sleep(0)
 
-    logger = logging.getLogger("pyclaw.app")
+    logger = logging.getLogger("unione.app")
 
-    with caplog.at_level(logging.INFO, logger="pyclaw.app"):
+    with caplog.at_level(logging.INFO, logger="unione.app"):
         report = await task_manager.shutdown(grace_s=2.0)
         logger.info(
             "shutdown drain complete: completed=%d cancelled=%d timed_out=%d failed=%d duration=%.2fs",
@@ -121,7 +121,7 @@ async def test_shutdown_phase_ordering(caplog: pytest.LogCaptureFixture) -> None
         )
         logger.info("redis connection closed")
 
-    messages = [r.message for r in caplog.records if r.name == "pyclaw.app"]
+    messages = [r.message for r in caplog.records if r.name == "unione.app"]
     drain_idx = next((i for i, m in enumerate(messages) if "shutdown drain complete" in m), None)
     redis_idx = next((i for i, m in enumerate(messages) if "redis connection closed" in m), None)
 

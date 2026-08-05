@@ -5,12 +5,12 @@ import asyncio
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.channels.web.auth import create_jwt
-from pyclaw.channels.web.routes import set_web_deps, web_router
-from pyclaw.infra.settings import WebSettings
-from pyclaw.models.session import MessageEntry
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.session_router import SessionRouter
+from unione.channels.web.auth import create_jwt
+from unione.channels.web.routes import set_web_deps, web_router
+from unione.infra.settings import WebSettings
+from unione.models.session import MessageEntry
+from unione.storage.session.base import InMemorySessionStore
 
 JWT_SECRET = "test-secret"
 

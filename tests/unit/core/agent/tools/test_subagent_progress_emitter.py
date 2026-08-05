@@ -11,10 +11,10 @@ from collections.abc import Awaitable, Callable
 
 import pytest
 
-from pyclaw.core.agent.tools.subagent_progress_emitter import (
+from unione.core.agent.tools.subagent_progress_emitter import (
     SubagentProgressEmitter,
 )
-from pyclaw.models.agent import SubagentProgressBatch, SubagentProgressItem
+from unione.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 
 def _item(name: str = "oracle", status: str = "tool_running") -> SubagentProgressItem:

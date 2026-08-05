@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from pyclaw.models import TextBlock, ToolResult
+from unione.models import TextBlock, ToolResult
 
 
 class _SlowTool:

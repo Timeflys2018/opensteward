@@ -15,10 +15,10 @@ from unittest.mock import AsyncMock
 import apsw
 import pytest
 
-from pyclaw.core.curator import _scan_single_db
-from pyclaw.storage.memory.base import MemoryEntry
-from pyclaw.storage.memory.jieba_tokenizer import register_jieba_tokenizer
-from pyclaw.storage.memory.sqlite import SqliteMemoryBackend
+from unione.core.curator import _scan_single_db
+from unione.storage.memory.base import MemoryEntry
+from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+from unione.storage.memory.sqlite import SqliteMemoryBackend
 
 
 def _create_procedure_db(db_path: Path, entries: list[dict]) -> None:

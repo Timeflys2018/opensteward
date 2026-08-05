@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from pyclaw.channels.feishu.approval_card import APPROVAL_ACTION_TYPE
-from pyclaw.channels.feishu.approval_registry import FeishuApprovalRegistry
-from pyclaw.channels.feishu.card_callback import make_card_action_handler
+from unione.channels.feishu.approval_card import APPROVAL_ACTION_TYPE
+from unione.channels.feishu.approval_registry import FeishuApprovalRegistry
+from unione.channels.feishu.card_callback import make_card_action_handler
 
 
 def _make_event(

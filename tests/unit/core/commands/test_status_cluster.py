@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.core.commands._helpers import format_session_status
-from pyclaw.models import SessionHeader, SessionTree
+from unione.core.commands._helpers import format_session_status
+from unione.models import SessionHeader, SessionTree
 
 
 def _build_tree() -> SessionTree:

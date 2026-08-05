@@ -6,10 +6,10 @@ from unittest.mock import patch
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.models import AgentRunConfig, Done, PromptBudgetConfig
+from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.models import AgentRunConfig, Done, PromptBudgetConfig
 
 
 class _CapturingLLM(LLMClient):
@@ -45,9 +45,9 @@ class _CapturingLLM(LLMClient):
 
 
 def _force_long_frozen_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
-    from pyclaw.core.agent import system_prompt as sp
+    from unione.core.agent import system_prompt as sp
 
-    long_identity = "You are PyClaw, a multi-channel AI assistant with tool access. " + (
+    long_identity = "You are Unione, a multi-channel AI assistant with tool access. " + (
         "PADDING " * 800
     )
 
@@ -55,7 +55,7 @@ def _force_long_frozen_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def patched_init(self, *args, **kwargs):
         kwargs.setdefault("identity", long_identity)
-        if "identity" in kwargs and kwargs["identity"].startswith("You are PyClaw"):
+        if "identity" in kwargs and kwargs["identity"].startswith("You are Unione"):
             kwargs["identity"] = long_identity
         real_init(self, *args, **kwargs)
 

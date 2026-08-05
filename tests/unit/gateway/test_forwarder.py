@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.gateway.forwarder import ForwardConsumer, ForwardPublisher
+from unione.gateway.forwarder import ForwardConsumer, ForwardPublisher
 
 
 def _make_redis() -> AsyncMock:
@@ -23,7 +23,7 @@ class TestForwardPublisher:
         assert result is True
         redis.publish.assert_called_once()
         args = redis.publish.call_args[0]
-        assert args[0] == "pyclaw:forward:w2"
+        assert args[0] == "unione:forward:w2"
         decoded = json.loads(args[1])
         assert decoded["type"] == "feishu_event"
         assert decoded["session_key"] == "s1"
@@ -46,7 +46,7 @@ class TestForwardPublisher:
 
     def test_channel_for(self) -> None:
         pub = ForwardPublisher(_make_redis())
-        assert pub.channel_for("w-abc") == "pyclaw:forward:w-abc"
+        assert pub.channel_for("w-abc") == "unione:forward:w-abc"
 
 
 class TestForwardConsumer:
@@ -82,7 +82,7 @@ class TestForwardConsumer:
         assert len(received) == 2
         assert received[0]["session_key"] == "s1"
         assert received[1]["session_key"] == "s2"
-        pubsub.subscribe.assert_called_with("pyclaw:forward:w1")
+        pubsub.subscribe.assert_called_with("unione:forward:w1")
 
     @pytest.mark.asyncio
     async def test_invalid_json_skipped(self) -> None:
@@ -168,13 +168,13 @@ class TestForwardConsumer:
         consumer._pubsub = pubsub
         await consumer.stop()
 
-        pubsub.unsubscribe.assert_called_with("pyclaw:forward:w1")
+        pubsub.unsubscribe.assert_called_with("unione:forward:w1")
         pubsub.close.assert_called_once()
         assert consumer._stopping is True
 
     def test_channel_property(self) -> None:
         consumer = ForwardConsumer(_make_redis(), "w-abc", AsyncMock())
-        assert consumer.channel == "pyclaw:forward:w-abc"
+        assert consumer.channel == "unione:forward:w-abc"
 
     def test_channel_with_custom_prefix(self) -> None:
         consumer = ForwardConsumer(_make_redis(), "w-abc", AsyncMock(), prefix="custom:fwd:")

@@ -5,11 +5,11 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMResponse, LLMUsage
-from pyclaw.core.agent.run_control import RunControl
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.core.hooks import HookRegistry
+from unione.core.agent.llm import LLMClient, LLMResponse, LLMUsage
+from unione.core.agent.run_control import RunControl
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.core.hooks import HookRegistry
 
 
 class _FakeLLM(LLMClient):
@@ -21,7 +21,7 @@ class _FakeLLM(LLMClient):
         return self._response
 
     async def stream(self, **_kwargs: Any):
-        from pyclaw.core.agent.llm import LLMStreamChunk
+        from unione.core.agent.llm import LLMStreamChunk
 
         if self._response.text:
             yield LLMStreamChunk(text_delta=self._response.text)
@@ -36,7 +36,7 @@ class _RaisingLLM(LLMClient):
         super().__init__(default_model="fake-model")
 
     async def stream(self, **_kwargs: Any):
-        from pyclaw.core.agent.llm import LLMError
+        from unione.core.agent.llm import LLMError
 
         raise LLMError("boom", "synthetic failure")
         yield  # pragma: no cover
@@ -185,7 +185,7 @@ async def test_hook_exceptions_do_not_abort_run(tmp_path: Path) -> None:
     ):
         events.append(ev)
 
-    from pyclaw.models import Done
+    from unione.models import Done
 
     assert any(isinstance(e, Done) for e in events)
 
@@ -231,7 +231,7 @@ async def test_legacy_hook_without_lifecycle_methods_is_skipped(tmp_path: Path) 
     llm = _FakeLLM(LLMResponse(text="ok", tool_calls=[], usage=_usage(), finish_reason="stop"))
     deps = _build_deps(llm, _LegacyHook())
 
-    from pyclaw.models import Done
+    from unione.models import Done
 
     events = []
     async for ev in run_agent_stream(

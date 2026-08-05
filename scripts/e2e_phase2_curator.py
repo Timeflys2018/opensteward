@@ -8,9 +8,9 @@
   2. **Normal cycle**: scan 归档 10 条 stale → state_store 写入成功
   3. **Exception cycle**: 人为让 scan 抛异常 → unexpected_exception=True + 不崩溃
 
-测试目录: /tmp/pyclaw-phase2-e2e/ (跑完清理)
+测试目录: /tmp/unione-phase2-e2e/ (跑完清理)
 Redis prefix: phase2-e2e: (跑完清理)
-生产 ~/.pyclaw/memory/ 和 pyclaw:* 前缀完全不受影响。
+生产 ~/.unione/memory/ 和 unione:* 前缀完全不受影响。
 
 使用:
   .venv/bin/python scripts/e2e_phase2_curator.py
@@ -30,13 +30,13 @@ from unittest.mock import AsyncMock
 import apsw
 import redis.asyncio as aioredis
 
-from pyclaw.core.curator_cycle import CuratorCycle
-from pyclaw.core.curator_state import CuratorStateStore
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.storage.lock.redis import RedisLockManager
+from unione.core.curator_cycle import CuratorCycle
+from unione.core.curator_state import CuratorStateStore
+from unione.infra.task_manager import TaskManager
+from unione.storage.lock.redis import RedisLockManager
 
 PHASE2_REDIS_PREFIX = "phase2-e2e:"
-PHASE2_MEMORY_DIR = Path("/tmp/pyclaw-phase2-e2e")
+PHASE2_MEMORY_DIR = Path("/tmp/unione-phase2-e2e")
 
 GREEN = "\033[32m"
 RED = "\033[31m"
@@ -59,7 +59,7 @@ class _FakeCuratorSettings:
 
 
 def load_redis_config() -> dict:
-    path = Path(__file__).parent.parent / "configs" / "pyclaw.json"
+    path = Path(__file__).parent.parent / "configs" / "unione.json"
     with open(path) as f:
         return json.load(f)["redis"]
 
@@ -157,7 +157,7 @@ async def run_phase2() -> int:
     print(f"{CYAN}=== Phase 2 E2E: Curator full cycle with real data ==={RESET}")
     cfg = load_redis_config()
     print(f"Redis:     {cfg['host']}:{cfg['port']} (prefix: {PHASE2_REDIS_PREFIX})")
-    print(f"Memory:    {PHASE2_MEMORY_DIR} (isolated from prod ~/.pyclaw/memory)")
+    print(f"Memory:    {PHASE2_MEMORY_DIR} (isolated from prod ~/.unione/memory)")
 
     client = await make_redis_client()
     failures: list[str] = []
@@ -254,7 +254,7 @@ async def run_phase2() -> int:
         # =========================================================
         print(f"\n{CYAN}[Scenario 2] Force scan to throw → unexpected_exception=True{RESET}")
 
-        import pyclaw.core.curator as _curator
+        import unione.core.curator as _curator
         original_scan = _curator.run_curator_scan
 
         async def _failing_scan(*args, **kwargs):

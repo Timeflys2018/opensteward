@@ -4,12 +4,12 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     wrap_tool_with_abort,
 )
-from pyclaw.models import ToolResult
+from unione.models import ToolResult
 
 
 class _ValidTool:
@@ -86,7 +86,7 @@ def test_all_three_classes_accepted() -> None:
 
 
 def test_builtin_tools_have_correct_tool_class() -> None:
-    from pyclaw.core.agent.tools.builtin import BashTool, EditTool, ReadTool, WriteTool
+    from unione.core.agent.tools.builtin import BashTool, EditTool, ReadTool, WriteTool
 
     assert BashTool.tool_class == "write"
     assert ReadTool.tool_class == "read"
@@ -95,9 +95,9 @@ def test_builtin_tools_have_correct_tool_class() -> None:
 
 
 def test_memory_tools_have_correct_tool_class() -> None:
-    from pyclaw.core.agent.tools.forget import ForgetTool
-    from pyclaw.core.agent.tools.memorize import MemorizeTool
-    from pyclaw.core.agent.tools.update_working_memory import UpdateWorkingMemoryTool
+    from unione.core.agent.tools.forget import ForgetTool
+    from unione.core.agent.tools.memorize import MemorizeTool
+    from unione.core.agent.tools.update_working_memory import UpdateWorkingMemoryTool
 
     assert MemorizeTool.tool_class == "memory-write-safe"
     assert ForgetTool.tool_class == "write"
@@ -105,7 +105,7 @@ def test_memory_tools_have_correct_tool_class() -> None:
 
 
 def test_skill_view_tool_class() -> None:
-    from pyclaw.core.agent.tools.skill_view import SkillViewTool
+    from unione.core.agent.tools.skill_view import SkillViewTool
 
     assert SkillViewTool.tool_class == "read"
 

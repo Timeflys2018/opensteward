@@ -4,12 +4,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pyclaw.channels.web.protocol import SERVER_CHAT_DONE
-from pyclaw.channels.web.protocol_ops import (
+from unione.channels.web.protocol import SERVER_CHAT_DONE
+from unione.channels.web.protocol_ops import (
     handle_btw_command,
     handle_steer_command,
 )
-from pyclaw.core.agent.run_control import RunControl
+from unione.core.agent.run_control import RunControl
 
 
 class _FakeSessionQueue:
@@ -30,7 +30,7 @@ def _state_with_queue(rc: RunControl) -> MagicMock:
 
 @pytest.fixture
 def patched_get_session_queue(monkeypatch):
-    from pyclaw.channels.web import chat as chat_mod
+    from unione.channels.web import chat as chat_mod
 
     def fake_get_queue(state):
         return state._test_fake_queue
@@ -51,7 +51,7 @@ def patched_send_event(monkeypatch):
             }
         )
 
-    from pyclaw.channels.web import protocol_ops
+    from unione.channels.web import protocol_ops
 
     monkeypatch.setattr(protocol_ops, "send_event", fake_send)
     return captured

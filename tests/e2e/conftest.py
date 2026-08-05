@@ -5,25 +5,25 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient
-from pyclaw.core.agent.runner import AgentRunnerDeps
-from pyclaw.core.agent.tools.builtin import register_builtin_tools
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.core.agent.tools.workspace import WorkspaceResolver
-from pyclaw.models import WorkspaceConfig
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.agent.llm import LLMClient
+from unione.core.agent.runner import AgentRunnerDeps
+from unione.core.agent.tools.builtin import register_builtin_tools
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.core.agent.tools.workspace import WorkspaceResolver
+from unione.models import WorkspaceConfig
+from unione.storage.session.base import InMemorySessionStore
 
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
-        "e2e: end-to-end tests requiring real LLM API (PYCLAW_LLM_API_KEY env var)",
+        "e2e: end-to-end tests requiring real LLM API (UNIONE_LLM_API_KEY env var)",
     )
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    if not os.environ.get("PYCLAW_LLM_API_KEY"):
-        skip = pytest.mark.skip(reason="PYCLAW_LLM_API_KEY not set")
+    if not os.environ.get("UNIONE_LLM_API_KEY"):
+        skip = pytest.mark.skip(reason="UNIONE_LLM_API_KEY not set")
         for item in items:
             if item.get_closest_marker("e2e"):
                 item.add_marker(skip)
@@ -32,9 +32,9 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 @pytest.fixture(scope="session")
 def llm_client() -> LLMClient:
     return LLMClient(
-        default_model=os.environ.get("PYCLAW_LLM_MODEL", "anthropic/ppio/pa/claude-sonnet-4-6"),
-        api_key=os.environ.get("PYCLAW_LLM_API_KEY"),
-        api_base=os.environ.get("PYCLAW_LLM_API_BASE"),
+        default_model=os.environ.get("UNIONE_LLM_MODEL", "anthropic/ppio/pa/claude-sonnet-4-6"),
+        api_key=os.environ.get("UNIONE_LLM_API_KEY"),
+        api_base=os.environ.get("UNIONE_LLM_API_BASE"),
     )
 
 
@@ -63,8 +63,8 @@ def agent_deps(
     tool_registry: ToolRegistry,
     session_store: InMemorySessionStore,
 ) -> AgentRunnerDeps:
-    from pyclaw.core.hooks import HookRegistry
-    from pyclaw.models import AgentRunConfig
+    from unione.core.hooks import HookRegistry
+    from unione.models import AgentRunConfig
 
     return AgentRunnerDeps(
         llm=llm_client,

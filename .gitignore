@@ -24,8 +24,8 @@ DailyWork/
 .omo/run-continuation/
 .omo/ulw-research/
 
-configs/pyclaw.json
-pyclaw.json
+configs/unione.json
+unione.json
 configs/*.bak-*
 web/.vite/
 node_modules/

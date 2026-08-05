@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from pyclaw.models.agent import TextBlock, ToolResult
+from unione.models.agent import TextBlock, ToolResult
 
 
 class TestToolResultMetadataField:

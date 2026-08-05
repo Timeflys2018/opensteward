@@ -7,7 +7,7 @@ the SubagentProgressBatch events reach the runner's progress sink with items
 carrying populated handoff_chain_id + from_subagent. This is the closest
 automated proxy to manual web UI smoke (Phase K).
 
-Gated on PYCLAW_LLM_API_KEY (auto-skips otherwise).
+Gated on UNIONE_LLM_API_KEY (auto-skips otherwise).
 """
 
 from __future__ import annotations
@@ -18,26 +18,26 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.handoff_store import PendingHandoffStore
-from pyclaw.core.agent.handoff_supervisor import HandoffSupervisor
-from pyclaw.core.agent.llm import LLMClient
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent
-from pyclaw.core.agent.subagent import (
+from unione.core.agent.handoff_store import PendingHandoffStore
+from unione.core.agent.handoff_supervisor import HandoffSupervisor
+from unione.core.agent.llm import LLMClient
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent
+from unione.core.agent.subagent import (
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from pyclaw.core.agent.tools.reduce_subagent_results import (
+from unione.core.agent.tools.reduce_subagent_results import (
     ReduceSubAgentResultsTool,
 )
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.core.agent.tools.request_handoff import RequestHandoffTool
-from pyclaw.core.agent.tools.workspace import WorkspaceResolver
-from pyclaw.core.hooks import HookRegistry
-from pyclaw.infra.settings import SubAgentSettings
-from pyclaw.models import AgentRunConfig, WorkspaceConfig
-from pyclaw.models.agent import SubagentProgressBatch
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.core.agent.tools.request_handoff import RequestHandoffTool
+from unione.core.agent.tools.workspace import WorkspaceResolver
+from unione.core.hooks import HookRegistry
+from unione.infra.settings import SubAgentSettings
+from unione.models import AgentRunConfig, WorkspaceConfig
+from unione.models.agent import SubagentProgressBatch
+from unione.storage.session.base import InMemorySessionStore
 
 pytestmark = pytest.mark.e2e
 
@@ -50,7 +50,7 @@ def _phase31_deps(
     config = WorkspaceConfig(workspaces={"default": str(tmp_path)})
     resolver = WorkspaceResolver(config)
     tools = ToolRegistry()
-    from pyclaw.core.agent.tools.builtin import register_builtin_tools
+    from unione.core.agent.tools.builtin import register_builtin_tools
 
     register_builtin_tools(tools, resolver)
 
@@ -119,7 +119,7 @@ async def test_chain_n1_dispatch_produces_chain_visible_progress_events(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.INFO, logger="pyclaw.audit.subagent")
+    caplog.set_level(logging.INFO, logger="unione.audit.subagent")
     captured: list[SubagentProgressBatch] = []
     deps = _phase31_deps(llm_client, tmp_path, captured)
 

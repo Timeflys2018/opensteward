@@ -7,10 +7,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.core.commands.context import CommandContext
-from pyclaw.core.commands.skills import cmd_skills
-from pyclaw.infra.settings import Settings
-from pyclaw.skills.management import (
+from unione.core.commands.context import CommandContext
+from unione.core.commands.skills import cmd_skills
+from unione.infra.settings import Settings
+from unione.skills.management import (
     DiscoveredSkill,
     EligibilityReport,
     HubSearchResult,
@@ -48,7 +48,7 @@ async def test_skills_usage_without_args() -> None:
 @pytest.mark.asyncio
 async def test_skills_list_empty() -> None:
     reply = AsyncMock()
-    with patch("pyclaw.core.commands.skills.list_discovered", return_value=[]):
+    with patch("unione.core.commands.skills.list_discovered", return_value=[]):
         await cmd_skills("list", _ctx(reply=reply))
     assert "未发现" in reply.await_args[0][0]
 
@@ -72,7 +72,7 @@ async def test_skills_list_with_results() -> None:
             location="/tmp/broken/SKILL.md",
         ),
     ]
-    with patch("pyclaw.core.commands.skills.list_discovered", return_value=skills):
+    with patch("unione.core.commands.skills.list_discovered", return_value=skills):
         await cmd_skills("list", _ctx(reply=reply))
 
     msg = reply.await_args[0][0]
@@ -96,7 +96,7 @@ async def test_skills_search_returns_results() -> None:
         HubSearchResult(slug="github", latest_version="1.2.3", description="GitHub skill"),
     ]
     with patch(
-        "pyclaw.core.commands.skills.search_hub",
+        "unione.core.commands.skills.search_hub",
         new_callable=AsyncMock,
         return_value=results,
     ):
@@ -111,7 +111,7 @@ async def test_skills_search_returns_results() -> None:
 async def test_skills_search_no_results() -> None:
     reply = AsyncMock()
     with patch(
-        "pyclaw.core.commands.skills.search_hub",
+        "unione.core.commands.skills.search_hub",
         new_callable=AsyncMock,
         return_value=[],
     ):
@@ -151,7 +151,7 @@ async def test_skills_install_confirmed(tmp_path: Path) -> None:
     ctx.workspace_base = tmp_path
 
     with patch(
-        "pyclaw.core.commands.skills.install",
+        "unione.core.commands.skills.install",
         new_callable=AsyncMock,
         return_value=InstallResult(ok=True, dest=str(tmp_path / "github"), error=None),
     ):
@@ -166,7 +166,7 @@ async def test_skills_install_failed(tmp_path: Path) -> None:
     ctx.workspace_base = tmp_path
 
     with patch(
-        "pyclaw.core.commands.skills.install",
+        "unione.core.commands.skills.install",
         new_callable=AsyncMock,
         return_value=InstallResult(ok=False, dest=None, error="network error"),
     ):
@@ -178,7 +178,7 @@ async def test_skills_install_failed(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_skills_check_empty() -> None:
     reply = AsyncMock()
-    with patch("pyclaw.core.commands.skills.check_eligibility", return_value=[]):
+    with patch("unione.core.commands.skills.check_eligibility", return_value=[]):
         await cmd_skills("check", _ctx(reply=reply))
     assert "未发现" in reply.await_args[0][0]
 
@@ -186,7 +186,7 @@ async def test_skills_check_empty() -> None:
 @pytest.mark.asyncio
 async def test_skills_check_name_not_found() -> None:
     reply = AsyncMock()
-    with patch("pyclaw.core.commands.skills.check_eligibility", return_value=[]):
+    with patch("unione.core.commands.skills.check_eligibility", return_value=[]):
         await cmd_skills("check nonexistent", _ctx(reply=reply))
     assert "未发现" in reply.await_args[0][0]
 
@@ -198,7 +198,7 @@ async def test_skills_check_with_reports() -> None:
         EligibilityReport(name="good", ok=True, issues=[]),
         EligibilityReport(name="bad", ok=False, issues=["missing bin: foo"]),
     ]
-    with patch("pyclaw.core.commands.skills.check_eligibility", return_value=reports):
+    with patch("unione.core.commands.skills.check_eligibility", return_value=reports):
         await cmd_skills("check", _ctx(reply=reply))
 
     msg = reply.await_args[0][0]

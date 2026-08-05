@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pyclaw.core.utils.xml import xml_escape
-from pyclaw.infra.settings import SkillSettings
-from pyclaw.skills.models import SkillManifest
-from pyclaw.skills.prompt import (
+from unione.core.utils.xml import xml_escape
+from unione.infra.settings import SkillSettings
+from unione.skills.models import SkillManifest
+from unione.skills.prompt import (
     _compact_home_path,
     build_skills_prompt,
     format_skills_compact,
@@ -121,9 +121,9 @@ class TestXmlEscaping:
 class TestHomePathCompaction:
     def test_compacts_home_path(self) -> None:
         home = str(Path.home())
-        path = home + "/.pyclaw/skills/x/SKILL.md"
+        path = home + "/.unione/skills/x/SKILL.md"
         result = _compact_home_path(path)
-        assert result == "~/.pyclaw/skills/x/SKILL.md"
+        assert result == "~/.unione/skills/x/SKILL.md"
 
     def test_leaves_non_home_path_unchanged(self) -> None:
         result = _compact_home_path("/opt/skills/x/SKILL.md")

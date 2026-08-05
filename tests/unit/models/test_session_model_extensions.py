@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pyclaw.models.session import SessionHeader, SessionHistorySummary
+from unione.models.session import SessionHeader, SessionHistorySummary
 
 
 def test_session_header_new_fields_have_defaults() -> None:

@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pyclaw.core.agent.tools.office_read import OfficeReadTool
-from pyclaw.core.agent.tools.registry import ToolContext
-from pyclaw.core.agent.tools.workspace import WorkspaceResolver
-from pyclaw.infra.settings import OfficeReadSettings
-from pyclaw.models import WorkspaceConfig
+from unione.core.agent.tools.office_read import OfficeReadTool
+from unione.core.agent.tools.registry import ToolContext
+from unione.core.agent.tools.workspace import WorkspaceResolver
+from unione.infra.settings import OfficeReadSettings
+from unione.models import WorkspaceConfig
 
 
 def _ctx(tmp_path: Path) -> ToolContext:

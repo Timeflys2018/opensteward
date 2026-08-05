@@ -6,13 +6,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.feishu.command_adapter import FeishuCommandAdapter
-from pyclaw.channels.feishu.handler import FeishuContext
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.core.commands.spec import ALL_CHANNELS, CommandSpec
-from pyclaw.infra.settings import FeishuSettings, Settings
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.feishu.command_adapter import FeishuCommandAdapter
+from unione.channels.feishu.handler import FeishuContext
+from unione.channels.session_router import SessionRouter
+from unione.core.commands.registry import CommandRegistry
+from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
+from unione.infra.settings import FeishuSettings, Settings
+from unione.storage.session.base import InMemorySessionStore
 
 
 def _make_event(open_id: str = "ou_abc") -> Any:

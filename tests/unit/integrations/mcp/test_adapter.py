@@ -9,13 +9,13 @@ import mcp.types as mcp_types
 import pytest
 from mcp.shared.exceptions import McpError
 
-from pyclaw.integrations.mcp.adapter import (
+from unione.integrations.mcp.adapter import (
     MCPToolAdapter,
     _convert_content_block,
     _derive_tool_class,
 )
-from pyclaw.integrations.mcp.errors import MCPServerDeadError
-from pyclaw.integrations.mcp.settings import McpServerConfig
+from unione.integrations.mcp.errors import MCPServerDeadError
+from unione.integrations.mcp.settings import McpServerConfig
 
 
 def _make_remote_tool(name="read_file", read_only=None) -> mcp_types.Tool:

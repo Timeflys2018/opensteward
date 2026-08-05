@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pyclaw.integrations.mcp.settings import McpServerConfig
+from unione.integrations.mcp.settings import McpServerConfig
 
 
 @dataclass
@@ -20,7 +20,7 @@ class _BuiltinTool:
     tool_class: str = "write"
 
     async def execute(self, args, context):
-        from pyclaw.models import TextBlock, ToolResult
+        from unione.models import TextBlock, ToolResult
         return ToolResult(tool_call_id="t", content=[TextBlock(text="ok")], is_error=False)
 
 
@@ -37,7 +37,7 @@ class _MCPAdapter:
     server_config: Any = None
 
     async def execute(self, args, context):
-        from pyclaw.models import TextBlock, ToolResult
+        from unione.models import TextBlock, ToolResult
         return ToolResult(tool_call_id="t", content=[TextBlock(text="found")], is_error=False)
 
 
@@ -178,7 +178,7 @@ class TestCanonicalNameResolution:
         assert canonical == "github:search"
 
     def test_llm_form_tool_name_resolves_to_canonical_via_registry(self):
-        from pyclaw.core.agent.tools.registry import ToolRegistry
+        from unione.core.agent.tools.registry import ToolRegistry
 
         adapter = _MCPAdapter()
         adapter.server_config = McpServerConfig(command="x")

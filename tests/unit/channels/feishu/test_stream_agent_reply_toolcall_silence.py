@@ -17,8 +17,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.channels.feishu.handler import stream_agent_reply
-from pyclaw.models import (
+from unione.channels.feishu.handler import stream_agent_reply
+from unione.models import (
     AgentEvent,
     Done,
     TextChunk,

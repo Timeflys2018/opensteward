@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pyclaw.infra.settings import SubAgentSettings
+from unione.infra.settings import SubAgentSettings
 
 
 class TestMaxHandoffChainLength:
@@ -76,4 +76,4 @@ class TestPhase12FieldsUntouched:
         assert settings.enabled is True
         assert settings.max_depth == 1
         assert settings.max_parallel_per_turn == 5
-        assert settings.managed_subagents_dir == "~/.pyclaw/agents"
+        assert settings.managed_subagents_dir == "~/.unione/agents"

@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.core.commands.context import CommandContext
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.core.commands.spec import ALL_CHANNELS, CommandSpec
-from pyclaw.infra.settings import Settings
+from unione.core.commands.context import CommandContext
+from unione.core.commands.registry import CommandRegistry
+from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
+from unione.infra.settings import Settings
 
 
 def _make_ctx(channel: str = "feishu", **overrides) -> CommandContext:

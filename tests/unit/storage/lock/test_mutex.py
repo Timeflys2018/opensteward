@@ -12,9 +12,9 @@ from unittest.mock import AsyncMock
 import pytest
 import redis.exceptions
 
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.storage.lock.mutex import DistributedMutex
-from pyclaw.storage.lock.redis import LockAcquireError, LockLostError, RedisLockManager
+from unione.infra.task_manager import TaskManager
+from unione.storage.lock.mutex import DistributedMutex
+from unione.storage.lock.redis import LockAcquireError, LockLostError, RedisLockManager
 
 
 def _mock_lock_manager(*, token: str = "tok_abc123") -> AsyncMock:
@@ -141,7 +141,7 @@ class TestDistributedMutexAcquireRelease:
         tm: TaskManager,
     ) -> None:
         mgr = _mock_lock_manager()
-        mgr.acquire.side_effect = LockAcquireError("pyclaw:my:lock")
+        mgr.acquire.side_effect = LockAcquireError("unione:my:lock")
 
         mutex = DistributedMutex(mgr, "my:lock", task_manager=tm)
         with pytest.raises(LockAcquireError):

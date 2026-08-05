@@ -1,10 +1,10 @@
 # 长时智能体状态与连续性平台架构方案报告
 
-> **长时智能体状态与连续性平台 / Long-Running Agent State & Continuity Platform**。命名取自业界术语 `long-running agents`（Anthropic，强调跨会话长期运行）与 `state & continuity`（强调状态与连续性）。它面向 OpenCode、Hermes、PyClaw 与未来自研 harness，提供 session、记忆、知识、skills 一体化架构蓝图。
+> **长时智能体状态与连续性平台 / Long-Running Agent State & Continuity Platform**。命名取自业界术语 `long-running agents`（Anthropic，强调跨会话长期运行）与 `state & continuity`（强调状态与连续性）。它面向 OpenCode、Hermes、Unione 与未来自研 harness，提供 session、记忆、知识、skills 一体化架构蓝图。
 
 ## 1. 执行摘要
 
-本方案建议建设一个跨 harness 的 **长时智能体状态与连续性平台**：把原本散落在 OpenCode、Hermes、PyClaw、未来自研 harness 内部的 session、memory、knowledge、skills 抽象为统一控制面，并由治理面统一兜底安全（Session / Memory / Knowledge / Skill / Governance 五个控制面，详见第 4 节）。
+本方案建议建设一个跨 harness 的 **长时智能体状态与连续性平台**：把原本散落在 OpenCode、Hermes、Unione、未来自研 harness 内部的 session、memory、knowledge、skills 抽象为统一控制面，并由治理面统一兜底安全（Session / Memory / Knowledge / Skill / Governance 五个控制面，详见第 4 节）。
 
 命名说明：业界暂无统一术语，本文取 **长时智能体状态与连续性平台 / Long-Running Agent State & Continuity Platform**。理由：
 
@@ -14,16 +14,16 @@
 
 下文出现 “本平台 / 平台” 均指该平台。
 
-推荐路线是 **中心化平台为目标架构，PyClaw 为 reference harness kernel**：
+推荐路线是 **中心化平台为目标架构，Unione 为 reference harness kernel**：
 
 - 中心化平台提供跨 harness 的连续性能力：会话身份、执行轨迹、长期记忆、知识检索、技能发现与技能演进。
 - 各 harness 只保留本地交互、模型调用、工具执行、权限弹窗、上下文装配 adapter。
-- PyClaw 作为第一版参考实现，复用现有 `SessionKey/SessionId` 分离、Redis session routing、L1-L4 记忆、ContextEngine、Skill Hub、Sub-Agent、Session Affinity Gateway、自我进化与 Skill Graduation 能力。
+- Unione 作为第一版参考实现，复用现有 `SessionKey/SessionId` 分离、Redis session routing、L1-L4 记忆、ContextEngine、Skill Hub、Sub-Agent、Session Affinity Gateway、自我进化与 Skill Graduation 能力。
 - 长期目标不是再做一个单点 agent，而是建设一套 **跨入口、跨工作流、跨时间尺度的长时智能体状态与连续性基础设施**。
 
 ## 2. 背景与设计目标
 
-现有 harness 普遍把 session、memory、knowledge、skill 做在自身进程或本地目录里。这对单个工具足够，但当用户同时使用 OpenCode、Hermes、PyClaw、飞书机器人、Web console、未来自研 harness 时，会出现四类断裂：
+现有 harness 普遍把 session、memory、knowledge、skill 做在自身进程或本地目录里。这对单个工具足够，但当用户同时使用 OpenCode、Hermes、Unione、飞书机器人、Web console、未来自研 harness 时，会出现四类断裂：
 
 1. **Session 断裂**：不同 harness 不知道同一个任务链、同一个 workspace、同一个用户意图。
 2. **记忆断裂**：事实、偏好、项目约定、历史决策无法跨入口复用。
@@ -36,7 +36,7 @@
 - 把短期 working memory、长期 declarative memory、procedural skill、external knowledge 分开建模。
 - 让知识 provider 通过协议接入，而不是把 RAG 逻辑写死在 harness 内。
 - 让 skill 可以被创建、发现、路由、评测、版本化、归档，并能在不同 harness 中复用。
-- 以 PyClaw 现有架构为自研 harness 蓝图，逐步沉淀为可独立演进的 harness kernel。
+- 以 Unione 现有架构为自研 harness 蓝图，逐步沉淀为可独立演进的 harness kernel。
 
 ## 3. 推荐路线
 
@@ -44,18 +44,18 @@
 
 | 路线 | 做法 | 优点 | 风险 |
 |---|---|---|---|
-| Harness 内嵌增强 | 分别给 OpenCode、Hermes、PyClaw 加 adapter 与本地存储 | 启动快、侵入小 | 长期重复建设，数据模型碎片化 |
+| Harness 内嵌增强 | 分别给 OpenCode、Hermes、Unione 加 adapter 与本地存储 | 启动快、侵入小 | 长期重复建设，数据模型碎片化 |
 | 中心化长时状态与连续性平台 | 建云端 session/memory/knowledge/skill 中台，各 harness 接轻量 adapter | 跨入口一致，长期复利最大 | 初期协议和治理设计要求高 |
-| PyClaw-first Harness Kernel | 以 PyClaw 为自研 harness 内核，先完成本项目闭环，再向外接入 | 工程可控，已有代码基础 | 生态兼容慢，容易变成 PyClaw-only |
+| Unione-first Harness Kernel | 以 Unione 为自研 harness 内核，先完成本项目闭环，再向外接入 | 工程可控，已有代码基础 | 生态兼容慢，容易变成 Unione-only |
 
 ### 3.2 推荐路线
 
-采用 **中心化平台为目标架构，PyClaw-first 为落地路径**。
+采用 **中心化平台为目标架构，Unione-first 为落地路径**。
 
 原因：
 
 - 用户草图已经明确区分 harness 框架层与中心化云端存储层。
-- PyClaw 已具备 session、memory、skill、gateway、subagent、MCP 的工程原型，适合作为 reference implementation。
+- Unione 已具备 session、memory、skill、gateway、subagent、MCP 的工程原型，适合作为 reference implementation。
 - OpenCode/Hermes 等外部 harness 不应被重写，而应通过 adapter 接入统一协议。
 - 中心化平台可以把未来自研 harness 的能力沉淀为公共基础设施，而不是一个孤立产品。
 
@@ -67,7 +67,7 @@ flowchart LR
         direction TB
         OC["OpenCode CLI"]
         HM["Hermes"]
-        PC["PyClaw\nWeb / Feishu"]
+        PC["Unione\nWeb / Feishu"]
         SH["自研 Harness"]
     end
 
@@ -75,7 +75,7 @@ flowchart LR
         direction TB
         OA["OpenCode Adapter"]
         HA["Hermes Adapter"]
-        PA["PyClaw Adapter"]
+        PA["Unione Adapter"]
         SA["Self Harness Adapter"]
     end
 
@@ -136,7 +136,7 @@ flowchart LR
 
 Session 分为两层：
 
-- **Harness Local Session**：各 harness 自己的本地运行上下文，例如 OpenCode session、Hermes local session、PyClaw `sessionId`。
+- **Harness Local Session**：各 harness 自己的本地运行上下文，例如 OpenCode session、Hermes local session、Unione `sessionId`。
 - **Cloud Canonical Session**：平台统一的 canonical session，用于跨 harness lineage、审计、检索、恢复、handoff。
 
 ```mermaid
@@ -181,7 +181,7 @@ flowchart TB
 
 映射关系：harness 本地的 `session_key`→`canonical_session_key`（路由映射）、`session_id`→`canonical_session_id`（容器映射）、`local events`→`event log`（事件上报）。云端 Cloud Canonical Session 三组自上而下递进：**① 身份与谱系**（canonical key/id + lineage graph）→ **② 持久化底座**（append-only event log + 可检索摘要 + 权限/模型 snapshot）→ **③ 连续性能力服务**（审计、跨 session 检索、恢复/replay、跨 harness 交接）。
 
-PyClaw 当前 `SessionKey/SessionId` 分离可以直接成为 reference：
+Unione 当前 `SessionKey/SessionId` 分离可以直接成为 reference：
 
 - `SessionKey` 代表稳定路由地址。
 - `SessionId` 代表可轮换的存储容器。
@@ -192,9 +192,9 @@ PyClaw 当前 `SessionKey/SessionId` 分离可以直接成为 reference：
 
 三类 ID 的关系如下：
 
-- `canonical_session_key` 是云端稳定路由键，回答“这个用户/团队/项目/入口的连续工作流应该归到哪条主线”。它类似 PyClaw 的 `SessionKey`，通常不随 `/new`、compact、handoff 改变。
-- `canonical_session_id` 是云端一次具体执行单元，回答“当前这段可审计、可恢复、可归档的执行历史是哪一个节点”。它类似 PyClaw 的 `SessionId`，可以在 `/new`、fork、handoff、resume 时生成新节点，并通过 `parent_session_id` 连接成 lineage graph。
-- `harness_session_id` 是某个 harness 本地自己的 session id，回答“OpenCode/Hermes/PyClaw 在本地把这段对话叫做什么”。它不要求全局唯一，只通过 `(harness, harness_session_id)` 映射到某个 `canonical_session_id`。
+- `canonical_session_key` 是云端稳定路由键，回答“这个用户/团队/项目/入口的连续工作流应该归到哪条主线”。它类似 Unione 的 `SessionKey`，通常不随 `/new`、compact、handoff 改变。
+- `canonical_session_id` 是云端一次具体执行单元，回答“当前这段可审计、可恢复、可归档的执行历史是哪一个节点”。它类似 Unione 的 `SessionId`，可以在 `/new`、fork、handoff、resume 时生成新节点，并通过 `parent_session_id` 连接成 lineage graph。
+- `harness_session_id` 是某个 harness 本地自己的 session id，回答“OpenCode/Hermes/Unione 在本地把这段对话叫做什么”。它不要求全局唯一，只通过 `(harness, harness_session_id)` 映射到某个 `canonical_session_id`。
 
 关系可以理解为：
 
@@ -203,7 +203,7 @@ canonical_session_key  1 ── N  canonical_session_id  1 ── N  harness_ses
 稳定主线                    具体执行节点                    本地镜像/入口别名
 ```
 
-示例：同一个项目的“发布故障排查”是一个 `canonical_session_key`；用户在 PyClaw 飞书里开了一轮排查、随后在 OpenCode 里继续修代码、再让 Hermes 生成 skill，可以形成三个 `canonical_session_id` 节点，分别挂接各自的 `harness_session_id`，但 lineage 上仍属于同一条任务主线。
+示例：同一个项目的“发布故障排查”是一个 `canonical_session_key`；用户在 Unione 飞书里开了一轮排查、随后在 OpenCode 里继续修代码、再让 Hermes 生成 skill，可以形成三个 `canonical_session_id` 节点，分别挂接各自的 `harness_session_id`，但 lineage 上仍属于同一条任务主线。
 
 建议核心字段：
 
@@ -211,7 +211,7 @@ canonical_session_key  1 ── N  canonical_session_id  1 ── N  harness_ses
 |---|---|
 | `canonical_session_id` | 全局唯一执行单元 ID |
 | `canonical_session_key` | 稳定路由键，绑定 tenant/workspace/actor/surface |
-| `harness` | `opencode` / `hermes` / `pyclaw` / `self_harness` |
+| `harness` | `opencode` / `hermes` / `unione` / `self_harness` |
 | `harness_session_id` | harness 本地 session id |
 | `workspace_id` | 项目或团队空间 |
 | `actor_id` | 用户、agent、subagent 或 automation |
@@ -246,7 +246,7 @@ canonical_session_key  1 ── N  canonical_session_id  1 ── N  harness_ses
 
 ### 6.1 记忆分层（含知识 / skill 的上下关系）
 
-下图把记忆放在中间，明确它与上层知识、下层 skill 的关系。记忆本身分级为 L0-L4（其中 L1-L4 可映射 PyClaw 现有实现），高频稳定的 L3 流程最终毕业到 skill 层：
+下图把记忆放在中间，明确它与上层知识、下层 skill 的关系。记忆本身分级为 L0-L4（其中 L1-L4 可映射 Unione 现有实现），高频稳定的 L3 流程最终毕业到 skill 层：
 
 ```mermaid
 flowchart LR
@@ -344,7 +344,7 @@ flowchart LR
 8. available skill summaries
 9. volatile per-turn overlays
 
-这与 PyClaw 的 Frozen Prefix、Per-Turn Suffix、Dynamic Zone 思路一致，也适合 prompt cache。
+这与 Unione 的 Frozen Prefix、Per-Turn Suffix、Dynamic Zone 思路一致，也适合 prompt cache。
 
 ## 7. Knowledge Plane
 
@@ -429,7 +429,7 @@ flowchart TB
 
     Registry[("Skill Registry\nversion / provenance / usage")]
     Eval["Skill Evaluator\n安全、质量、回归、适用范围"]
-    Runtime["Harness Runtime\nOpenCode / Hermes / PyClaw"]
+    Runtime["Harness Runtime\nOpenCode / Hermes / Unione"]
 
     Creator --> Eval --> Registry
     Registry --> Finder --> Router --> Runtime
@@ -522,7 +522,7 @@ tenant -> workspace -> project -> actor -> session -> event
 
 ### 9.2 权限模型
 
-建议沿用 PyClaw 已验证的三档思路并云端化：
+建议沿用 Unione 已验证的三档思路并云端化：
 
 | Tier | 能力 | 场景 |
 |---|---|---|
@@ -603,21 +603,21 @@ Adapter 不应该做：
 - 保留 Hermes 本地学习能力，同时把 agent-created skill 写入平台 review queue。
 - 把 `MEMORY.md` / `USER.md` 类 declarative memory 与 procedural skill 严格分开。
 
-### 10.4 PyClaw Adapter
+### 10.4 Unione Adapter
 
 定位：reference harness kernel adapter。
 
 重点能力：
 
-- 复用 PyClaw channel、agent runner、ContextEngine、memory tools、Skill Hub。
-- 将 PyClaw `SessionRouter` 映射到 cloud canonical session。
-- 将 PyClaw L1-L4 memory 逐步替换或同步到平台 memory plane。
+- 复用 Unione channel、agent runner、ContextEngine、memory tools、Skill Hub。
+- 将 Unione `SessionRouter` 映射到 cloud canonical session。
+- 将 Unione L1-L4 memory 逐步替换或同步到平台 memory plane。
 - 将 Skill Graduation v2 接入平台 Skill Registry。
 - 将 Session Affinity Gateway 作为多 worker runtime 模板。
 
-## 11. PyClaw 作为自研 Harness 蓝图
+## 11. Unione 作为自研 Harness 蓝图
 
-PyClaw 不只是一个接入方，而是未来自研 harness 的蓝图。
+Unione 不只是一个接入方，而是未来自研 harness 的蓝图。
 
 ```mermaid
 flowchart TB
@@ -626,7 +626,7 @@ flowchart TB
         Web["Web Console"] ~~~ Feishu["Feishu Bot"] ~~~ OpenAI["OpenAI 兼容 API"] ~~~ CLI["Future CLI / Desktop"]
     end
 
-    subgraph Kernel["② PyClaw Harness Kernel · 运行时内核"]
+    subgraph Kernel["② Unione Harness Kernel · 运行时内核"]
         direction LR
         Runner["Agent Runner\n单循环 / streaming"] ~~~ Context["ContextEngine\nassemble / compact"] ~~~ Hooks["Hook System\nmemory / approval / nudge"] ~~~ Tools["Tool Registry\nbuiltin / MCP / memory"] ~~~ Subagents["Sub-Agent Runtime\nfan-out / handoff"] ~~~ Sandbox["Approval + Sandbox\ntier / audit"]
     end
@@ -665,7 +665,7 @@ flowchart TB
 
 图例：五个横向带自上而下——入口层、内核层、适配层、本地缓存层、平台层。适配层同时与本地缓存和云端平台**双向流动**（本地读写命中缓存、云端同步上行 + overlays 下行），因此断网时可靠本地缓存运行、恢复后最终一致同步。
 
-建议将 PyClaw 演进为下面的分层（对应图中五带，其中前三层是 harness 本体，本地缓存与平台是其依赖）：
+建议将 Unione 演进为下面的分层（对应图中五带，其中前三层是 harness 本体，本地缓存与平台是其依赖）：
 
 1. **Surface Layer**：Web、飞书、CLI、OpenAI-compatible API。
 2. **Harness Kernel**：runner、tool loop、streaming、hooks、approval、sandbox、subagent。
@@ -673,7 +673,7 @@ flowchart TB
 4. **Local Runtime Cache**：Redis、SQLite、workspace file、offline fallback（离线兜底）。
 5. **平台依赖**：云端 Session / Memory / Knowledge / Skill / Governance 五个控制面。
 
-PyClaw 当前已有的优秀边界应保留：
+Unione 当前已有的优秀边界应保留：
 
 - channel 层拦截命令，不污染 runner。
 - ContextEngine 作为重型上下文策略边界。
@@ -737,13 +737,13 @@ POST /v1/skills/route
 
 - 完成 canonical session schema。
 - 完成 memory/knowledge/skill 边界文档。
-- 完成 PyClaw adapter mapping。
+- 完成 Unione adapter mapping。
 - 明确 tenant/workspace/project/actor/session/event 层级。
 
-### Phase 1: PyClaw Reference MVP
+### Phase 1: Unione Reference MVP
 
-- PyClaw session event log 同步到平台。
-- 将 PyClaw L1-L4 memory 与平台 memory schema 对齐。
+- Unione session event log 同步到平台。
+- 将 Unione L1-L4 memory 与平台 memory schema 对齐。
 - Skill Hub 增加 registry metadata mirror。
 - ContextEngine 接入平台 `context/assemble` mock 或本地实现。
 
@@ -756,9 +756,9 @@ POST /v1/skills/route
 
 ### Phase 3: Skill Lifecycle
 
-- 从 PyClaw SOP/Skill Graduation 接入平台 skill candidate。
+- 从 Unione SOP/Skill Graduation 接入平台 skill candidate。
 - 增加 review queue、version、usage telemetry、archive。
-- Skill Router 为 PyClaw 提供路由结果。
+- Skill Router 为 Unione 提供路由结果。
 - 逐步接 OpenCode/Hermes skill adapter。
 
 ### Phase 4: Cross-harness Continuity
@@ -770,7 +770,7 @@ POST /v1/skills/route
 
 ### Phase 5: Self-developed Harness
 
-- 抽出 PyClaw Harness Kernel。
+- 抽出 Unione Harness Kernel。
 - 定义 harness plugin/runtime protocol。
 - 支持多 surface、多模型、多工具、多 agent orchestration。
 - 平台成为默认 backend，local-only 成为 fallback。
@@ -779,7 +779,7 @@ POST /v1/skills/route
 
 | 风险 | 影响 | 缓解 |
 |---|---|---|
-| 数据模型过早复杂化 | MVP 慢 | 先以 PyClaw schema 为 reference，只抽公共最小集 |
+| 数据模型过早复杂化 | MVP 慢 | 先以 Unione schema 为 reference，只抽公共最小集 |
 | 跨 harness adapter 不一致 | 上下文污染 | 建 contract tests 与 event schema validator |
 | 自动生成 skill 质量不稳定 | 错误复利 | review queue、usage telemetry、rollback、灰度 |
 | 中心化云端带来隐私风险 | 不可用或不可部署 | tenant KMS、local cache、export/delete、provider ACL |
@@ -820,7 +820,7 @@ POST /v1/skills/route
 3. **Memory 与 Knowledge 分离**：memory 负责小而稳定的事实和经历，knowledge 负责可引用、可刷新、可授权的外部资料。
 4. **Procedural memory 最终进入 Skill Plane**：高频 SOP 不长期停留在 memory，而应毕业为 skill。
 5. **Provider protocol 优先于具体后端**：KnowMe、MCP、Git、Wiki、RAG、Graph 都是 provider。
-6. **PyClaw 是 reference harness kernel**：现有架构不用推倒，而是提炼为自研 harness 的样板。
+6. **Unione 是 reference harness kernel**：现有架构不用推倒，而是提炼为自研 harness 的样板。
 7. **自动化必须带治理**：自动记忆、自动 skill、自动路由都要有 provenance、audit、rollback。
 
 ## 17. 结论
@@ -833,4 +833,4 @@ POST /v1/skills/route
 - skill 解决跨任务的能力连续性；
 - governance 解决企业环境下的安全连续性。
 
-短期用 PyClaw 做 reference MVP，能快速验证模型与协议；中期接入 OpenCode/Hermes，形成跨 harness continuity；长期抽象出自研 harness kernel，让 PyClaw 从单项目升级为智能体操作系统的运行时蓝图。
+短期用 Unione 做 reference MVP，能快速验证模型与协议；中期接入 OpenCode/Hermes，形成跨 harness continuity；长期抽象出自研 harness kernel，让 Unione 从单项目升级为智能体操作系统的运行时蓝图。

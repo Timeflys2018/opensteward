@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry, text_result
-from pyclaw.models import Done, TextChunk, ToolCallEnd, ToolCallStart, ToolResult
+from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry, text_result
+from unione.models import Done, TextChunk, ToolCallEnd, ToolCallStart, ToolResult
 
 
 class _StreamingLLM(LLMClient):

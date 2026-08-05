@@ -6,18 +6,18 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMError, LLMStreamChunk, LLMUsage
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.core.context_engine import DefaultContextEngine
-from pyclaw.core.hooks import (
+from unione.core.agent.llm import LLMClient, LLMError, LLMStreamChunk, LLMUsage
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.core.context_engine import DefaultContextEngine
+from unione.core.hooks import (
     CompactionContext,
     HookRegistry,
     PromptBuildContext,
     PromptBuildResult,
     ResponseObservation,
 )
-from pyclaw.models import (
+from unione.models import (
     AgentRunConfig,
     CompactionConfig,
     CompactResult,
@@ -30,7 +30,7 @@ from pyclaw.models import (
     TimeoutConfig,
     generate_entry_id,
 )
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.storage.session.base import InMemorySessionStore
 
 
 class _SlowStreamingLLM(LLMClient):

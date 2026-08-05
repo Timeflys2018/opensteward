@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.core.agent.tools.forget import ForgetTool
-from pyclaw.core.agent.tools.registry import ToolContext
+from unione.core.agent.tools.forget import ForgetTool
+from unione.core.agent.tools.registry import ToolContext
 
 
 @pytest.fixture

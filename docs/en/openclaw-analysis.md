@@ -1,6 +1,6 @@
 # OpenClaw Architecture Analysis
 
-Analysis of [OpenClaw](https://github.com/openclaw/openclaw) for PyClaw reimplementation reference.
+Analysis of [OpenClaw](https://github.com/openclaw/openclaw) for Unione reimplementation reference.
 
 > **Source of truth**: This document describes **upstream `openclaw/openclaw`** (HEAD: `388019f5b6`).
 > Sections explicitly marked *"Local-fork observation"* refer to an internal local fork (not public) that adds Redis-native session storage on top of upstream; these are *not* upstream behavior.
@@ -42,10 +42,10 @@ Gateway (HTTP/WS, port 18789)
 - Session path derived from `cwd` + agent workspace convention
 - Write lock: `src/agents/session-write-lock.ts` uses **fs.FileHandle** + **PID detection via `/proc/pid/stat`** for stale locks — purely local
 
-### cwd Coupling (must redesign for PyClaw)
+### cwd Coupling (must redesign for Unione)
 - `cwd` in SessionHeader = agent workspace directory (NOT process.cwd)
 - pi-coding-agent's SessionManager is tightly coupled to a filesystem JSONL path
-- PyClaw replaces with `workspace_id` (logical identifier) + its own in-memory DAG + pluggable storage backend
+- Unione replaces with `workspace_id` (logical identifier) + its own in-memory DAG + pluggable storage backend
 
 ---
 
@@ -69,7 +69,7 @@ Key files (local-fork only, not upstream):
 
 The adapter still creates a tmpfile to feed pi-coding-agent's filesystem-bound SessionManager.
 
-**Relevance to PyClaw**: PyClaw takes the *idea* (Redis-backed sessions for compute-storage separation) but designs its own key schema, avoids the tmpfile hack, and owns the full stack (no pi-coding-agent dependency).
+**Relevance to Unione**: Unione takes the *idea* (Redis-backed sessions for compute-storage separation) but designs its own key schema, avoids the tmpfile hack, and owns the full stack (no pi-coding-agent dependency).
 
 ## Agent Loop (pi-embedded-runner)
 
@@ -94,7 +94,7 @@ Most handle multi-provider format differences (litellm eliminates need for these
 13. Sensitive stop reason recovery
 14. Idle timeout ← **keep**
 
-PyClaw keeps 3 layers (diagnostics, sanitize, idle timeout). litellm handles the rest.
+Unione keeps 3 layers (diagnostics, sanitize, idle timeout). litellm handles the rest.
 
 ### System Prompt Assembly (30+ sections)
 Key sections in order:
@@ -112,7 +112,7 @@ Key sections in order:
 Base: read, write, edit, grep, find, ls, exec (bash), process
 OpenClaw additions: canvas, nodes, cron, message, tts, image_generate, web_search, web_fetch, sessions_spawn, subagents, etc.
 
-PyClaw Phase 1: bash, read, write, edit (4 tools).
+Unione Phase 1: bash, read, write, edit (4 tools).
 
 ## Context Engine
 
@@ -160,7 +160,7 @@ Background memory consolidation (cron-scheduled):
 - **Deep**: Daily 3 AM. LLM-powered promotion to long-term memory.
 - **REM**: Weekly. Cross-memory pattern discovery.
 
-State stored in `memory/.dreams/` (filesystem — must redesign for PyClaw).
+State stored in `memory/.dreams/` (filesystem — must redesign for Unione).
 
 ## Skill System
 

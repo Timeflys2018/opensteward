@@ -6,15 +6,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.core.commands.context import CommandContext
-from pyclaw.core.commands.readonly import (
+from unione.core.commands.context import CommandContext
+from unione.core.commands.readonly import (
     cmd_context,
     cmd_queue,
     cmd_resume,
     cmd_tools,
 )
-from pyclaw.infra.settings import Settings
-from pyclaw.models.session import (
+from unione.infra.settings import Settings
+from unione.models.session import (
     MessageEntry,
     SessionHeader,
     SessionHistorySummary,

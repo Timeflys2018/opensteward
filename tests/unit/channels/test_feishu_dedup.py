@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.channels.feishu.dedup import FeishuDedup
+from unione.channels.feishu.dedup import FeishuDedup
 
 
 @pytest.mark.asyncio
@@ -24,10 +24,10 @@ async def test_duplicate_rejected() -> None:
 async def test_ttl_present_after_record() -> None:
     mock_redis = AsyncMock()
     mock_redis.set = AsyncMock(return_value=None)
-    dedup = FeishuDedup(redis_client=mock_redis, key_prefix="pyclaw:")
+    dedup = FeishuDedup(redis_client=mock_redis, key_prefix="unione:")
     result = await dedup.is_duplicate("msg-003")
     assert result is True
-    mock_redis.set.assert_awaited_once_with("pyclaw:feishu:dedup:msg-003", "1", nx=True, ex=43200)
+    mock_redis.set.assert_awaited_once_with("unione:feishu:dedup:msg-003", "1", nx=True, ex=43200)
 
 
 @pytest.mark.asyncio

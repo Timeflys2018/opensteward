@@ -1,6 +1,6 @@
 """E2E tests for sub-agent system against a real LLM API.
 
-Requires `PYCLAW_LLM_API_KEY` env var (auto-skipped otherwise via conftest.py).
+Requires `UNIONE_LLM_API_KEY` env var (auto-skipped otherwise via conftest.py).
 
 These tests construct a SubAgentExecutor with the real LLMClient fixture from
 ``tests/e2e/conftest.py`` and verify the executor's I/O contract (returning
@@ -16,16 +16,16 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient
-from pyclaw.core.agent.subagent import (
+from unione.core.agent.llm import LLMClient
+from unione.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
 )
-from pyclaw.core.agent.tools.grep import GrepTool
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry
-from pyclaw.core.agent.tools.workspace import WorkspaceResolver
-from pyclaw.infra.settings import SubAgentSettings
-from pyclaw.models import WorkspaceConfig
+from unione.core.agent.tools.grep import GrepTool
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry
+from unione.core.agent.tools.workspace import WorkspaceResolver
+from unione.infra.settings import SubAgentSettings
+from unione.models import WorkspaceConfig
 
 
 @pytest.mark.e2e
@@ -156,8 +156,8 @@ async def test_subagent_grep_then_summarize_two_turn_tool_call_id_propagation(
     target_file = workspace / "report.md"
     target_file.write_text(
         "# Quarterly Report\n\n"
-        "PyClaw shipped its sub-agent system in Sprint 5.\n"
-        "Key achievement: PyClaw multi-channel rollout exceeded targets.\n",
+        "Unione shipped its sub-agent system in Sprint 5.\n"
+        "Key achievement: Unione multi-channel rollout exceeded targets.\n",
         encoding="utf-8",
     )
 
@@ -193,7 +193,7 @@ async def test_subagent_grep_then_summarize_two_turn_tool_call_id_propagation(
     result = await executor.run(
         manifest,
         (
-            "Use the grep tool to search the workspace for the keyword 'PyClaw' "
+            "Use the grep tool to search the workspace for the keyword 'Unione' "
             "(case-sensitive). Then tell me how many lines matched and quote "
             "the first match line."
         ),
@@ -212,8 +212,8 @@ async def test_subagent_grep_then_summarize_two_turn_tool_call_id_propagation(
         f"rejected by the upstream API."
     )
     text = result.tool_result.content[0].text
-    assert "PyClaw" in text or "pyclaw" in text.lower(), (
-        f"summary should mention PyClaw matches; got: {text[:200]}"
+    assert "Unione" in text or "unione" in text.lower(), (
+        f"summary should mention Unione matches; got: {text[:200]}"
     )
 
 
@@ -233,7 +233,7 @@ async def test_subagent_approval_hook_invoked_inside_loop(
     Will FAIL if the hook wiring in SubAgentExecutor is reverted.
     """
     target = workspace / "data.md"
-    target.write_text("PyClaw is a Python AI agent framework.\n", encoding="utf-8")
+    target.write_text("Unione is a Python AI agent framework.\n", encoding="utf-8")
 
     tools = ToolRegistry()
     config = WorkspaceConfig(workspaces={"default": str(workspace)})
@@ -285,7 +285,7 @@ async def test_subagent_approval_hook_invoked_inside_loop(
 
     result = await executor.run(
         manifest,
-        "Use grep to find 'PyClaw' in the workspace, then tell me how many lines matched.",
+        "Use grep to find 'Unione' in the workspace, then tell me how many lines matched.",
         parent_ctx,
         call_id="c1",
     )

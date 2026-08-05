@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.subagent import AgentManifest
-from pyclaw.core.agent.subagent.executor import SubAgentExecutor
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry
-from pyclaw.infra.settings import SubAgentSettings
-from pyclaw.models.agent import SubagentProgressBatch, SubagentProgressItem
+from unione.core.agent.subagent import AgentManifest
+from unione.core.agent.subagent.executor import SubAgentExecutor
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry
+from unione.infra.settings import SubAgentSettings
+from unione.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 
 @dataclass

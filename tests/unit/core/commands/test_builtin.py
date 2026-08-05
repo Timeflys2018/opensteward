@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.core.commands.builtin import (
+from unione.channels.session_router import SessionRouter
+from unione.core.commands.builtin import (
     cmd_extract,
     cmd_help,
     cmd_history,
@@ -17,11 +17,11 @@ from pyclaw.core.commands.builtin import (
     cmd_whoami,
     register_builtin_commands,
 )
-from pyclaw.core.commands.context import CommandContext
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.core.sop_extraction import ExtractionResult
-from pyclaw.infra.settings import Settings
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.commands.context import CommandContext
+from unione.core.commands.registry import CommandRegistry
+from unione.core.sop_extraction import ExtractionResult
+from unione.infra.settings import Settings
+from unione.storage.session.base import InMemorySessionStore
 
 
 def _build_ctx(
@@ -270,7 +270,7 @@ async def test_cmd_extract_success() -> None:
         evolution_settings=MagicMock(enabled=True),
     )
     with patch(
-        "pyclaw.core.sop_extraction.extract_sops_sync",
+        "unione.core.sop_extraction.extract_sops_sync",
         new_callable=AsyncMock,
         return_value=success,
     ):
@@ -317,7 +317,7 @@ async def test_cmd_help_contains_d14_format() -> None:
     ctx, reply, _ = _build_ctx(registry=registry)
     await cmd_help("", ctx)
     msg = reply.await_args[0][0]
-    assert "📖 PyClaw 命令帮助" in msg
+    assert "📖 Unione 命令帮助" in msg
     assert "📂 session" in msg
     assert "📂 inspection" in msg
     assert "📂 evolution" in msg
@@ -376,7 +376,7 @@ async def test_register_builtin_includes_all_commands() -> None:
 # /tier — channel-aware behaviour
 # ─────────────────────────────────────────────────────────────────────────────
 
-from pyclaw.core.commands.builtin import cmd_tier
+from unione.core.commands.builtin import cmd_tier
 
 
 @pytest.mark.asyncio

@@ -8,15 +8,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.core.agent.subagent import (
+from unione.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.core.commands.agents import cmd_agents
-from pyclaw.infra.settings import Settings, SubAgentSettings
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.core.commands.agents import cmd_agents
+from unione.infra.settings import Settings, SubAgentSettings
 
 
 def _write_manifest(

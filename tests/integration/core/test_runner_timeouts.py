@@ -7,10 +7,10 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMResponse, LLMStreamChunk, LLMUsage
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.models import AgentRunConfig, ErrorEvent, TimeoutConfig
+from unione.core.agent.llm import LLMClient, LLMResponse, LLMStreamChunk, LLMUsage
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.models import AgentRunConfig, ErrorEvent, TimeoutConfig
 
 
 class _SlowLLM(LLMClient):

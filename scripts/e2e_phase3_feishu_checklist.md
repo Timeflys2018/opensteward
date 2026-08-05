@@ -13,10 +13,10 @@
 ## 0. 启动前准备（3 分钟）
 
 ```bash
-cd /Users/timeriver/CascadeProjects/Project/pyclaw
+cd /Users/timeriver/CascadeProjects/Project/unione
 
 # 确认配置（已有，不要动）
-grep -A3 '"feishu"' configs/pyclaw.json | head -6
+grep -A3 '"feishu"' configs/unione.json | head -6
 #   ✅ 应看到 "enabled": true, "appId": "cli_a938d17de2b85cc1"
 
 # 启动服务
@@ -28,19 +28,19 @@ grep -A3 '"feishu"' configs/pyclaw.json | head -6
 ```
 INFO     uvicorn running on 0.0.0.0:8000
 INFO     Feishu bot open_id: ou_xxxxxx
-INFO     curator cycle using RedisLockManager (key: pyclaw:curator:cycle)
+INFO     curator cycle using RedisLockManager (key: unione:curator:cycle)
 ```
 
 **如果启动报错**：
 - `ModuleNotFoundError` → `.venv/bin/pip install -e ".[dev]"` 重装
-- `Connection refused` (Redis) → 确认 `configs/pyclaw.json` 里的 Redis host/port 可达
+- `Connection refused` (Redis) → 确认 `configs/unione.json` 里的 Redis host/port 可达
 - `Feishu bot open_id` 失败 → 检查 `appId` / `appSecret`
 
 **观察 log 的 shell 保持打开**（后续所有测试都要看这个 shell 的实时 log）。
 
 ---
 
-## 1. 用 PyClaw Feishu bot 打开聊天窗口
+## 1. 用 Unione Feishu bot 打开聊天窗口
 
 飞书里找到你的 bot（appId `cli_a938d17de2b85cc1` 对应的 bot），打开 P2P 聊天窗口。
 
@@ -113,7 +113,7 @@ Token:  0 / 1000000 (0%)
 ```
 UserId: ou_xxxxxxxxxx (你自己的 open_id)
 Channel: feishu
-Admin: false (或 true，取决于 configs/pyclaw.json 的 admin 配置)
+Admin: false (或 true，取决于 configs/unione.json 的 admin 配置)
 ```
 
 - [ ] **PASS 3.2**
@@ -224,13 +224,13 @@ INFO compaction complete before_tokens=8500 after_tokens=3200
 **期望**:
 ```
 ✓ 已导出到
-/Users/you/.pyclaw/workspaces/feishu_cli_xxx_ou_yyy/exports/export_20260512_164530.md
+/Users/you/.unione/workspaces/feishu_cli_xxx_ou_yyy/exports/export_20260512_164530.md
 ```
 
 **本地验证**:
 ```bash
-ls ~/.pyclaw/workspaces/feishu_*/exports/ | tail -1
-cat ~/.pyclaw/workspaces/feishu_*/exports/$(ls -t ~/.pyclaw/workspaces/feishu_*/exports/ | head -1)
+ls ~/.unione/workspaces/feishu_*/exports/ | tail -1
+cat ~/.unione/workspaces/feishu_*/exports/$(ls -t ~/.unione/workspaces/feishu_*/exports/ | head -1)
 ```
 
 **应看到**: markdown 格式的完整对话记录（user + assistant entries）。
@@ -358,7 +358,7 @@ cat ~/.pyclaw/workspaces/feishu_*/exports/$(ls -t ~/.pyclaw/workspaces/feishu_*/
 **情况 A** (configs 里 `llmReviewEnabled: false`，默认):
 ```
 ⚠️ LLM review 未启用（configs.evolution.curator.llmReviewEnabled=false）
-要启用，修改 configs/pyclaw.json 后重启。
+要启用，修改 configs/unione.json 后重启。
 ```
 
 **情况 B** (手动改 config 启用后):
@@ -451,7 +451,7 @@ INFO curator cycle complete owner=manual:...
 这个需要你有多个 chat（P2P + group），确认每个 chat 的 session 隔离正确：
 
 ```
-~/.pyclaw/memory/ 下应该看到多个 .db 文件
+~/.unione/memory/ 下应该看到多个 .db 文件
 每个对应一个 chat，filename 形如：
   feishu_cli_xxx_ou_yyy.db       (P2P)
   feishu_cli_xxx_oc_zzz.db       (group)
@@ -459,7 +459,7 @@ INFO curator cycle complete owner=manual:...
 ```
 
 ```bash
-ls -la ~/.pyclaw/memory/*.db
+ls -la ~/.unione/memory/*.db
 ```
 
 **📌 验证 Phase F** (`HumanReadableNaming` backward compat): filename 格式跟**重构前**完全一致（只在 `:` → `_`，没有 hash / escape）。
@@ -558,11 +558,11 @@ Phase 3 Result:
 
 | 症状 | 可能原因 | 怎么查 |
 |---|---|---|
-| 所有命令都报 `TypeError: ... 'settings'` | Phase G 的 `CommandContext.settings` 字段注入失败 | `grep "settings=" src/pyclaw/channels/feishu/command_adapter.py` 确认有 `settings=ctx.settings_full` |
+| 所有命令都报 `TypeError: ... 'settings'` | Phase G 的 `CommandContext.settings` 字段注入失败 | `grep "settings=" src/unione/channels/feishu/command_adapter.py` 确认有 `settings=ctx.settings_full` |
 | `/curator review-trigger` 报 `AttributeError: 'NoneType' object has no attribute 'spawn'` | TaskManager 没注入 | log 搜 `task_manager` 初始化 |
 | `/status` 显示 `模型: None` | `SessionHeader.model_override` 逻辑错了 | 看 `cmd_status` handler |
 | Bot 启动后不响应 | Feishu WebSocket 连接失败 | log 搜 `feishu_client` / `lark_oapi` |
-| `/compact` 永远 `⏳ 冷却中` | 冷却 key 在 Redis 卡住 | `redis-cli DEL pyclaw:compact:cooldown:<session_id>` |
+| `/compact` 永远 `⏳ 冷却中` | 冷却 key 在 Redis 卡住 | `redis-cli DEL unione:compact:cooldown:<session_id>` |
 
 ---
 
@@ -709,7 +709,7 @@ DEBUG SteerHook.before_prompt_build drained: 1 steer, 0 sidebar
 **Grep 验证（可选）**：
 ```bash
 # 实时看 system prompt 里有没有 <user_steer>
-tail -f /tmp/pyclaw.log 2>/dev/null | grep "user_steer"
+tail -f /tmp/unione.log 2>/dev/null | grep "user_steer"
 # 如果无 log file，可以在服务 stdout 抓
 ```
 
@@ -721,14 +721,14 @@ tail -f /tmp/pyclaw.log 2>/dev/null | grep "user_steer"
 
 **操作**：流式中发送：
 ```
-/btw PyClaw 的 Redis key 前缀是什么？
+/btw Unione 的 Redis key 前缀是什么？
 ```
 
 **期望立即收到**：`✓ 已接收 side question (将在下一轮简短作答)`
 
 **期望行为**：
 1. 当前 iteration 不打断
-2. 下一 iteration 里 agent 简短回答 "pyclaw:" 或类似
+2. 下一 iteration 里 agent 简短回答 "unione:" 或类似
 3. **关键**：回答后 agent **回到**原来写文章的主任务
 
 **Log 验证**：`<user_sidebar>` 块 + trailing "briefly" instruction。

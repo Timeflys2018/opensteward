@@ -5,16 +5,16 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMResponse, LLMStreamChunk, LLMUsage
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry, text_result
-from pyclaw.models import (
+from unione.core.agent.llm import LLMClient, LLMResponse, LLMStreamChunk, LLMUsage
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry, text_result
+from unione.models import (
     Done,
     ToolCallEnd,
     ToolCallStart,
     ToolResult,
 )
-from pyclaw.models.agent import ToolApprovalRequest
+from unione.models.agent import ToolApprovalRequest
 
 
 class _FakeLLM(LLMClient):
@@ -401,8 +401,8 @@ class TestRunnerEmitsAuditForReadOnlyAndYolo:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture,
     ) -> None:
         import logging
-        from pyclaw.infra.audit_logger import AuditLogger
-        caplog.set_level(logging.INFO, logger="pyclaw.audit.tool_approval")
+        from unione.infra.audit_logger import AuditLogger
+        caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
 
         llm = _FakeLLM([_tool_call_response("bash_like", "call_w"), _text_response("ok")])
         registry = ToolRegistry()
@@ -425,7 +425,7 @@ class TestRunnerEmitsAuditForReadOnlyAndYolo:
         records = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "pyclaw.audit.tool_approval"
+            if r.name == "unione.audit.tool_approval"
         ]
         deny = [r for r in records if r["decision"] == "deny"]
         assert len(deny) == 1
@@ -439,8 +439,8 @@ class TestRunnerEmitsAuditForReadOnlyAndYolo:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture,
     ) -> None:
         import logging
-        from pyclaw.infra.audit_logger import AuditLogger
-        caplog.set_level(logging.INFO, logger="pyclaw.audit.tool_approval")
+        from unione.infra.audit_logger import AuditLogger
+        caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
 
         llm = _FakeLLM([_tool_call_response("bash_like", "call_y"), _text_response("ok")])
         registry = ToolRegistry()
@@ -463,7 +463,7 @@ class TestRunnerEmitsAuditForReadOnlyAndYolo:
         records = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "pyclaw.audit.tool_approval"
+            if r.name == "unione.audit.tool_approval"
         ]
         approves = [r for r in records if r["decision"] == "approve"]
         assert len(approves) == 1
@@ -505,8 +505,8 @@ class TestSprint201HotfixActuallyGatedPartition:
     ) -> None:
         import logging
 
-        caplog.set_level(logging.INFO, logger="pyclaw.audit.tool_approval")
-        from pyclaw.infra.audit_logger import AuditLogger
+        caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
+        from unione.infra.audit_logger import AuditLogger
 
         hook = MockApprovalHook(decisions=[], gate_all=False)
         llm = _FakeLLM([_tool_call_response("echo", "c1"), _text_response()])
@@ -534,7 +534,7 @@ class TestSprint201HotfixActuallyGatedPartition:
         import json
         records = [
             json.loads(r.message) for r in caplog.records
-            if r.name == "pyclaw.audit.tool_approval"
+            if r.name == "unione.audit.tool_approval"
         ]
         not_gated = [r for r in records if r.get("decided_by") == "auto:not-gated"]
         assert len(not_gated) == 1
@@ -570,7 +570,7 @@ class TestSprint201HotfixActuallyGatedPartition:
         self, tmp_path: Path
     ) -> None:
         from dataclasses import dataclass, field
-        from pyclaw.integrations.mcp.settings import McpServerConfig
+        from unione.integrations.mcp.settings import McpServerConfig
 
         @dataclass
         class _MCPTool:
@@ -621,8 +621,8 @@ class TestSprint201HotfixActuallyGatedPartition:
     ) -> None:
         import logging
 
-        caplog.set_level(logging.INFO, logger="pyclaw.audit.tool_approval")
-        from pyclaw.infra.audit_logger import AuditLogger
+        caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
+        from unione.infra.audit_logger import AuditLogger
 
         llm = _FakeLLM([_tool_call_response("echo", "c1"), _text_response()])
         registry = ToolRegistry()
@@ -646,7 +646,7 @@ class TestSprint201HotfixActuallyGatedPartition:
         import json
         records = [
             json.loads(r.message) for r in caplog.records
-            if r.name == "pyclaw.audit.tool_approval"
+            if r.name == "unione.audit.tool_approval"
         ]
         not_gated = [r for r in records if r.get("decided_by") == "auto:not-gated"]
         assert len(not_gated) == 1
@@ -657,10 +657,10 @@ class TestSprint201HotfixActuallyGatedPartition:
     ) -> None:
         import logging
         from dataclasses import dataclass, field
-        from pyclaw.infra.audit_logger import AuditLogger
-        from pyclaw.integrations.mcp.settings import McpServerConfig
+        from unione.infra.audit_logger import AuditLogger
+        from unione.integrations.mcp.settings import McpServerConfig
 
-        caplog.set_level(logging.INFO, logger="pyclaw.audit.tool_approval")
+        caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
 
         @dataclass
         class _MCPTool:
@@ -710,7 +710,7 @@ class TestSprint201HotfixActuallyGatedPartition:
         import json
         records = [
             json.loads(r.message) for r in caplog.records
-            if r.name == "pyclaw.audit.tool_approval"
+            if r.name == "unione.audit.tool_approval"
         ]
         no_hook = [r for r in records if r.get("decided_by") == "auto:no-hook"]
         assert len(no_hook) == 1

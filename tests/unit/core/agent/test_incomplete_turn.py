@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pyclaw.core.agent.incomplete_turn import (
+from unione.core.agent.incomplete_turn import (
     classify_turn,
     extract_thinking,
     retry_message_for,

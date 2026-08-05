@@ -17,13 +17,13 @@ from typing import Any
 
 import pytest
 
-from pyclaw.channels.feishu.streaming import (
+from unione.channels.feishu.streaming import (
     SUBAGENTS_STATUS_ELEMENT_ID,
     FeishuStreamingCard,
     StreamingConfig,
     render_subagents_markdown,
 )
-from pyclaw.models.agent import SubagentProgressBatch, SubagentProgressItem
+from unione.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 
 def _item(

@@ -12,9 +12,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.integrations.mcp.client_manager import MCPClientManager
-from pyclaw.integrations.mcp.settings import (
+from unione.infra.task_manager import TaskManager
+from unione.integrations.mcp.client_manager import MCPClientManager
+from unione.integrations.mcp.settings import (
     McpSandboxConfig,
     McpServerConfig,
     McpSettings,

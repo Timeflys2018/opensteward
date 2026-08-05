@@ -1,6 +1,6 @@
 # Compaction Guide
 
-Compaction is PyClaw's mechanism for keeping conversations within the LLM's context window. When a session grows large, the agent compresses older messages into a summary, keeping the most recent exchanges intact.
+Compaction is Unione's mechanism for keeping conversations within the LLM's context window. When a session grows large, the agent compresses older messages into a summary, keeping the most recent exchanges intact.
 
 ## When Compaction Triggers
 
@@ -14,7 +14,7 @@ Default threshold is 0.8 (80%). The estimate applies a 1.2× safety margin.
 
 ## Configuration
 
-All settings live under `agent.compaction` in `pyclaw.json`:
+All settings live under `agent.compaction` in `unione.json`:
 
 ```json
 {

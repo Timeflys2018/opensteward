@@ -10,34 +10,34 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.curator import (
+from unione.core.curator import (
     CURATOR_CYCLE_LOCK_KEY,
     CURATOR_LAST_RUN_KEY,
     CURATOR_LOCK_KEY,
     create_curator_loop,
 )
-from pyclaw.infra.settings import CuratorSettings
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.storage.lock.redis import RedisLockManager
-from pyclaw.storage.memory.base import MemoryEntry
-from pyclaw.storage.memory.composite import CompositeMemoryStore
-from pyclaw.storage.memory.redis_index import RedisL1Index
-from pyclaw.storage.memory.sqlite import SqliteMemoryBackend
+from unione.infra.settings import CuratorSettings
+from unione.infra.task_manager import TaskManager
+from unione.storage.lock.redis import RedisLockManager
+from unione.storage.memory.base import MemoryEntry
+from unione.storage.memory.composite import CompositeMemoryStore
+from unione.storage.memory.redis_index import RedisL1Index
+from unione.storage.memory.sqlite import SqliteMemoryBackend
 
 # ---------------------------------------------------------------------------
 # Skip guard
 # ---------------------------------------------------------------------------
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("PYCLAW_TEST_REDIS_HOST"),
-    reason="PYCLAW_TEST_REDIS_HOST not set — skipping curator E2E",
+    not os.environ.get("UNIONE_TEST_REDIS_HOST"),
+    reason="UNIONE_TEST_REDIS_HOST not set — skipping curator E2E",
 )
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
 
-KEY_PREFIX = "pyclaw_test_curator:"
+KEY_PREFIX = "unione_test_curator:"
 SESSION_KEY = "test_curator_session"
 
 
@@ -45,9 +45,9 @@ SESSION_KEY = "test_curator_session"
 async def redis_client():
     import redis.asyncio as aioredis
 
-    host = os.environ.get("PYCLAW_TEST_REDIS_HOST", "localhost")
-    port = int(os.environ.get("PYCLAW_TEST_REDIS_PORT", "6379"))
-    password = os.environ.get("PYCLAW_TEST_REDIS_PASSWORD") or None
+    host = os.environ.get("UNIONE_TEST_REDIS_HOST", "localhost")
+    port = int(os.environ.get("UNIONE_TEST_REDIS_PORT", "6379"))
+    password = os.environ.get("UNIONE_TEST_REDIS_PASSWORD") or None
     client = aioredis.Redis(host=host, port=port, password=password, decode_responses=True)
     try:
         await client.ping()
@@ -59,7 +59,7 @@ async def redis_client():
     await client.delete(
         CURATOR_LOCK_KEY,
         CURATOR_LAST_RUN_KEY,
-        f"pyclaw:{CURATOR_CYCLE_LOCK_KEY}",
+        f"unione:{CURATOR_CYCLE_LOCK_KEY}",
     )
     # Cleanup L1 keys with our test prefix
     keys = await client.keys(f"{KEY_PREFIX}*")
@@ -102,7 +102,7 @@ def short_settings():
 
 @pytest.fixture
 def lock_manager(redis_client):
-    return RedisLockManager(redis_client, key_prefix="pyclaw:")
+    return RedisLockManager(redis_client, key_prefix="unione:")
 
 
 @pytest.fixture
@@ -187,7 +187,7 @@ async def test_curator_loop_archives_expired_entries(
     # 6. Verify: procedure is archived in DB
     import apsw
 
-    from pyclaw.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+    from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
     db_name = SESSION_KEY.replace(":", "_") + ".db"
     db_path = tmp_path / db_name
@@ -243,7 +243,7 @@ async def test_forget_via_composite_store(tmp_path: Path, redis_client, l1_index
     # 6. Verify: raw SQL shows status='archived' and archive_reason matches
     import apsw
 
-    from pyclaw.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+    from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
     db_name = SESSION_KEY.replace(":", "_") + ".db"
     db_path = tmp_path / db_name
@@ -301,7 +301,7 @@ async def test_curator_preserves_fresh_entries(
     # 4. Verify: procedure still active
     import apsw
 
-    from pyclaw.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+    from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
     db_name = SESSION_KEY.replace(":", "_") + ".db"
     db_path = tmp_path / db_name
@@ -356,7 +356,7 @@ async def test_curator_lock_prevents_concurrent_execution(
 
     import apsw
 
-    from pyclaw.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+    from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
     db_name = SESSION_KEY.replace(":", "_") + ".db"
     db_path = tmp_path / db_name

@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from pyclaw.channels.feishu.approval_registry import (
+from unione.channels.feishu.approval_registry import (
     FeishuApprovalRegistry,
     FeishuPendingDecision,
 )

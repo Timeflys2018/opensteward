@@ -14,12 +14,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from pyclaw.infra.settings import (
+from unione.infra.settings import (
     SandboxFilesystemConfig,
     SandboxNetworkConfig,
     SandboxSettings,
 )
-from pyclaw.sandbox.srt import SrtBinaryNotFound, SrtPolicy
+from unione.sandbox.srt import SrtBinaryNotFound, SrtPolicy
 
 
 @pytest.fixture
@@ -50,7 +50,7 @@ def sandbox_settings() -> SandboxSettings:
 
 class TestBackend:
     def test_backend_is_srt(self, sandbox_settings: SandboxSettings) -> None:
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=sandbox_settings)
             assert policy.backend == "srt"
 
@@ -59,19 +59,19 @@ class TestBinaryDetection:
     def test_missing_binary_raises_when_required(
         self, sandbox_settings: SandboxSettings
     ) -> None:
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value=None):
+        with patch("unione.sandbox.srt.shutil.which", return_value=None):
             with pytest.raises(SrtBinaryNotFound):
                 SrtPolicy(settings=sandbox_settings, require_binary=True)
 
     def test_missing_binary_allowed_with_require_binary_false(
         self, sandbox_settings: SandboxSettings
     ) -> None:
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value=None):
+        with patch("unione.sandbox.srt.shutil.which", return_value=None):
             policy = SrtPolicy(settings=sandbox_settings, require_binary=False)
             assert policy.binary_path is None
 
     def test_binary_path_cached(self, sandbox_settings: SandboxSettings) -> None:
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/usr/local/bin/srt") as m:
+        with patch("unione.sandbox.srt.shutil.which", return_value="/usr/local/bin/srt") as m:
             policy = SrtPolicy(settings=sandbox_settings)
             _ = policy.binary_path
             _ = policy.binary_path
@@ -82,7 +82,7 @@ class TestWrapBashCommand:
     def test_returns_srt_settings_then_command(
         self, sandbox_settings: SandboxSettings, ctx: MagicMock
     ) -> None:
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=sandbox_settings)
             executable, args = policy.wrap_bash_command("echo hello", ctx)
 
@@ -99,7 +99,7 @@ class TestSettingsJsonGeneration:
     def test_all_required_filesystem_fields_present(
         self, sandbox_settings: SandboxSettings, ctx: MagicMock
     ) -> None:
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=sandbox_settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -114,7 +114,7 @@ class TestSettingsJsonGeneration:
     def test_all_required_network_fields_present(
         self, sandbox_settings: SandboxSettings, ctx: MagicMock
     ) -> None:
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=sandbox_settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -129,7 +129,7 @@ class TestSettingsJsonGeneration:
         self, sandbox_settings: SandboxSettings, ctx: MagicMock
     ) -> None:
         """srt 1.0.0 rejects ['*']; spec scenario asserts this explicitly."""
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=sandbox_settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -143,7 +143,7 @@ class TestSettingsJsonGeneration:
     ) -> None:
         """169.254.169.254 (cloud metadata) MUST be in deniedDomains by default."""
         settings = SandboxSettings(policy="srt")
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -153,7 +153,7 @@ class TestSettingsJsonGeneration:
         assert "169.254.169.254" in cfg["network"]["deniedDomains"]
 
     def test_per_user_sandbox_overrides_merge(self, ctx: MagicMock) -> None:
-        from pyclaw.auth.profile import UserProfile
+        from unione.auth.profile import UserProfile
 
         settings = SandboxSettings(
             policy="srt",
@@ -165,7 +165,7 @@ class TestSettingsJsonGeneration:
             sandbox_overrides={"filesystem": {"allowWrite": ["/tmp/alice"]}},
         )
 
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -185,10 +185,10 @@ class TestArgTooLongFailClosed:
     def test_oversized_command_raises_srt_command_too_long(
         self, sandbox_settings: SandboxSettings, ctx: MagicMock
     ) -> None:
-        from pyclaw.sandbox.srt import ARG_MAX_FALLBACK_THRESHOLD, SrtCommandTooLong
+        from unione.sandbox.srt import ARG_MAX_FALLBACK_THRESHOLD, SrtCommandTooLong
 
         long_cmd = "echo " + "a" * (ARG_MAX_FALLBACK_THRESHOLD + 1)
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=sandbox_settings)
             with pytest.raises(SrtCommandTooLong) as exc_info:
                 policy.wrap_bash_command(long_cmd, ctx)
@@ -197,10 +197,10 @@ class TestArgTooLongFailClosed:
     def test_command_at_threshold_succeeds(
         self, sandbox_settings: SandboxSettings, ctx: MagicMock
     ) -> None:
-        from pyclaw.sandbox.srt import ARG_MAX_FALLBACK_THRESHOLD
+        from unione.sandbox.srt import ARG_MAX_FALLBACK_THRESHOLD
 
         cmd = "a" * ARG_MAX_FALLBACK_THRESHOLD
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=sandbox_settings)
             executable, args = policy.wrap_bash_command(cmd, ctx)
         assert executable == "/opt/homebrew/bin/srt"
@@ -218,7 +218,7 @@ class TestWrapMcpStdio:
             args=["/tmp"],
         )
 
-        with patch("pyclaw.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("unione.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
             policy = SrtPolicy(settings=sandbox_settings)
             wrapped = policy.wrap_mcp_stdio(
                 params, server_name="fs", sandbox_config=None

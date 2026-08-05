@@ -1,6 +1,6 @@
 # 用 gpt-image-2 画 infographic 的实战指南
 
-本文档沉淀了在 PyClaw 项目里用 OpenAI `gpt-image-2` 一次性生成**架构 infographic / 图文 post / 技术海报**的全套方法论。来源是 OpenAI 官方 cookbook + 多家社区实践 + PyClaw 自己踩坑后的经验。
+本文档沉淀了在 Unione 项目里用 OpenAI `gpt-image-2` 一次性生成**架构 infographic / 图文 post / 技术海报**的全套方法论。来源是 OpenAI 官方 cookbook + 多家社区实践 + Unione 自己踩坑后的经验。
 
 适用场景:GitHub README hero 图、公众号头图、X post 卡片、技术博客插图、汇报海报。
 
@@ -12,7 +12,7 @@
 - [文字渲染的 4 条纪律](#文字渲染的-4-条纪律)
 - [布局指令的关键词](#布局指令的关键词)
 - [尺寸与质量怎么选](#尺寸与质量怎么选)
-- [完整 PyClaw 实战 prompt 解剖](#完整-pyclaw-实战-prompt-解剖)
+- [完整 Unione 实战 prompt 解剖](#完整-unione-实战-prompt-解剖)
 - [常见坑](#常见坑)
 - [迭代与编辑](#迭代与编辑)
 - [Checklist: 发布前 QA](#checklist-发布前-qa)
@@ -24,7 +24,7 @@
 
 如果你时间紧只能记 5 条,记这 5 条:
 
-1. **每个要出现的字必须用引号包起来** — `"PyClaw"` 不是 `PyClaw`。这是 OpenAI 官方说的让 AI 把它当"render target"而不是"参考词"。
+1. **每个要出现的字必须用引号包起来** — `"Unione"` 不是 `Unione`。这是 OpenAI 官方说的让 AI 把它当"render target"而不是"参考词"。
 2. **每个文字块必须标明角色** — `headline` / `subhead` / `card title` / `caption` / `footer`,模型靠 role hint 决定字号和层级。
 3. **prompt 必须分段(Scene / Subject / Important details / Use case / Constraints)**,不要写一大段。模型按段优先级解析,顺序错就出错。
 4. **infographic 必须 `quality=high`** — `low` 和 `medium` 会糊小字,前面所有 prompt 努力都白费。
@@ -89,12 +89,12 @@ Constraints:
 ### 1. 引号 + 角色
 
 ```
-❌ Title says PyClaw
-❌ Top of the canvas: PyClaw
+❌ Title says Unione
+❌ Top of the canvas: Unione
 
 ✅ Headline (centered, very large bold sans-serif):
-       "PyClaw"
-✅ Footer text reads exactly: "github.com/Timeflys2018/pyclaw"
+       "Unione"
+✅ Footer text reads exactly: "github.com/Timeflys2018/unione"
 ```
 
 `headline` / `subhead` / `card title` / `caption` / `bullet` / `stat figure` / `footer` 这些都是模型认得的 role 词。
@@ -185,9 +185,9 @@ high 比 low 慢 7 倍、贵 35 倍。**别为了省钱在 infographic 上用 lo
 
 ---
 
-## 完整 PyClaw 实战 prompt 解剖
+## 完整 Unione 实战 prompt 解剖
 
-下面是 PyClaw 主架构 infographic(`docs/assets/pyclaw-infographic.png`)的真实 prompt,**一次出图 8.2/10,17 个中文标签全准**。
+下面是 Unione 主架构 infographic(`docs/assets/unione-infographic.png`)的真实 prompt,**一次出图 8.2/10,17 个中文标签全准**。
 
 完整源码在 [`scripts/gen_infographic.py`](../../scripts/gen_infographic.py)。这里只解剖结构。
 
@@ -216,7 +216,7 @@ decorative clutter, no stock photography.
 ```
 Subject:
 A single-page architecture infographic for an open-source AI agent
-framework called PyClaw. The page contains a header, five numbered
+framework called Unione. The page contains a header, five numbered
 sections, and a footer band, in this top-to-bottom order.
 ```
 
@@ -233,7 +233,7 @@ sections, and a footer band, in this top-to-bottom order.
 ```
 (A) HEADER — top 12% of canvas, full width.
     Headline (centered, very large bold sans-serif, two lines):
-        "PyClaw"
+        "Unione"
         "团队级 AI Agent · 4 层记忆 · 存算分离"
     Sub-headline directly below, smaller italic:
         "Production-grade Python AI agent..."
@@ -320,7 +320,7 @@ Constraints:
 
 ### 坑 3: 没引号没角色 → 字写歪
 
-`Top says PyClaw` 出来的"PyClaw"经常变成"Pyciaw"或者位置错乱。**引号 + role hint 是最强单点优化。**
+`Top says Unione` 出来的"Unione"经常变成"Pyciaw"或者位置错乱。**引号 + role hint 是最强单点优化。**
 
 ### 坑 4: 没 negative constraint → AI 加乱字
 
@@ -421,7 +421,7 @@ numbers. Empty space must remain empty.
 - [fal.ai prompting guide](https://fal.ai/learn/tools/prompting-gpt-image-2) — 实战模板和 patterns
 - [PixelDojo prompt playbook](https://pixeldojo.ai/guides/gpt-image-2-prompting-guide) — 12 个可复制模板
 - [imastudio 35 ready-to-use prompts](https://imastudio.com/blog/gpt-image-2-prompt-guide) — 包括 infographic 子集
-- [PyClaw 实战脚本](../../scripts/gen_infographic.py) — 本文档的工程化落地
+- [Unione 实战脚本](../../scripts/gen_infographic.py) — 本文档的工程化落地
 
 ---
 

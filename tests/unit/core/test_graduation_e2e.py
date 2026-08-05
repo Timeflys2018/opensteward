@@ -10,12 +10,12 @@ from unittest.mock import AsyncMock
 import apsw
 import pytest
 
-from pyclaw.core.curator import _scan_single_db, run_curator_scan
-from pyclaw.core.skill_graduation import graduate_single_sop, parse_sop_content
-from pyclaw.infra.settings import CuratorSettings, SkillSettings
-from pyclaw.skills.discovery import discover_skills
-from pyclaw.skills.parser import parse_skill_file
-from pyclaw.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+from unione.core.curator import _scan_single_db, run_curator_scan
+from unione.core.skill_graduation import graduate_single_sop, parse_sop_content
+from unione.infra.settings import CuratorSettings, SkillSettings
+from unione.skills.discovery import discover_skills
+from unione.skills.parser import parse_skill_file
+from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
 
 def _create_test_db(path: Path, entries: list[dict]) -> None:
@@ -141,8 +141,8 @@ async def test_full_pipeline_curator_graduates_and_discovers(tmp_path: Path) -> 
 @pytest.mark.asyncio
 async def test_graduated_not_in_search(tmp_path: Path) -> None:
     """9.2: After graduation, search doesn't return it but skill exists."""
-    from pyclaw.storage.memory.base import MemoryEntry
-    from pyclaw.storage.memory.sqlite import SqliteMemoryBackend
+    from unione.storage.memory.base import MemoryEntry
+    from unione.storage.memory.sqlite import SqliteMemoryBackend
 
     base_dir = tmp_path / "memory"
     base_dir.mkdir(parents=True)
@@ -184,7 +184,7 @@ async def test_graduated_not_in_search(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_enrich_mode_generates_rich_skill(tmp_path: Path) -> None:
     """9.3: enrich mode calls LLM and produces richer SKILL.md."""
-    from pyclaw.core.skill_graduation import generate_skill_md_enrich
+    from unione.core.skill_graduation import generate_skill_md_enrich
 
     rich_content = """---
 name: deploy-helm
@@ -290,7 +290,7 @@ async def test_curator_log_debug_when_no_changes(tmp_path: Path, caplog) -> None
         promotion_min_use_count=5,
     )
 
-    with caplog.at_level(logging.DEBUG, logger="pyclaw.core.curator"):
+    with caplog.at_level(logging.DEBUG, logger="unione.core.curator"):
         report = await run_curator_scan(
             memory_base_dir=tmp_path,
             archive_days=90,

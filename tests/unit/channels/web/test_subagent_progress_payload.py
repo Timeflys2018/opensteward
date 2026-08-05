@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pyclaw.models.agent import SubagentProgressBatch, SubagentProgressItem
+from unione.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 
 def _item(

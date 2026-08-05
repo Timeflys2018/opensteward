@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.infra.settings import StorageSettings
-from pyclaw.storage.session.base import InMemorySessionStore
-from pyclaw.storage.session.factory import create_session_store
-from pyclaw.storage.session.redis import RedisSessionStore
+from unione.infra.settings import StorageSettings
+from unione.storage.session.base import InMemorySessionStore
+from unione.storage.session.factory import create_session_store
+from unione.storage.session.redis import RedisSessionStore
 
 
 def _redis_deps():

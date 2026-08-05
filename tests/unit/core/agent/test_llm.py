@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.core.agent.llm import (
+from unione.core.agent.llm import (
     LLMError,
     LLMErrorCode,
     _extract_usage,
@@ -13,7 +13,7 @@ from pyclaw.core.agent.llm import (
     resolve_provider_for_model,
     session_entries_to_llm_messages,
 )
-from pyclaw.infra.settings import ProviderSettings
+from unione.infra.settings import ProviderSettings
 
 
 def _ps(
@@ -326,7 +326,7 @@ class TestLLMClientMultiProvider:
 
     @staticmethod
     def _make_anthropic_openai_client():
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         providers = {
             "anthropic": _ps(api_key="ak", base_url="ab", prefixes=["anthropic"]),
@@ -400,7 +400,7 @@ class TestLLMClientMultiProvider:
 
     @pytest.mark.asyncio
     async def test_legacy_signature_still_streams(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         captured: dict[str, object] = {}
 
@@ -419,7 +419,7 @@ class TestLLMClientMultiProvider:
     async def test_providers_take_precedence_over_legacy_creds(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         captured: dict[str, object] = {}
 
@@ -463,7 +463,7 @@ class TestLLMClientMultiProvider:
         assert called == []
 
     def test_positional_providers_raises_typeerror(self) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         with pytest.raises(TypeError):
             LLMClient("m", "k", "b", {"anthropic": _ps()})  # type: ignore[misc]
@@ -489,7 +489,7 @@ class TestLLMClientMultiProvider:
     async def test_litellm_provider_injected_when_set(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         captured: dict[str, object] = {}
 
@@ -536,7 +536,7 @@ class TestLLMClientMultiProvider:
     async def test_d11_dict_key_fallback_when_litellm_provider_unset(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         captured: dict[str, object] = {}
 
@@ -560,7 +560,7 @@ class TestLLMClientMultiProvider:
     async def test_d11_explicit_litellm_provider_overrides_dict_key(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         captured: dict[str, object] = {}
 
@@ -582,7 +582,7 @@ class TestLLMClientMultiProvider:
     async def test_d11_legacy_signature_does_not_inject_dict_key(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         captured: dict[str, object] = {}
 
@@ -600,7 +600,7 @@ class TestLLMClientMultiProvider:
     async def test_litellm_provider_switches_per_call(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         calls: list[dict[str, object]] = []
 
@@ -646,7 +646,7 @@ def _ps_with_models(
 
 class TestModelSupportsInput:
     def test_declared_image_input_returns_true(self) -> None:
-        from pyclaw.core.agent.llm import model_supports_input
+        from unione.core.agent.llm import model_supports_input
 
         providers = {
             "openai": _ps_with_models(
@@ -661,7 +661,7 @@ class TestModelSupportsInput:
         assert model_supports_input("azure_openai/gpt-5.4", providers, "image") is True
 
     def test_undeclared_modality_returns_false(self) -> None:
-        from pyclaw.core.agent.llm import model_supports_input
+        from unione.core.agent.llm import model_supports_input
 
         providers = {
             "openai": _ps_with_models(
@@ -676,7 +676,7 @@ class TestModelSupportsInput:
         assert model_supports_input("azure_openai/gpt-5.4", providers, "audio") is False
 
     def test_text_only_model_returns_false_for_image(self) -> None:
-        from pyclaw.core.agent.llm import model_supports_input
+        from unione.core.agent.llm import model_supports_input
 
         providers = {
             "openai": _ps_with_models(
@@ -691,13 +691,13 @@ class TestModelSupportsInput:
         assert model_supports_input("azure_openai/gpt-5.3-codex", providers, "image") is False
 
     def test_model_not_in_models_dict_returns_false(self) -> None:
-        from pyclaw.core.agent.llm import model_supports_input
+        from unione.core.agent.llm import model_supports_input
 
         providers = {"openai": _ps_with_models(prefixes=["azure_openai"])}
         assert model_supports_input("azure_openai/unknown-model", providers, "image") is False
 
     def test_provider_not_found_re_raises_llmerror(self) -> None:
-        from pyclaw.core.agent.llm import model_supports_input
+        from unione.core.agent.llm import model_supports_input
 
         providers = {
             "openai": _ps_with_models(prefixes=["openai"]),
@@ -708,7 +708,7 @@ class TestModelSupportsInput:
         assert excinfo.value.code == LLMErrorCode.PROVIDER_NOT_FOUND
 
     def test_modality_case_sensitive(self) -> None:
-        from pyclaw.core.agent.llm import model_supports_input
+        from unione.core.agent.llm import model_supports_input
 
         providers = {
             "openai": _ps_with_models(
@@ -725,7 +725,7 @@ class TestModelSupportsInput:
 
 class TestMessagesHaveUserImageContent:
     def test_openai_image_url_block_detected(self) -> None:
-        from pyclaw.core.agent.llm import messages_have_user_image_content
+        from unione.core.agent.llm import messages_have_user_image_content
 
         msgs = [
             {
@@ -739,7 +739,7 @@ class TestMessagesHaveUserImageContent:
         assert messages_have_user_image_content(msgs) is True
 
     def test_anthropic_image_block_detected(self) -> None:
-        from pyclaw.core.agent.llm import messages_have_user_image_content
+        from unione.core.agent.llm import messages_have_user_image_content
 
         msgs = [
             {
@@ -755,19 +755,19 @@ class TestMessagesHaveUserImageContent:
         assert messages_have_user_image_content(msgs) is True
 
     def test_text_only_string_returns_false(self) -> None:
-        from pyclaw.core.agent.llm import messages_have_user_image_content
+        from unione.core.agent.llm import messages_have_user_image_content
 
         msgs = [{"role": "user", "content": "hello"}]
         assert messages_have_user_image_content(msgs) is False
 
     def test_text_only_block_list_returns_false(self) -> None:
-        from pyclaw.core.agent.llm import messages_have_user_image_content
+        from unione.core.agent.llm import messages_have_user_image_content
 
         msgs = [{"role": "user", "content": [{"type": "text", "text": "hi"}]}]
         assert messages_have_user_image_content(msgs) is False
 
     def test_assistant_image_not_counted(self) -> None:
-        from pyclaw.core.agent.llm import messages_have_user_image_content
+        from unione.core.agent.llm import messages_have_user_image_content
 
         msgs = [
             {
@@ -780,7 +780,7 @@ class TestMessagesHaveUserImageContent:
         assert messages_have_user_image_content(msgs) is False
 
     def test_system_image_not_counted(self) -> None:
-        from pyclaw.core.agent.llm import messages_have_user_image_content
+        from unione.core.agent.llm import messages_have_user_image_content
 
         msgs = [
             {
@@ -793,7 +793,7 @@ class TestMessagesHaveUserImageContent:
         assert messages_have_user_image_content(msgs) is False
 
     def test_multiple_user_messages_first_match_returns_true(self) -> None:
-        from pyclaw.core.agent.llm import messages_have_user_image_content
+        from unione.core.agent.llm import messages_have_user_image_content
 
         msgs = [
             {"role": "user", "content": "first turn"},
@@ -816,7 +816,7 @@ class TestLLMClientSecondaryVisionPreflight:
 
     @staticmethod
     def _vision_text_client():
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         providers = {
             "openai": _ps_with_models(
@@ -925,7 +925,7 @@ class TestLLMClientSecondaryVisionPreflight:
     async def test_secondary_legacy_signature_skipped(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from pyclaw.core.agent.llm import LLMClient
+        from unione.core.agent.llm import LLMClient
 
         captured: dict[str, object] = {}
 

@@ -9,16 +9,16 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.approval_gate import (
+from unione.core.agent.approval_gate import (
     GateOutcome,
     apply_no_hook_denials,
     evaluate_calls,
     gated_calls_for_event_emission,
     invoke_hook_and_apply_decisions,
 )
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry
-from pyclaw.infra.audit_logger import AuditLogger
-from pyclaw.models import ToolResult, TextBlock
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry
+from unione.infra.audit_logger import AuditLogger
+from unione.models import ToolResult, TextBlock
 
 
 @dataclass
@@ -79,7 +79,7 @@ def _audit_records(caplog: pytest.LogCaptureFixture) -> list[dict]:
     return [
         json.loads(r.message)
         for r in caplog.records
-        if r.name == "pyclaw.audit.tool_approval"
+        if r.name == "unione.audit.tool_approval"
     ]
 
 
@@ -109,7 +109,7 @@ class _StubHook:
 
 @pytest.fixture
 def captured(caplog: pytest.LogCaptureFixture) -> pytest.LogCaptureFixture:
-    caplog.set_level(logging.INFO, logger="pyclaw.audit.tool_approval")
+    caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
     return caplog
 
 

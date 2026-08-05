@@ -5,7 +5,7 @@ class TestFormatMemoryContext:
     """Task 5.1: memory_context includes entry_id prefix."""
 
     def test_l3_entry_includes_short_id(self):
-        from pyclaw.core.context_engine import DefaultContextEngine
+        from unione.core.context_engine import DefaultContextEngine
 
         class MockEntry:
             id = "7f3a2b9c-1234-5678-abcd-ef0123456789"
@@ -19,7 +19,7 @@ class TestFormatMemoryContext:
         assert "Deploy via helm chart" in result
 
     def test_l2_entry_no_id_change(self):
-        from pyclaw.core.context_engine import DefaultContextEngine
+        from unione.core.context_engine import DefaultContextEngine
 
         class MockEntry:
             id = "abc12345-xxxx"
@@ -33,7 +33,7 @@ class TestFormatMemoryContext:
         assert "[user_preference]" in result
 
     def test_empty_id_handled(self):
-        from pyclaw.core.context_engine import DefaultContextEngine
+        from unione.core.context_engine import DefaultContextEngine
 
         class MockEntry:
             id = ""
@@ -50,7 +50,7 @@ class TestFormatL1Snapshot:
     """Task 5.2: L1 snapshot filters non-active entries."""
 
     def test_active_entries_rendered(self):
-        from pyclaw.core.agent.runner import _format_l1_snapshot
+        from unione.core.agent.runner import _format_l1_snapshot
 
         class MockEntry:
             content = "Some memory"
@@ -61,7 +61,7 @@ class TestFormatL1Snapshot:
         assert "Some memory" in result
 
     def test_archived_entries_filtered(self):
-        from pyclaw.core.agent.runner import _format_l1_snapshot
+        from unione.core.agent.runner import _format_l1_snapshot
 
         class MockActive:
             content = "Active memory"
@@ -76,7 +76,7 @@ class TestFormatL1Snapshot:
         assert "Archived memory" not in result
 
     def test_all_archived_returns_only_tags(self):
-        from pyclaw.core.agent.runner import _format_l1_snapshot
+        from unione.core.agent.runner import _format_l1_snapshot
 
         class MockArchived:
             content = "Old stuff"
@@ -87,7 +87,7 @@ class TestFormatL1Snapshot:
         assert "Old stuff" not in result
 
     def test_dict_entries_filtered(self):
-        from pyclaw.core.agent.runner import _format_l1_snapshot
+        from unione.core.agent.runner import _format_l1_snapshot
 
         entries = [
             {"content": "Active", "status": "active"},

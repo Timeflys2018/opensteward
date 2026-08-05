@@ -5,18 +5,18 @@ import logging
 
 import pytest
 
-from pyclaw.infra.audit_logger import AuditLogger
+from unione.infra.audit_logger import AuditLogger
 
 
 @pytest.fixture
 def captured(caplog: pytest.LogCaptureFixture) -> pytest.LogCaptureFixture:
-    caplog.set_level(logging.INFO, logger="pyclaw.audit.tool_approval")
+    caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
     return caplog
 
 
 def _last_record(captured: pytest.LogCaptureFixture) -> dict:
     records = [
-        r for r in captured.records if r.name == "pyclaw.audit.tool_approval"
+        r for r in captured.records if r.name == "unione.audit.tool_approval"
     ]
     assert records, "no audit log lines were emitted"
     return json.loads(records[-1].message)
@@ -116,7 +116,7 @@ class TestAuditLoggerSubAgentFields:
 
 class TestSpawnEventOutcomes:
     """The spawn event itself is emitted by SubAgentTool to a separate
-    `pyclaw.audit.subagent` logger. These cases verify the integration:
+    `unione.audit.subagent` logger. These cases verify the integration:
     timeout, depth_exceeded, and success outcomes are routed correctly.
     """
 
@@ -124,19 +124,19 @@ class TestSpawnEventOutcomes:
     async def test_timeout_outcome_uses_subagent_audit_channel(
         self, tmp_path, caplog: pytest.LogCaptureFixture
     ) -> None:
-        from pyclaw.core.agent.subagent.executor import SubAgentRunResult
-        from pyclaw.core.agent.subagent import (
+        from unione.core.agent.subagent.executor import SubAgentRunResult
+        from unione.core.agent.subagent import (
             AgentManifest,
             SubAgentRegistry,
             SubAgentTool,
         )
-        from pyclaw.core.agent.tools.registry import ToolContext
-        from pyclaw.infra.settings import SubAgentSettings
-        from pyclaw.models import TextBlock, ToolResult
+        from unione.core.agent.tools.registry import ToolContext
+        from unione.infra.settings import SubAgentSettings
+        from unione.models import TextBlock, ToolResult
         import asyncio
         from unittest.mock import MagicMock
 
-        timeout_logger = logging.getLogger("pyclaw.audit.subagent")
+        timeout_logger = logging.getLogger("unione.audit.subagent")
         timeout_logger.propagate = True
 
         md = tmp_path / "agents" / "oracle.md"
@@ -182,12 +182,12 @@ class TestSpawnEventOutcomes:
             abort=asyncio.Event(),
         )
 
-        with caplog.at_level(logging.INFO, logger="pyclaw.audit.subagent"):
+        with caplog.at_level(logging.INFO, logger="unione.audit.subagent"):
             await tool.execute(
                 {"agent_name": "oracle", "task": "t", "_call_id": "c1"}, ctx
             )
 
-        records = [r for r in caplog.records if r.name == "pyclaw.audit.subagent"]
+        records = [r for r in caplog.records if r.name == "unione.audit.subagent"]
         assert len(records) == 1
         payload = json.loads(records[0].getMessage())
         assert payload["outcome"] == "timeout"

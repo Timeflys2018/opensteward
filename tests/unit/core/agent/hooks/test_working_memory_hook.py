@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock
 
-from pyclaw.core.agent.hooks.working_memory_hook import WorkingMemoryHook
-from pyclaw.core.hooks import PromptBuildContext
+from unione.core.agent.hooks.working_memory_hook import WorkingMemoryHook
+from unione.core.hooks import PromptBuildContext
 
 
 def _context(session_id: str = "sess1") -> PromptBuildContext:
@@ -91,7 +91,7 @@ class TestWorkingMemoryHook:
     async def test_after_response_is_noop(self) -> None:
         redis = _make_redis()
         hook = WorkingMemoryHook(redis)
-        from pyclaw.core.hooks import ResponseObservation
+        from unione.core.hooks import ResponseObservation
 
         obs = ResponseObservation(session_id="s", assistant_text="hi")
         result = await hook.after_response(obs)
@@ -100,7 +100,7 @@ class TestWorkingMemoryHook:
     async def test_before_compaction_is_noop(self) -> None:
         redis = _make_redis()
         hook = WorkingMemoryHook(redis)
-        from pyclaw.core.hooks import CompactionContext
+        from unione.core.hooks import CompactionContext
 
         ctx = CompactionContext(session_id="s", workspace_id="w", agent_id="a")
         result = await hook.before_compaction(ctx)
@@ -109,8 +109,8 @@ class TestWorkingMemoryHook:
     async def test_after_compaction_is_noop(self) -> None:
         redis = _make_redis()
         hook = WorkingMemoryHook(redis)
-        from pyclaw.core.hooks import CompactionContext
-        from pyclaw.models import CompactResult
+        from unione.core.hooks import CompactionContext
+        from unione.models import CompactResult
 
         ctx = CompactionContext(session_id="s", workspace_id="w", agent_id="a")
         cr = CompactResult(

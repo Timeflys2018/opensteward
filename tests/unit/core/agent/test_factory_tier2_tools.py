@@ -4,9 +4,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pyclaw.core.agent.factory import create_agent_runner_deps
-from pyclaw.infra.settings import Settings
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.agent.factory import create_agent_runner_deps
+from unione.infra.settings import Settings
+from unione.storage.session.base import InMemorySessionStore
 
 
 def _names(deps) -> set[str]:

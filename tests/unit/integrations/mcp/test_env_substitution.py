@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.integrations.mcp.settings import _substitute_env_placeholder
+from unione.integrations.mcp.settings import _substitute_env_placeholder
 
 
 class TestEnvSubstitution:

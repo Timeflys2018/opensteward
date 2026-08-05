@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from pyclaw.core.agent.llm import LLMClient, LLMResponse, LLMUsage
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry, text_result
-from pyclaw.models import Done, TextChunk, ToolCallEnd, ToolCallStart, ToolResult
+from unione.core.agent.llm import LLMClient, LLMResponse, LLMUsage
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry, text_result
+from unione.models import Done, TextChunk, ToolCallEnd, ToolCallStart, ToolResult
 
 
 class _FakeLLM(LLMClient):
@@ -40,7 +40,7 @@ class _FakeLLM(LLMClient):
         idle_seconds: float = 0.0,
         abort_event=None,
     ):
-        from pyclaw.core.agent.llm import LLMStreamChunk
+        from unione.core.agent.llm import LLMStreamChunk
 
         response = await self.complete(
             messages=messages,
@@ -195,7 +195,7 @@ class TestAgentLoop:
         registry = ToolRegistry()
         registry.register(_EchoTool())
 
-        from pyclaw.models import AgentRunConfig
+        from unione.models import AgentRunConfig
 
         deps = AgentRunnerDeps(
             llm=llm,
@@ -216,7 +216,7 @@ class TestAgentLoop:
         ):
             events.append(event)
 
-        from pyclaw.models import ErrorEvent
+        from unione.models import ErrorEvent
 
         errors = [e for e in events if isinstance(e, ErrorEvent)]
         assert errors

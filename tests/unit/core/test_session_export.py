@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 
-from pyclaw.core.session_export import render_session_json, render_session_markdown
-from pyclaw.models import (
+from unione.core.session_export import render_session_json, render_session_markdown
+from unione.models import (
     CompactionEntry,
     CustomEntry,
     MessageEntry,
@@ -13,7 +13,7 @@ from pyclaw.models import (
     generate_entry_id,
     now_iso,
 )
-from pyclaw.models.agent import ImageBlock, TextBlock
+from unione.models.agent import ImageBlock, TextBlock
 
 
 def _new_tree() -> SessionTree:

@@ -21,7 +21,7 @@ Sprint 3 引入了基于 Anthropic
    srt --version   # → 1.0.0
    ```
 
-2. 修改 `pyclaw.json`：
+2. 修改 `unione.json`：
 
    ```json
    {
@@ -29,7 +29,7 @@ Sprint 3 引入了基于 Anthropic
        "policy": "srt",
        "productionRequireSandbox": false,
        "defaultFilesystem": {
-         "allowWrite": ["~/.pyclaw/workspaces"],
+         "allowWrite": ["~/.unione/workspaces"],
          "denyRead": ["~/.ssh", "~/.aws", "~/.config"],
          "denyWrite": []
        },
@@ -42,7 +42,7 @@ Sprint 3 引入了基于 Anthropic
    }
    ```
 
-3. 重启 PyClaw 并验证：
+3. 重启 Unione 并验证：
 
    ```bash
    curl -s localhost:8000/health | jq .sandbox
@@ -54,17 +54,17 @@ Sprint 3 引入了基于 Anthropic
 
 ## `srt` 1.0.0 必填 schema
 
-PyClaw 每次调用都会生成 `srt-settings.json`，**所有必填字段都已填充**。注意：
+Unione 每次调用都会生成 `srt-settings.json`，**所有必填字段都已填充**。注意：
 
 - `network.allowedDomains` 必须列出**具体域名**。`["*"]` 会被 `srt` 拒绝。
-- `network.deniedDomains` 必须存在（PyClaw 默认 `["169.254.169.254"]`，避免
+- `network.deniedDomains` 必须存在（Unione 默认 `["169.254.169.254"]`，避免
   cloud-metadata IMDS 信息泄露）。
 - `filesystem.{allowWrite, denyRead, denyWrite}` 三项都必须存在（空数组 `[]`
   也行，但不能省略）。
 
 ## 按用户覆盖
 
-`UserProfile.sandbox_overrides`（通过 `pyclaw.json` 或 `/admin user set` 设
+`UserProfile.sandbox_overrides`（通过 `unione.json` 或 `/admin user set` 设
 置）会**追加**到部署默认上，而不是替换：
 
 ```json
@@ -95,7 +95,7 @@ allowlist 影响。这避免 admin（或被盗的 admin token）通过
 
 **始终被剥离**的变量：
 
-- `ANTHROPIC_API_KEY`、`ANTHROPIC_*`、`PYCLAW_*`、`LITELLM_*`（PyClaw / 模型
+- `ANTHROPIC_API_KEY`、`ANTHROPIC_*`、`UNIONE_*`、`LITELLM_*`（Unione / 模型
   凭证）
 - `OPENAI_API_KEY`
 - `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_SESSION_TOKEN`（AWS；
@@ -139,7 +139,7 @@ allowlist 影响。这避免 admin（或被盗的 admin token）通过
 ```
 
 当 `sandbox.enabled=true` 但 `srt` 不可用时，对应 server 在 `/health.mcp` 与
-`/admin sandbox check` 标记为 `failed`，但**不会阻塞 PyClaw 主进程启动**。
+`/admin sandbox check` 标记为 `failed`，但**不会阻塞 Unione 主进程启动**。
 其他 server 仍然可用。
 
 ## 进程内工具按设计绕开沙箱(Sprint 4')
@@ -149,7 +149,7 @@ Sprint 4' 加了 4 个 read 类工具(`web_fetch`、`grep`、`glob`、
 所以 `srt` 不包它们。这是有意的:
 
 - 沙箱是为 write 类子进程准备的(`bash`、MCP stdio servers),那里跑任意代码有
-  任意副作用。PyClaw 自己 Python 写的纯读操作不需要这层边界。
+  任意副作用。Unione 自己 Python 写的纯读操作不需要这层边界。
 - `tier=read-only` 时 `bash` 被自动拒。如果 `grep` 也被沙箱包裹,read-only 调研
   会话就没法搜代码 —— read-only tier 的核心价值是"安全探索",进程内 read 工具
   就是让这件事真正可用的关键。
@@ -164,20 +164,20 @@ Sprint 4' 加了 4 个 read 类工具(`web_fetch`、`grep`、`glob`、
 | 网络出站 | srt `allowedDomains` / `deniedDomains` | `web_fetch.allowedSchemes` / `allowedDomains`(工具内部) |
 | Tier 强制 | runner `tool_class` 查询 | runner `tool_class` 查询(同一路径) |
 
-如果需要给 `web_fetch` 做 OS 层出站控制,在主机层跑 PyClaw 进 NetworkPolicy /
+如果需要给 `web_fetch` 做 OS 层出站控制,在主机层跑 Unione 进 NetworkPolicy /
 出站代理。IMDS 防护默认(`169.254.169.254` denylist)在主机进程的网络配置,
 不在 `web_fetch` 里。完整的工具契约见 [builtin-tools.md](./builtin-tools.md)。
 
 ## Sprint 2 → Sprint 3 升级
 
-如果你从 Sprint 2.0.1 升级且 `pyclaw.json` 里**没有** `sandbox` 段：
+如果你从 Sprint 2.0.1 升级且 `unione.json` 里**没有** `sandbox` 段：
 
 1. **不会破坏现有功能**：默认 `sandbox.policy="none"`，与 Sprint 2.0.1 字节
    级一致。
 2. **MCP 默认值变化**：
-   - `command="npx" / "uvx"` 配置：仍然无沙箱（auto-exempt）。启动时 PyClaw
+   - `command="npx" / "uvx"` 配置：仍然无沙箱（auto-exempt）。启动时 Unione
      输出 INFO 日志说明原因。
-   - `command="<本地 binary 路径>"` 配置：启动时 PyClaw 输出 WARNING，因为
+   - `command="<本地 binary 路径>"` 配置：启动时 Unione 输出 WARNING，因为
      `sandbox.enabled` 默认变为 `true`。要么安装 `srt`，要么显式设置
      `sandbox: { enabled: false }` 关闭。
 3. **真正升级到沙箱**：安装 `srt`、设置 `sandbox.policy="srt"`、重启。
@@ -189,10 +189,10 @@ Sprint 4' 加了 4 个 read 类工具(`web_fetch`、`grep`、`glob`、
 的情况下临时启动服务（比如 npm install 中途失败）：
 
 ```bash
-PYCLAW_SANDBOX_OVERRIDE=disable .venv/bin/uvicorn pyclaw.app:app
+UNIONE_SANDBOX_OVERRIDE=disable .venv/bin/uvicorn unione.app:app
 ```
 
-PyClaw 会输出 CRITICAL 警告，且 `/health.sandbox.warning` 会带上 override 提
+Unione 会输出 CRITICAL 警告，且 `/health.sandbox.warning` 会带上 override 提
 示便于审计。**生产启动脚本里不要常驻这个变量。**
 
 ## 故障排查
@@ -209,7 +209,7 @@ PyClaw 会输出 CRITICAL 警告，且 `/health.sandbox.warning` 会带上 overr
 每条沙箱下的工具决策都会写一条 audit 日志，包含 `sandbox_backend` 字段。例：
 
 ```bash
-journalctl -u pyclaw | grep tool_approval_decision | jq 'select(.sandbox_backend == "srt")'
+journalctl -u unione | grep tool_approval_decision | jq 'select(.sandbox_backend == "srt")'
 ```
 
 ## 子代理共享 Sandbox

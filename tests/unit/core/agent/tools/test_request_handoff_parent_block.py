@@ -6,12 +6,12 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from pyclaw.core.agent.tools.request_handoff import RequestHandoffTool
+from unione.core.agent.tools.request_handoff import RequestHandoffTool
 
 
 def _ctx(tmp_path: Path, *, subagent_depth: int = 0) -> ToolContext:
@@ -95,7 +95,7 @@ class TestParentBlockMixedBatch:
     async def test_parent_request_handoff_blocked_other_tools_proceed(
         self, tmp_path: Path
     ) -> None:
-        from pyclaw.models import TextBlock, ToolResult
+        from unione.models import TextBlock, ToolResult
 
         class _EchoTool:
             name = "echo"

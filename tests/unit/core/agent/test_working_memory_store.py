@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.core.agent.working_memory import InMemoryWorkingMemoryStore
+from unione.core.agent.working_memory import InMemoryWorkingMemoryStore
 
 
 @pytest.fixture

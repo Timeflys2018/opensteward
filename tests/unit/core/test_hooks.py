@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.core.hooks import (
+from unione.core.hooks import (
     CompactionContext,
     HookRegistry,
     PromptBuildContext,
     PromptBuildResult,
     ResponseObservation,
 )
-from pyclaw.models import CompactResult
+from unione.models import CompactResult
 
 
 class _RecordingHook:

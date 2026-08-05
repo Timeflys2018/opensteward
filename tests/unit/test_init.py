@@ -2,45 +2,45 @@
 
 from __future__ import annotations
 
-import pyclaw
+import unione
 
 
 class TestPublicAPI:
     def test_version_is_string(self) -> None:
-        assert isinstance(pyclaw.__version__, str)
+        assert isinstance(unione.__version__, str)
 
     def test_all_exports_importable(self) -> None:
-        for name in pyclaw.__all__:
-            assert hasattr(pyclaw, name), f"{name} not importable from pyclaw"
+        for name in unione.__all__:
+            assert hasattr(unione, name), f"{name} not importable from unione"
 
-    def test_async_pyclaw_class(self) -> None:
-        assert pyclaw.AsyncPyClaw is not None
-        assert callable(pyclaw.AsyncPyClaw)
+    def test_async_unione_class(self) -> None:
+        assert unione.AsyncUnione is not None
+        assert callable(unione.AsyncUnione)
 
-    def test_pyclaw_class(self) -> None:
-        assert pyclaw.PyClaw is not None
-        assert callable(pyclaw.PyClaw)
+    def test_unione_class(self) -> None:
+        assert unione.Unione is not None
+        assert callable(unione.Unione)
 
     def test_tool_decorator(self) -> None:
-        assert callable(pyclaw.tool)
+        assert callable(unione.tool)
 
     def test_error_hierarchy_root(self) -> None:
-        assert issubclass(pyclaw.PyClawError, Exception)
+        assert issubclass(unione.UnioneError, Exception)
 
     def test_not_given_sentinel(self) -> None:
-        assert pyclaw.NOT_GIVEN is not None
-        assert pyclaw.NOT_GIVEN is pyclaw.not_given
+        assert unione.NOT_GIVEN is not None
+        assert unione.NOT_GIVEN is unione.not_given
 
     def test_omit_sentinel(self) -> None:
-        assert pyclaw.omit is not None
+        assert unione.omit is not None
 
 
 class TestModuleRewriting:
-    def test_pyclaw_error_module(self) -> None:
-        assert pyclaw.PyClawError.__module__ == "pyclaw"
+    def test_unione_error_module(self) -> None:
+        assert unione.UnioneError.__module__ == "unione"
 
-    def test_async_pyclaw_module(self) -> None:
-        assert pyclaw.AsyncPyClaw.__module__ == "pyclaw"
+    def test_async_unione_module(self) -> None:
+        assert unione.AsyncUnione.__module__ == "unione"
 
     def test_text_chunk_module(self) -> None:
-        assert pyclaw.TextChunk.__module__ in ("pyclaw", "pyclaw.models.agent")
+        assert unione.TextChunk.__module__ in ("unione", "unione.models.agent")

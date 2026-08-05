@@ -1,6 +1,6 @@
 # Compaction 指南
 
-Compaction 是 PyClaw 用于将对话保持在 LLM 上下文窗口内的机制。当 session 增长到一定规模时，Agent 会将较早的消息压缩为摘要，同时保留最近的对话内容。
+Compaction 是 Unione 用于将对话保持在 LLM 上下文窗口内的机制。当 session 增长到一定规模时，Agent 会将较早的消息压缩为摘要，同时保留最近的对话内容。
 
 ## 触发条件
 
@@ -14,7 +14,7 @@ estimated_tokens > context_window * compaction.threshold
 
 ## 配置
 
-所有设置位于 `pyclaw.json` 的 `agent.compaction`：
+所有设置位于 `unione.json` 的 `agent.compaction`：
 
 ```json
 {

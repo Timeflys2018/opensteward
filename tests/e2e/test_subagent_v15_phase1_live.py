@@ -1,6 +1,6 @@
 """Phase 1 E2E: real-LLM verification of fan-out + reducer + sequential discrimination.
 
-Requires ``PYCLAW_LLM_API_KEY`` (auto-skipped otherwise via conftest.py).
+Requires ``UNIONE_LLM_API_KEY`` (auto-skipped otherwise via conftest.py).
 
 These tests verify the **integration of the runtime fan-out path with a real
 LLM** — the only place where Acceptance Criterion 5 ("smoke wall-clock < 1.5×
@@ -21,22 +21,22 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient
-from pyclaw.core.agent.subagent import (
+from unione.core.agent.llm import LLMClient
+from unione.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from pyclaw.core.agent.tools.reduce_subagent_results import (
+from unione.core.agent.tools.reduce_subagent_results import (
     ReduceSubAgentResultsTool,
 )
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from pyclaw.infra.settings import SubAgentSettings
+from unione.infra.settings import SubAgentSettings
 
 
 def _make_persona_md(tmp_path: Path, name: str, description: str) -> None:
@@ -159,12 +159,12 @@ async def test_phase1_fanout_audit_batch_id_emitted(
         _build_subagent_call("Say 'three'.", "c3"),
     ]
 
-    with caplog.at_level(logging.INFO, logger="pyclaw.audit.subagent"):
+    with caplog.at_level(logging.INFO, logger="unione.audit.subagent"):
         results = await execute_tool_calls(tools, parallel_calls, ctx)
 
     assert len(results) == 3
     audit_records = [
-        r for r in caplog.records if r.name == "pyclaw.audit.subagent"
+        r for r in caplog.records if r.name == "unione.audit.subagent"
     ]
     invocation_records = [
         r for r in audit_records if "subagent_invocation" in r.getMessage()

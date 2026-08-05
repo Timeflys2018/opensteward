@@ -7,9 +7,9 @@ import httpx
 import pytest
 import respx
 
-from pyclaw.core.agent.tools.registry import ToolContext
-from pyclaw.core.agent.tools.web_fetch import WebFetchTool
-from pyclaw.infra.settings import WebFetchSettings
+from unione.core.agent.tools.registry import ToolContext
+from unione.core.agent.tools.web_fetch import WebFetchTool
+from unione.infra.settings import WebFetchSettings
 
 
 def _ctx(tmp_path: Path) -> ToolContext:

@@ -1,6 +1,6 @@
 # OpenClaw 架构分析
 
-针对 [OpenClaw](https://github.com/openclaw/openclaw) 的分析，作为 PyClaw 重写的参考。
+针对 [OpenClaw](https://github.com/openclaw/openclaw) 的分析，作为 Unione 重写的参考。
 
 > **来源**：本文描述**上游 `openclaw/openclaw`**（HEAD: `388019f5b6`）。
 > 明确标注「**本地 fork 观察**」的小节指代一个基于上游的内部本地 fork（非公开），它额外添加了 Redis 原生 session 存储，不代表上游行为。
@@ -42,10 +42,10 @@ Gateway (HTTP/WS, 端口 18789)
 - 路径由 `cwd` + agent workspace 约定推导
 - 写锁：`src/agents/session-write-lock.ts` 使用 **fs.FileHandle** + **`/proc/pid/stat` 的 PID 检测**来识别 stale lock — 纯本地
 
-### cwd 耦合（PyClaw 必须重新设计）
+### cwd 耦合（Unione 必须重新设计）
 - SessionHeader 里的 `cwd` = agent 工作空间目录（不是 process.cwd）
 - pi-coding-agent 的 SessionManager 与文件系统 JSONL 路径紧耦合
-- PyClaw 替换为 `workspace_id`（逻辑标识符） + 自有的内存 DAG + 可插拔存储后端
+- Unione 替换为 `workspace_id`（逻辑标识符） + 自有的内存 DAG + 可插拔存储后端
 
 ---
 
@@ -69,7 +69,7 @@ session-lock:{id}     → String (分布式锁)
 
 该 adapter 仍然需要创建 tmpfile 来喂给 pi-coding-agent 的文件系统 SessionManager。
 
-**对 PyClaw 的意义**：PyClaw 借鉴"Redis 后端 session 实现存算分离"的*思路*，但自己设计 key schema、避开 tmpfile hack、拥有完整技术栈（不依赖 pi-coding-agent）。
+**对 Unione 的意义**：Unione 借鉴"Redis 后端 session 实现存算分离"的*思路*，但自己设计 key schema、避开 tmpfile hack、拥有完整技术栈（不依赖 pi-coding-agent）。
 
 ## Agent Loop (pi-embedded-runner)
 
@@ -94,7 +94,7 @@ session-lock:{id}     → String (分布式锁)
 13. Sensitive stop reason recovery
 14. Idle timeout ← **保留**
 
-PyClaw 保留 3 层（diagnostics、sanitize、idle timeout）。litellm 处理其余。
+Unione 保留 3 层（diagnostics、sanitize、idle timeout）。litellm 处理其余。
 
 ### 系统 Prompt 组装（30+ 个 section）
 关键 section 按顺序：
@@ -112,7 +112,7 @@ PyClaw 保留 3 层（diagnostics、sanitize、idle timeout）。litellm 处理�
 基础: read, write, edit, grep, find, ls, exec (bash), process
 OpenClaw 额外: canvas, nodes, cron, message, tts, image_generate, web_search, web_fetch, sessions_spawn, subagents 等
 
-PyClaw Phase 1: bash, read, write, edit（4 个工具）。
+Unione Phase 1: bash, read, write, edit（4 个工具）。
 
 ## Context Engine
 
@@ -160,7 +160,7 @@ maintain()  → Transcript 维护
 - **Deep**: 每天凌晨 3 点。LLM 驱动的长期记忆提升。
 - **REM**: 每周。跨记忆模式发现。
 
-状态存在 `memory/.dreams/`（文件系统 — PyClaw 必须重新设计）。
+状态存在 `memory/.dreams/`（文件系统 — Unione 必须重新设计）。
 
 ## Skill 系统
 

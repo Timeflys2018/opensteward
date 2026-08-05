@@ -9,14 +9,14 @@ import httpx
 import pytest
 import respx
 
-from pyclaw.skills.clawhub_client import (
+from unione.skills.clawhub_client import (
     ClawHubClient,
     SkillDetail,
     SkillSearchResult,
     _resolve_token,
     create_client,
 )
-from pyclaw.skills.models import ClawHubError
+from unione.skills.models import ClawHubError
 
 BASE = "https://clawhub.ai"
 
@@ -216,7 +216,7 @@ async def test_token_from_env_var() -> None:
 async def test_no_token_no_auth_header() -> None:
     with (
         patch.dict(os.environ, {}, clear=True),
-        patch("pyclaw.skills.clawhub_client._resolve_token", return_value=None),
+        patch("unione.skills.clawhub_client._resolve_token", return_value=None),
         respx.mock,
     ):
         route = respx.get(f"{BASE}/api/v1/search", params={"q": "test"}).mock(
@@ -286,7 +286,7 @@ async def test_token_resolution_from_config_file(tmp_path: Path) -> None:
     with (
         patch.dict(os.environ, {}, clear=True),
         patch(
-            "pyclaw.skills.clawhub_client._config_file_path",
+            "unione.skills.clawhub_client._config_file_path",
             return_value=config_file,
         ),
     ):
@@ -303,7 +303,7 @@ async def test_token_resolution_returns_none() -> None:
     with (
         patch.dict(os.environ, {}, clear=True),
         patch(
-            "pyclaw.skills.clawhub_client._config_file_path",
+            "unione.skills.clawhub_client._config_file_path",
             return_value=Path("/nonexistent/config.json"),
         ),
     ):
@@ -317,7 +317,7 @@ async def test_token_resolution_returns_none() -> None:
 
 
 async def test_create_client() -> None:
-    with patch("pyclaw.skills.clawhub_client._resolve_token", return_value=None):
+    with patch("unione.skills.clawhub_client._resolve_token", return_value=None):
         client = await create_client(base_url="https://custom.hub")
     assert isinstance(client, ClawHubClient)
     await client.close()
@@ -337,7 +337,7 @@ async def test_token_resolution_nested_credentials(tmp_path: Path) -> None:
     with (
         patch.dict(os.environ, {}, clear=True),
         patch(
-            "pyclaw.skills.clawhub_client._config_file_path",
+            "unione.skills.clawhub_client._config_file_path",
             return_value=config_file,
         ),
     ):

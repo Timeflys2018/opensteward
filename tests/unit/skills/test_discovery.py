@@ -6,8 +6,8 @@ from textwrap import dedent
 
 import pytest
 
-from pyclaw.infra.settings import SkillSettings
-from pyclaw.skills.discovery import (
+from unione.infra.settings import SkillSettings
+from unione.skills.discovery import (
     _is_valid_skill_dir,
     _scan_skills_directory as _scan_directory,
     _validate_path_containment,

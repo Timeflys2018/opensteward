@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.feishu.multimodal import (
+from unione.channels.feishu.multimodal import (
     _detect_mime_from_magic,
     feishu_image_to_block,
 )
@@ -39,7 +39,7 @@ def test_heic_magic_bytes_detected() -> None:
 
 def test_unknown_bytes_default_to_jpeg_with_warning(caplog: pytest.LogCaptureFixture) -> None:
     raw = b"\x00\x01\x02\x03_unknown_format"
-    with caplog.at_level(logging.WARNING, logger="pyclaw.channels.feishu.multimodal"):
+    with caplog.at_level(logging.WARNING, logger="unione.channels.feishu.multimodal"):
         mime = _detect_mime_from_magic(raw)
     assert mime == "image/jpeg"
     assert any("unknown image MIME" in rec.message for rec in caplog.records)

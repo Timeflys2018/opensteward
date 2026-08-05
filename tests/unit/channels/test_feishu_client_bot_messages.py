@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from pyclaw.channels.feishu.client import FeishuClient
-from pyclaw.infra.settings import FeishuSettings
+from unione.channels.feishu.client import FeishuClient
+from unione.infra.settings import FeishuSettings
 
 
 @pytest.fixture

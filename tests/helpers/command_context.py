@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
-from pyclaw.core.commands.context import CommandContext
-from pyclaw.infra.settings import Settings
+from unione.core.commands.context import CommandContext
+from unione.infra.settings import Settings
 
 
 async def _noop_reply(_text: str) -> None:

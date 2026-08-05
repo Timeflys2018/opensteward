@@ -17,13 +17,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.web.chat import SessionQueue, _dispatch_protocol_op
-from pyclaw.channels.web.message_classifier import classify
-from pyclaw.channels.web.protocol import ChatSendMessage
-from pyclaw.core.agent.hooks.steer_hook import SteerHook
-from pyclaw.core.agent.run_control import RunControl
-from pyclaw.core.agent.system_prompt import PromptInputs, build_per_turn_suffix
-from pyclaw.core.hooks import HookRegistry
+from unione.channels.web.chat import SessionQueue, _dispatch_protocol_op
+from unione.channels.web.message_classifier import classify
+from unione.channels.web.protocol import ChatSendMessage
+from unione.core.agent.hooks.steer_hook import SteerHook
+from unione.core.agent.run_control import RunControl
+from unione.core.agent.system_prompt import PromptInputs, build_per_turn_suffix
+from unione.core.hooks import HookRegistry
 
 
 class _CapturedEvents:
@@ -38,7 +38,7 @@ class _CapturedEvents:
 
 def _install_rc_on_module_queue(rc: RunControl, conversation_id: str) -> SessionQueue:
     """Attach RunControl to the module-level SessionQueue singleton that _get_session_queue returns."""
-    from pyclaw.channels.web import chat as chat_mod
+    from unione.channels.web import chat as chat_mod
 
     queue = chat_mod._session_queue  # noqa: SLF001
     queue._run_controls[conversation_id] = rc  # noqa: SLF001
@@ -60,8 +60,8 @@ async def test_web_classify_then_dispatch_steer_appends_to_real_run_control(monk
     state, queue = _state_with_real_queue(rc)
 
     captured = _CapturedEvents()
-    from pyclaw.channels.web import chat as chat_mod
-    from pyclaw.channels.web import protocol_ops as ops_mod
+    from unione.channels.web import chat as chat_mod
+    from unione.channels.web import protocol_ops as ops_mod
 
     monkeypatch.setattr(ops_mod, "send_event", captured)
     monkeypatch.setattr(chat_mod, "send_event", captured)
@@ -85,7 +85,7 @@ async def test_web_classify_then_dispatch_steer_appends_to_real_run_control(monk
 @pytest.mark.asyncio
 async def test_steer_hook_drains_and_renders_in_build_per_turn_suffix():
     """Scenario 2: REAL SteerHook in REAL HookRegistry, REAL build_per_turn_suffix renders <user_steer>."""
-    from pyclaw.core.agent.run_control import SteerMessage
+    from unione.core.agent.run_control import SteerMessage
 
     rc = RunControl()
     hook = SteerHook()
@@ -142,7 +142,7 @@ async def test_steer_hook_empty_buffer_produces_no_injection():
 @pytest.mark.asyncio
 async def test_feishu_path_handle_steer_feishu_appends_without_command_adapter():
     """Scenario 3: Feishu path bypasses FeishuCommandAdapter for /steer."""
-    from pyclaw.channels.feishu.handler import handle_steer_feishu
+    from unione.channels.feishu.handler import handle_steer_feishu
 
     rc = RunControl()
     rc.active = True
@@ -167,7 +167,7 @@ async def test_feishu_path_handle_steer_feishu_appends_without_command_adapter()
 @pytest.mark.asyncio
 async def test_end_to_end_one_iteration_cycle():
     """Scenario 4: pre-populated pending_steers -> build_per_turn_suffix -> assembled system prompt contains XML."""
-    from pyclaw.core.agent.run_control import SteerMessage
+    from unione.core.agent.run_control import SteerMessage
 
     rc = RunControl()
     hook = SteerHook()
@@ -212,8 +212,8 @@ async def test_multi_line_steer_from_web_textarea_is_classified_as_protocol_op(m
     state, queue = _state_with_real_queue(rc)
 
     captured = _CapturedEvents()
-    from pyclaw.channels.web import chat as chat_mod
-    from pyclaw.channels.web import protocol_ops as ops_mod
+    from unione.channels.web import chat as chat_mod
+    from unione.channels.web import protocol_ops as ops_mod
 
     monkeypatch.setattr(ops_mod, "send_event", captured)
     monkeypatch.setattr(chat_mod, "send_event", captured)

@@ -11,12 +11,12 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.auth import (
+from unione.auth import (
     RedisJsonStore,
     UserProfile,
     resolve_profile_and_tier,
 )
-from pyclaw.infra.settings import FeishuUserConfig, WebUserConfig
+from unione.infra.settings import FeishuUserConfig, WebUserConfig
 
 
 class TestWebChannelTierResolution:
@@ -146,7 +146,7 @@ class TestFeishuChannelTierResolution:
 
 
 class TestChannelIsolation:
-    """Sprint 3 spec: pyclaw:userprofile:{channel}:{user_id} is per-channel."""
+    """Sprint 3 spec: unione:userprofile:{channel}:{user_id} is per-channel."""
 
     @pytest.mark.asyncio
     async def test_web_alice_and_feishu_alice_resolve_independently(self) -> None:

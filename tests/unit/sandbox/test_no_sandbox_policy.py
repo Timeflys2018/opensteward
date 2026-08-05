@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pyclaw.sandbox.no_sandbox import NoSandboxPolicy
+from unione.sandbox.no_sandbox import NoSandboxPolicy
 
 
 @pytest.fixture

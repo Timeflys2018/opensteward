@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock
 
-from pyclaw.core.memory_archive import archive_session_background
-from pyclaw.models import MessageEntry, now_iso
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.memory_archive import archive_session_background
+from unione.models import MessageEntry, now_iso
+from unione.storage.session.base import InMemorySessionStore
 
 
 async def _populate_session(
@@ -84,7 +84,7 @@ async def test_archive_failure_does_not_propagate() -> None:
 
 
 async def test_archive_summary_handles_list_content_with_image() -> None:
-    from pyclaw.models import ImageBlock, TextBlock
+    from unione.models import ImageBlock, TextBlock
 
     store = InMemorySessionStore()
     tree = await store.create_new_session("feishu:cli:ou_img", "default", "default")
@@ -124,7 +124,7 @@ async def test_archive_summary_handles_list_content_with_image() -> None:
 
 
 async def test_archive_summary_pure_image_user_turns_not_silently_dropped() -> None:
-    from pyclaw.models import ImageBlock
+    from unione.models import ImageBlock
 
     store = InMemorySessionStore()
     tree = await store.create_new_session("feishu:cli:ou_pure_img", "default", "default")

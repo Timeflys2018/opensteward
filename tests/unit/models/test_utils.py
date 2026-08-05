@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pyclaw.models.agent import ImageBlock, TextBlock
-from pyclaw.models.utils import extract_text_from_content
+from unione.models.agent import ImageBlock, TextBlock
+from unione.models.utils import extract_text_from_content
 
 
 def test_string_content_returned_as_is() -> None:

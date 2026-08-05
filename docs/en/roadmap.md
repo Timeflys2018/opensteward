@@ -1,7 +1,7 @@
-# PyClaw Development Roadmap
+# Unione Development Roadmap
 
 > Last updated: 2026-05-01
-> Source of truth: `openspec/changes/pyclaw-architecture/tasks.md`
+> Source of truth: `openspec/changes/unione-architecture/tasks.md`
 
 ## Current Status
 
@@ -34,7 +34,7 @@
 
 ### Phase 1: Demonstrable ✅ COMPLETE
 
-**Goal**: Anyone can experience PyClaw through a browser — no Feishu account required.
+**Goal**: Anyone can experience Unione through a browser — no Feishu account required.
 
 | Task | Description | Effort |
 |------|-------------|--------|
@@ -169,7 +169,7 @@
 | Session Affinity Gateway (35 tasks) | Single instance + Redis sufficient; zero ROI at current scale | Actual multi-instance deployment needed |
 | File session store (§3.3) | InMemory (dev) + Redis (prod) covers all current needs | Users request zero-dependency mode |
 | File lock fallback (§2.4) | Redis lock works everywhere; file lock only for edge dev cases | Phase 4 |
-| `requires.config` eligibility | PyClaw has no per-skill config schema yet | Per-skill settings designed |
+| `requires.config` eligibility | Unione has no per-skill config schema yet | Per-skill settings designed |
 | Skill `skillKey` override | Low impact, no real-world skills depend solely on it | Full OpenClaw parity needed |
 | Nested skill root heuristic | Edge case in discovery (dir/skills/*/SKILL.md) | Reported as issue |
 
@@ -215,6 +215,6 @@ Identified during Web Channel v1 verification. Reference: DeepSeek chat interfac
 | Week | Article | Prerequisite |
 |------|---------|-------------|
 | Week 1 | "从 TypeScript 单体到存算分离" | Web Channel complete (demo link) |
-| Week 2 | "为什么 pyclaw 选了 Python 而不是 Go" | None |
+| Week 2 | "为什么 unione 选了 Python 而不是 Go" | None |
 | Week 4 | "Agent 的上下文引擎该怎么设计" | Memory Store complete |
-| Week 5 | "让 openclaw 的 skill 零改动跑在 pyclaw 上" | None (already done) |
+| Week 5 | "让 openclaw 的 skill 零改动跑在 unione 上" | None (already done) |

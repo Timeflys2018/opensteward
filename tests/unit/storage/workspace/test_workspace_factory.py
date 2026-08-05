@@ -5,17 +5,17 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pyclaw.infra.settings import Settings
-from pyclaw.storage.workspace.factory import create_workspace_store
-from pyclaw.storage.workspace.file import FileWorkspaceStore
-from pyclaw.storage.workspace.redis import RedisWorkspaceStore
+from unione.infra.settings import Settings
+from unione.storage.workspace.factory import create_workspace_store
+from unione.storage.workspace.file import FileWorkspaceStore
+from unione.storage.workspace.redis import RedisWorkspaceStore
 
 
-def _settings(backend: str = "file", default: str = "~/.pyclaw/workspace") -> Settings:
+def _settings(backend: str = "file", default: str = "~/.unione/workspace") -> Settings:
     return Settings.model_validate(
         {
             "workspaces": {"backend": backend, "default": default},
-            "redis": {"keyPrefix": "pyclaw:"},
+            "redis": {"keyPrefix": "unione:"},
         }
     )
 

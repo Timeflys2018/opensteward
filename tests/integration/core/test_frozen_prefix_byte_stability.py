@@ -6,7 +6,7 @@ stays byte-stable across multiple turns within a single run.
 
 Inspired by OpenHuman's architectural invariant: "system prompt, once built,
 must not change by a single byte for the rest of the session" — which directly
-affects Anthropic prompt cache hit rate. PyClaw claims "90%+ prompt cache hit"
+affects Anthropic prompt cache hit rate. Unione claims "90%+ prompt cache hit"
 in README; this test turns that claim into a verified fact.
 
 Potential drift sources tested:
@@ -26,13 +26,13 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.system_prompt import (
+from unione.core.agent.system_prompt import (
     PromptInputs,
     SkillSummary,
     build_frozen_prefix,
     build_per_turn_suffix,
 )
-from pyclaw.core.hooks import HookRegistry
+from unione.core.hooks import HookRegistry
 
 
 def _fixed_inputs(**overrides: Any) -> PromptInputs:
@@ -58,7 +58,7 @@ def _fixed_inputs(**overrides: Any) -> PromptInputs:
             SkillSummary(
                 name="debugging",
                 description="Systematic debugging workflow",
-                location="~/.config/pyclaw/skills/debugging/SKILL.md",
+                location="~/.config/unione/skills/debugging/SKILL.md",
             ),
             SkillSummary(
                 name="github",
@@ -68,7 +68,7 @@ def _fixed_inputs(**overrides: Any) -> PromptInputs:
             SkillSummary(
                 name="tdd",
                 description="Test-driven development",
-                location="~/.config/pyclaw/skills/tdd/SKILL.md",
+                location="~/.config/unione/skills/tdd/SKILL.md",
             ),
         ],
         workspace_path="/tmp/test-workspace",
@@ -205,7 +205,7 @@ class TestFrozenVsSuffixSeparation:
 
     async def test_per_turn_suffix_varies_with_hooks(self) -> None:
         """Per-turn suffix changes when hooks inject different content."""
-        from pyclaw.core.hooks import PromptBuildContext, PromptBuildResult, ResponseObservation
+        from unione.core.hooks import PromptBuildContext, PromptBuildResult, ResponseObservation
 
         call_count = 0
 
@@ -313,7 +313,7 @@ class TestL1SnapshotFormatting:
     """Verify _format_l1_snapshot produces stable output."""
 
     def test_format_deterministic(self) -> None:
-        from pyclaw.core.agent.runner import _format_l1_snapshot
+        from unione.core.agent.runner import _format_l1_snapshot
 
         entries = [
             {"content": "User prefers dark mode", "status": "active"},
@@ -326,7 +326,7 @@ class TestL1SnapshotFormatting:
         assert len(set(hashes)) == 1, "L1 snapshot formatting is non-deterministic"
 
     def test_format_filters_non_active(self) -> None:
-        from pyclaw.core.agent.runner import _format_l1_snapshot
+        from unione.core.agent.runner import _format_l1_snapshot
 
         entries = [
             {"content": "active note", "status": "active"},
@@ -339,7 +339,7 @@ class TestL1SnapshotFormatting:
         assert "another active" in result
 
     def test_format_empty_entries(self) -> None:
-        from pyclaw.core.agent.runner import _format_l1_snapshot
+        from unione.core.agent.runner import _format_l1_snapshot
 
         result = _format_l1_snapshot([])
         assert result == ""

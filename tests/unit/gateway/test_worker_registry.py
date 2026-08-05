@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.gateway.worker_registry import WorkerRegistry, generate_worker_id
+from unione.gateway.worker_registry import WorkerRegistry, generate_worker_id
 
 
 def _redis_with_pipeline() -> AsyncMock:
@@ -76,12 +76,12 @@ class TestWorkerRegistryWithRedis:
     @pytest.mark.asyncio
     async def test_register_calls_zadd(self) -> None:
         redis = _redis_with_pipeline()
-        reg = WorkerRegistry(redis_client=redis, worker_id="w1", key="pyclaw:workers")
+        reg = WorkerRegistry(redis_client=redis, worker_id="w1", key="unione:workers")
         await reg.register()
         pipe = redis.pipeline.return_value
         pipe.zadd.assert_called_once()
         args = pipe.zadd.call_args
-        assert args[0][0] == "pyclaw:workers"
+        assert args[0][0] == "unione:workers"
         mapping = args[0][1]
         assert "w1" in mapping
         pipe.execute.assert_awaited_once()
@@ -98,9 +98,9 @@ class TestWorkerRegistryWithRedis:
     @pytest.mark.asyncio
     async def test_deregister_calls_zrem(self) -> None:
         redis = self._mock_redis()
-        reg = WorkerRegistry(redis_client=redis, worker_id="w1", key="pyclaw:workers")
+        reg = WorkerRegistry(redis_client=redis, worker_id="w1", key="unione:workers")
         await reg.deregister()
-        redis.zrem.assert_called_once_with("pyclaw:workers", "w1")
+        redis.zrem.assert_called_once_with("unione:workers", "w1")
 
     @pytest.mark.asyncio
     async def test_active_workers_healthy_status(self) -> None:
@@ -175,7 +175,7 @@ class TestDeadWorkerPruning:
         await reg.active_workers(stale_threshold=90.0)
         redis.zremrangebyscore.assert_called_once()
         args = redis.zremrangebyscore.call_args[0]
-        assert args[0] == "pyclaw:workers"
+        assert args[0] == "unione:workers"
         assert args[1] == "-inf"
         cutoff = args[2]
         elapsed = time.time() - cutoff
@@ -226,7 +226,7 @@ class TestDeadWorkerPruning:
         pipe = redis.pipeline.return_value
         pipe.zremrangebyscore.assert_called_once()
         args = pipe.zremrangebyscore.call_args[0]
-        assert args[0] == "pyclaw:workers"
+        assert args[0] == "unione:workers"
         assert args[1] == "-inf"
         cutoff = args[2]
         elapsed = time.time() - cutoff

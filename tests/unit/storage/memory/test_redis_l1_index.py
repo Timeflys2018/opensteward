@@ -3,8 +3,8 @@ from __future__ import annotations
 import time
 from unittest.mock import AsyncMock, MagicMock
 
-from pyclaw.storage.memory.base import MemoryEntry
-from pyclaw.storage.memory.redis_index import RedisL1Index
+from unione.storage.memory.base import MemoryEntry
+from unione.storage.memory.redis_index import RedisL1Index
 
 
 def _make_entry(

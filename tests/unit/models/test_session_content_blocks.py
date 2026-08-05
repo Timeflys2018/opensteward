@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pyclaw.models.agent import ImageBlock, TextBlock
-from pyclaw.models.session import _content_blocks_to_llm
+from unione.models.agent import ImageBlock, TextBlock
+from unione.models.session import _content_blocks_to_llm
 
 
 def test_empty_text_block_skipped() -> None:

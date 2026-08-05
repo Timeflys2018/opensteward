@@ -19,10 +19,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.feishu.command_adapter import FeishuCommandAdapter
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.core.commands.spec import ALL_CHANNELS, CommandSpec
-from pyclaw.infra.settings import (
+from unione.channels.feishu.command_adapter import FeishuCommandAdapter
+from unione.core.commands.registry import CommandRegistry
+from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
+from unione.infra.settings import (
     FeishuSettings,
     FeishuUserConfig,
     Settings,

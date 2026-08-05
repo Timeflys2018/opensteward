@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from pyclaw.app import create_app
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.app import create_app
+from unione.storage.session.base import InMemorySessionStore
 
 
 @pytest.fixture(autouse=True)

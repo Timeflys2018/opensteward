@@ -17,11 +17,11 @@ import time
 from pathlib import Path
 from typing import Any
 
-from pyclaw.infra.redis import close_client, get_client
-from pyclaw.infra.settings import load_settings
+from unione.infra.redis import close_client, get_client
+from unione.infra.settings import load_settings
 
 
-BASELINE_FILE = Path("/tmp/pyclaw_sop_baseline.json")
+BASELINE_FILE = Path("/tmp/unione_sop_baseline.json")
 
 
 def _format_ttl(ttl: int) -> str:
@@ -33,7 +33,7 @@ def _format_ttl(ttl: int) -> str:
 async def _snapshot_redis(settings: Any) -> dict[str, Any]:
     client = await get_client(settings.redis)
     try:
-        prefix = settings.redis.key_prefix or "pyclaw:"
+        prefix = settings.redis.key_prefix or "unione:"
         snapshot: dict[str, Any] = {
             "candidates": {},
             "extracting": {},

@@ -4,11 +4,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.channels.feishu.handler import (
+from unione.channels.feishu.handler import (
     handle_btw_feishu,
     handle_steer_feishu,
 )
-from pyclaw.core.agent.run_control import RunControl
+from unione.core.agent.run_control import RunControl
 
 
 def _sync_ctx(rc: RunControl | None):

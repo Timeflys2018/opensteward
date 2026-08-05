@@ -1,11 +1,11 @@
-"""Tests for ~/.openclaw/ → ~/.pyclaw/ default migration + deprecation warning.
+"""Tests for ~/.openclaw/ → ~/.unione/ default migration + deprecation warning.
 
 Spec: openspec/changes/cleanup-home-dir-naming/specs/{subagent-system,skill-discovery}/spec.md
 
 Verifies:
-  - SubAgentSettings.managed_subagents_dir defaults to ~/.pyclaw/agents
-  - SkillSettings.managed_skills_dir defaults to ~/.pyclaw/skills
-  - CONFIG_SEARCH_PATHS includes ~/.pyclaw/pyclaw.json (not ~/.openclaw/pyclaw.json)
+  - SubAgentSettings.managed_subagents_dir defaults to ~/.unione/agents
+  - SkillSettings.managed_skills_dir defaults to ~/.unione/skills
+  - CONFIG_SEARCH_PATHS includes ~/.unione/unione.json (not ~/.openclaw/unione.json)
   - Explicit JSON / env-var overrides continue to work (backward compat)
   - Deprecation warning fires conditionally (legacy populated + new empty)
   - Deprecation warning is silent for fresh installs / explicit overrides / already-migrated
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.infra.settings import (
+from unione.infra.settings import (
     CONFIG_SEARCH_PATHS,
     SkillSettings,
     SubAgentSettings,
@@ -36,15 +36,15 @@ def _reset_deprecation_guard():
 
 
 class TestDefaultsMigrated:
-    def test_managed_subagents_dir_default_is_pyclaw(self):
-        assert SubAgentSettings().managed_subagents_dir == "~/.pyclaw/agents"
+    def test_managed_subagents_dir_default_is_unione(self):
+        assert SubAgentSettings().managed_subagents_dir == "~/.unione/agents"
 
-    def test_managed_skills_dir_default_is_pyclaw(self):
-        assert SkillSettings().managed_skills_dir == "~/.pyclaw/skills"
+    def test_managed_skills_dir_default_is_unione(self):
+        assert SkillSettings().managed_skills_dir == "~/.unione/skills"
 
-    def test_config_search_path_includes_pyclaw_fallback(self):
-        assert "~/.pyclaw/pyclaw.json" in CONFIG_SEARCH_PATHS
-        assert "~/.openclaw/pyclaw.json" not in CONFIG_SEARCH_PATHS
+    def test_config_search_path_includes_unione_fallback(self):
+        assert "~/.unione/unione.json" in CONFIG_SEARCH_PATHS
+        assert "~/.openclaw/unione.json" not in CONFIG_SEARCH_PATHS
 
 
 class TestExplicitOverridesHonored:
@@ -64,7 +64,7 @@ class TestExplicitOverridesHonored:
 class TestDeprecationWarningConditional:
     def _legacy_populated_new_empty(self, home: Path, leaf: str) -> tuple[Path, Path]:
         legacy = home / ".openclaw" / leaf
-        new = home / ".pyclaw" / leaf
+        new = home / ".unione" / leaf
         legacy.mkdir(parents=True, exist_ok=True)
         (legacy / "test.md").write_text("---\nname: x\n---\n")
         return legacy, new
@@ -75,11 +75,11 @@ class TestDeprecationWarningConditional:
         monkeypatch.setenv("HOME", str(tmp_path))
         self._legacy_populated_new_empty(tmp_path, "agents")
 
-        with caplog.at_level(logging.WARNING, logger="pyclaw.settings"):
+        with caplog.at_level(logging.WARNING, logger="unione.settings"):
             _maybe_warn_legacy_home_dir(
                 setting_name="managedSubagentsDir",
-                effective_path="~/.pyclaw/agents",
-                default_path="~/.pyclaw/agents",
+                effective_path="~/.unione/agents",
+                default_path="~/.unione/agents",
                 legacy_path="~/.openclaw/agents",
             )
 
@@ -93,11 +93,11 @@ class TestDeprecationWarningConditional:
     ):
         monkeypatch.setenv("HOME", str(tmp_path))
 
-        with caplog.at_level(logging.WARNING, logger="pyclaw.settings"):
+        with caplog.at_level(logging.WARNING, logger="unione.settings"):
             _maybe_warn_legacy_home_dir(
                 setting_name="managedSubagentsDir",
-                effective_path="~/.pyclaw/agents",
-                default_path="~/.pyclaw/agents",
+                effective_path="~/.unione/agents",
+                default_path="~/.unione/agents",
                 legacy_path="~/.openclaw/agents",
             )
 
@@ -109,11 +109,11 @@ class TestDeprecationWarningConditional:
         monkeypatch.setenv("HOME", str(tmp_path))
         self._legacy_populated_new_empty(tmp_path, "agents")
 
-        with caplog.at_level(logging.WARNING, logger="pyclaw.settings"):
+        with caplog.at_level(logging.WARNING, logger="unione.settings"):
             _maybe_warn_legacy_home_dir(
                 setting_name="managedSubagentsDir",
                 effective_path="/custom/path/agents",
-                default_path="~/.pyclaw/agents",
+                default_path="~/.unione/agents",
                 legacy_path="~/.openclaw/agents",
             )
 
@@ -124,15 +124,15 @@ class TestDeprecationWarningConditional:
     ):
         monkeypatch.setenv("HOME", str(tmp_path))
         self._legacy_populated_new_empty(tmp_path, "agents")
-        new = tmp_path / ".pyclaw" / "agents"
+        new = tmp_path / ".unione" / "agents"
         new.mkdir(parents=True, exist_ok=True)
         (new / "migrated.md").write_text("---\nname: m\n---\n")
 
-        with caplog.at_level(logging.WARNING, logger="pyclaw.settings"):
+        with caplog.at_level(logging.WARNING, logger="unione.settings"):
             _maybe_warn_legacy_home_dir(
                 setting_name="managedSubagentsDir",
-                effective_path="~/.pyclaw/agents",
-                default_path="~/.pyclaw/agents",
+                effective_path="~/.unione/agents",
+                default_path="~/.unione/agents",
                 legacy_path="~/.openclaw/agents",
             )
 
@@ -144,12 +144,12 @@ class TestDeprecationWarningConditional:
         monkeypatch.setenv("HOME", str(tmp_path))
         self._legacy_populated_new_empty(tmp_path, "agents")
 
-        with caplog.at_level(logging.WARNING, logger="pyclaw.settings"):
+        with caplog.at_level(logging.WARNING, logger="unione.settings"):
             for _ in range(3):
                 _maybe_warn_legacy_home_dir(
                     setting_name="managedSubagentsDir",
-                    effective_path="~/.pyclaw/agents",
-                    default_path="~/.pyclaw/agents",
+                    effective_path="~/.unione/agents",
+                    default_path="~/.unione/agents",
                     legacy_path="~/.openclaw/agents",
                 )
 
@@ -167,11 +167,11 @@ class TestDeprecationWarningSkills:
         (legacy / "github").mkdir()
         (legacy / "github" / "SKILL.md").write_text("---\nname: github\n---\n")
 
-        with caplog.at_level(logging.WARNING, logger="pyclaw.settings"):
+        with caplog.at_level(logging.WARNING, logger="unione.settings"):
             _maybe_warn_legacy_home_dir(
                 setting_name="managedSkillsDir",
-                effective_path="~/.pyclaw/skills",
-                default_path="~/.pyclaw/skills",
+                effective_path="~/.unione/skills",
+                default_path="~/.unione/skills",
                 legacy_path="~/.openclaw/skills",
             )
 

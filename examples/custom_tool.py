@@ -5,11 +5,11 @@
 
 import asyncio
 
-import pyclaw
+import unione
 
 
 async def main():
-    client = pyclaw.AsyncPyClaw(api_key="sk-xxx", model="gpt-4o")
+    client = unione.AsyncUnione(api_key="sk-xxx", model="gpt-4o")
 
     @client.tools.register(name="get_weather", description="获取指定城市的天气")
     async def get_weather(city: str, units: str = "celsius") -> str:

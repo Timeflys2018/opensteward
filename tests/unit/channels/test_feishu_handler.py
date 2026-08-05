@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import MagicMock
 
-from pyclaw.channels.feishu.handler import (
+from unione.channels.feishu.handler import (
     build_session_id,
     extract_text_and_images_from_event,
     extract_text_from_event,

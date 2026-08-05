@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 import apsw
 import pytest
 
-from pyclaw.core.curator import _scan_single_db
-from pyclaw.infra.settings import CuratorSettings
-from pyclaw.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+from unione.core.curator import _scan_single_db
+from unione.infra.settings import CuratorSettings
+from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
 
 def _create_test_db(path, entries):

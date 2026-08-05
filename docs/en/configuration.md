@@ -1,6 +1,6 @@
 # Configuration Reference
 
-PyClaw is configured via a single JSON file (`pyclaw.json`) that controls Redis,
+Unione is configured via a single JSON file (`unione.json`) that controls Redis,
 model providers, the memory system, agent behavior, channels, skills,
 self-evolution, and the affinity gateway. This document is **scenario-driven**:
 five common setups with minimal working JSON, followed by a complete field
@@ -21,16 +21,16 @@ reference.
 
 ## Configuration File Discovery
 
-On startup PyClaw searches for the config file in this order:
+On startup Unione searches for the config file in this order:
 
-1. `pyclaw.json` (current working directory)
-2. `configs/pyclaw.json` (project directory)
-3. `~/.pyclaw/pyclaw.json` (user directory)
+1. `unione.json` (current working directory)
+2. `configs/unione.json` (project directory)
+3. `~/.unione/unione.json` (user directory)
 
 The first existing file is loaded. If none exist, defaults apply (web and Feishu
 both disabled, single-process in-memory mode).
 
-The complete template lives at [`configs/pyclaw.example.json`](../../configs/pyclaw.example.json)
+The complete template lives at [`configs/unione.example.json`](../../configs/unione.example.json)
 (167 lines, every optional field).
 
 ---
@@ -68,7 +68,7 @@ Smallest viable config — no Redis, no external DB, just `./scripts/start.sh`:
 
 **Highlights**:
 - `storage.session_backend: "memory"` — in-process dict; sessions lost on restart
-- `storage.lock_backend: "file"` — file locks under `~/.pyclaw/locks/` (fine for single-process)
+- `storage.lock_backend: "file"` — file locks under `~/.unione/locks/` (fine for single-process)
 - `agent.providers.anthropic.models.<id>.modalities` — **declares input/output
   capabilities** for the model. `["text", "image"]` means images are accepted;
   the agent runner validates this and returns `vision_not_support` for models
@@ -79,7 +79,7 @@ Smallest viable config — no Redis, no external DB, just `./scripts/start.sh`:
 
 ## Scenario 2: Production, single instance (web channel)
 
-One PyClaw container plus one Redis serving tens-to-hundreds of web users:
+One Unione container plus one Redis serving tens-to-hundreds of web users:
 
 ```json
 {
@@ -88,7 +88,7 @@ One PyClaw container plus one Redis serving tens-to-hundreds of web users:
     "host": "redis.internal",
     "port": 6379,
     "password": "${REDIS_PASSWORD}",
-    "keyPrefix": "pyclaw:"
+    "keyPrefix": "unione:"
   },
   "storage": {
     "session_backend": "redis",
@@ -136,9 +136,9 @@ One PyClaw container plus one Redis serving tens-to-hundreds of web users:
   be shared across instances (see Scenario 3)
 - `storage.lock_backend: "redis"` — distributed lock (SET NX PX + Lua CAS)
   prevents two workers from racing on the same session
-- `redis.keyPrefix` — namespace prefix when multiple PyClaw deployments share
+- `redis.keyPrefix` — namespace prefix when multiple Unione deployments share
   the same Redis
-- `${ENV}` is conventional notation; PyClaw does **not** auto-expand env vars
+- `${ENV}` is conventional notation; Unione does **not** auto-expand env vars
   inside JSON. Two practical approaches:
   1. Render the template with `envsubst` before launch
   2. Use environment variable overrides directly (see [below](#environment-variable-overrides))
@@ -160,7 +160,7 @@ One PyClaw container plus one Redis serving tens-to-hundreds of web users:
 
 ## Scenario 3: Production, active-active multi-instance
 
-Three PyClaw workers + one Redis + one nginx (`ip_hash` plus the Session
+Three Unione workers + one Redis + one nginx (`ip_hash` plus the Session
 Affinity Gateway), horizontally scaled:
 
 ```json
@@ -170,7 +170,7 @@ Affinity Gateway), horizontally scaled:
     "host": "redis",
     "port": 6379,
     "password": "${REDIS_PASSWORD}",
-    "keyPrefix": "pyclaw:"
+    "keyPrefix": "unione:"
   },
   "storage": {
     "session_backend": "redis",
@@ -192,7 +192,7 @@ Affinity Gateway), horizontally scaled:
 
 **Highlights**:
 - `affinity.enabled: true` — turns on the Session Affinity Gateway. Each worker
-  registers itself in Redis (`pyclaw:workers` zset) on startup; the first
+  registers itself in Redis (`unione:workers` zset) on startup; the first
   request for a session locks that session to a specific worker
   (`session_key → worker_id`). Even if the load balancer routes a later request
   to a different worker, that worker forwards the message to the owner via
@@ -202,7 +202,7 @@ Affinity Gateway), horizontally scaled:
 - `affinity.stale_threshold: 90` — a worker missing heartbeats for this long is
   declared dead; the gateway's PUBLISH-subscriber-count detection triggers
   `force_claim` failover.
-- All three workers use the **same** `pyclaw.json` (read-only volume mount); no
+- All three workers use the **same** `unione.json` (read-only volume mount); no
   worker-specific config.
 - nginx must be configured with `ip_hash` (see [`deploy/nginx.conf`](../../deploy/nginx.conf))
   — that's a perf optimization (less cross-worker forwarding); the affinity
@@ -260,7 +260,7 @@ and does not require a public ingress. The web channel can run in parallel:
 
 ## Scenario 5: Memory + self-evolution
 
-PyClaw's headline feature — four-layer memory (L1 Redis index + L2/L3 SQLite
+Unione's headline feature — four-layer memory (L1 Redis index + L2/L3 SQLite
 FTS5 + L4 sqlite-vec archives), plus automatic SOP extraction with a Curator
 lifecycle:
 
@@ -269,7 +269,7 @@ lifecycle:
   "redis": { "host": "redis" },
   "storage": { "session_backend": "redis", "memory_backend": "sqlite" },
   "memory": {
-    "base_dir": "~/.pyclaw/memory",
+    "base_dir": "~/.unione/memory",
     "l1_max_entries": 30,
     "l1_max_chars": 3000,
     "l1_ttl_seconds": 2592000,
@@ -344,7 +344,7 @@ Python snake_case), type, default, and purpose.
 | `port` | int | `6379` | Redis port |
 | `password` | str / null | `null` | leave `null` if unset |
 | `url` | str | `""` | full URL like `redis://...`; if set, ignores host/port/password |
-| `keyPrefix` / `key_prefix` | str | `"pyclaw:"` | prefix for all Redis keys |
+| `keyPrefix` / `key_prefix` | str | `"unione:"` | prefix for all Redis keys |
 | `transcriptRetentionDays` / `transcript_retention_days` | int | `7` | session transcript Redis TTL (days) |
 
 ### `storage`
@@ -359,7 +359,7 @@ Python snake_case), type, default, and purpose.
 
 | Field | Default | Purpose |
 |---|---|---|
-| `base_dir` | `~/.pyclaw/memory` | SQLite files directory |
+| `base_dir` | `~/.unione/memory` | SQLite files directory |
 | `l1_max_entries` | 30 | L1 Redis working memory cap |
 | `l1_max_chars` | 3000 | L1 max chars per entry |
 | `l1_ttl_seconds` | 2592000 | L1 TTL (30 days) |
@@ -461,7 +461,7 @@ Python snake_case), type, default, and purpose.
 | `ttl_seconds` | 300 | session_key → worker_id mapping TTL |
 | `heartbeat_interval` | 30 | worker heartbeat interval |
 | `stale_threshold` | 90 | seconds without heartbeat = dead worker |
-| `forward_prefix` | `"pyclaw:forward:"` | PubSub forward channel prefix |
+| `forward_prefix` | `"unione:forward:"` | PubSub forward channel prefix |
 | `renewal_interval` | 60 | mapping renewal interval |
 
 ### `evolution` + `evolution.curator`
@@ -488,7 +488,7 @@ Python snake_case), type, default, and purpose.
 
 | Field | Default | Purpose |
 |---|---|---|
-| `default` | `~/.pyclaw/workspaces` | workspace root directory |
+| `default` | `~/.unione/workspaces` | workspace root directory |
 | `backend` | `"file"` | only choice today |
 | `bootstrapFiles` / `bootstrap_files` | `["AGENTS.md"]` | files copied into a fresh workspace |
 
@@ -498,9 +498,9 @@ Python snake_case), type, default, and purpose.
 |---|---|---|
 | `workspaceSkillsDir` / `workspace_skills_dir` | `"skills"` | workspace-scoped skills |
 | `projectAgentsSkillsDir` / `project_agents_skills_dir` | `".agents/skills"` | project-scoped skills |
-| `managedSkillsDir` / `managed_skills_dir` | `~/.pyclaw/skills` | ClawHub-installed skills |
+| `managedSkillsDir` / `managed_skills_dir` | `~/.unione/skills` | ClawHub-installed skills |
 | `personalAgentsSkillsDir` / `personal_agents_skills_dir` | `~/.agents/skills` | user-scoped skills |
-| `bundledSkillsDir` | null | skills shipped with the PyClaw binary |
+| `bundledSkillsDir` | null | skills shipped with the Unione binary |
 | `clawhubBaseUrl` | `https://clawhub.ai` | ClawHub API URL |
 | `maxSkillsInPrompt` | 150 | system-prompt skill list cap |
 | `maxSkillsPromptChars` | 18000 | system-prompt skill section char cap |
@@ -522,14 +522,14 @@ Each Settings class has an env prefix; setting the env var overrides the field:
 
 | Field | Env var |
 |---|---|
-| `redis.host` | `PYCLAW_REDIS_HOST` |
-| `redis.port` | `PYCLAW_REDIS_PORT` |
-| `storage.session_backend` | `PYCLAW_STORAGE_SESSION_BACKEND` |
-| `memory.base_dir` | `PYCLAW_MEMORY_BASE_DIR` |
-| `agent.default_model` | `PYCLAW_AGENT_DEFAULT_MODEL` |
-| `server.host` | `PYCLAW_SERVER_HOST` |
-| `server.port` | `PYCLAW_SERVER_PORT` (or just `PORT`) |
-| `affinity.enabled` | `PYCLAW_AFFINITY_ENABLED` |
+| `redis.host` | `UNIONE_REDIS_HOST` |
+| `redis.port` | `UNIONE_REDIS_PORT` |
+| `storage.session_backend` | `UNIONE_STORAGE_SESSION_BACKEND` |
+| `memory.base_dir` | `UNIONE_MEMORY_BASE_DIR` |
+| `agent.default_model` | `UNIONE_AGENT_DEFAULT_MODEL` |
+| `server.host` | `UNIONE_SERVER_HOST` |
+| `server.port` | `UNIONE_SERVER_PORT` (or just `PORT`) |
+| `affinity.enabled` | `UNIONE_AFFINITY_ENABLED` |
 
 Env-var values **override** JSON values. Recommended split for production: put
 secrets (jwtSecret / API keys / DB passwords) in env vars, put behavioral
@@ -545,4 +545,4 @@ those.
 
 - [Deployment guide](./deployment.md) — `docker compose up` for a 3-instance cluster
 - [Architecture decisions](./architecture-decisions.md) — design rationale (D1-D26)
-- [`configs/pyclaw.example.json`](../../configs/pyclaw.example.json) — complete runnable example
+- [`configs/unione.example.json`](../../configs/unione.example.json) — complete runnable example

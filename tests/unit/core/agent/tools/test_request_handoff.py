@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.subagent.manifest import AgentManifest
-from pyclaw.core.agent.tools.registry import ToolContext
-from pyclaw.core.agent.tools.request_handoff import RequestHandoffTool
+from unione.core.agent.subagent.manifest import AgentManifest
+from unione.core.agent.tools.registry import ToolContext
+from unione.core.agent.tools.request_handoff import RequestHandoffTool
 
 
 def _ctx(

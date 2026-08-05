@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from pyclaw.channels.web.admin import admin_router, set_admin_registry
-from pyclaw.gateway.worker_registry import WorkerRegistry
-from pyclaw.infra.settings import WebSettings
+from unione.channels.web.admin import admin_router, set_admin_registry
+from unione.gateway.worker_registry import WorkerRegistry
+from unione.infra.settings import WebSettings
 
 ADMIN_TOKEN = "test-admin-secret"
 

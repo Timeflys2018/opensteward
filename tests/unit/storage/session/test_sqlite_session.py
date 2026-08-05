@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.models import MessageEntry, SessionEntry, SessionHeader, SessionTree
-from pyclaw.storage.session.sqlite import SqliteSessionStore
+from unione.models import MessageEntry, SessionEntry, SessionHeader, SessionTree
+from unione.storage.session.sqlite import SqliteSessionStore
 
 
 @pytest.fixture

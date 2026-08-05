@@ -1,6 +1,6 @@
 """Real-MCP-server E2E tests, gated by env.
 
-Requires: PYCLAW_TEST_MCP=1 + npx in PATH + network access for the
+Requires: UNIONE_TEST_MCP=1 + npx in PATH + network access for the
 @modelcontextprotocol/server-everything package on first run.
 
 Skipped by default in CI / normal regression runs to avoid network /
@@ -16,15 +16,15 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.integrations.mcp.client_manager import MCPClientManager
-from pyclaw.integrations.mcp.settings import McpServerConfig, McpSettings
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry
+from unione.infra.task_manager import TaskManager
+from unione.integrations.mcp.client_manager import MCPClientManager
+from unione.integrations.mcp.settings import McpServerConfig, McpSettings
 
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("PYCLAW_TEST_MCP") != "1" or shutil.which("npx") is None,
-    reason="PYCLAW_TEST_MCP not set or npx not in PATH; skipping real-server E2E",
+    os.environ.get("UNIONE_TEST_MCP") != "1" or shutil.which("npx") is None,
+    reason="UNIONE_TEST_MCP not set or npx not in PATH; skipping real-server E2E",
 )
 
 
@@ -72,7 +72,7 @@ async def test_filesystem_server_full_cycle(tmp_path):
 
 @pytest.mark.asyncio
 async def test_filesystem_server_dispatch_through_registry(tmp_path):
-    from pyclaw.core.agent.tools.registry import ToolContext, execute_tool_calls
+    from unione.core.agent.tools.registry import ToolContext, execute_tool_calls
 
     workspace = tmp_path / "mcp-fs-dispatch"
     workspace.mkdir()

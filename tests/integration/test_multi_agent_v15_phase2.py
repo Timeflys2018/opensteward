@@ -20,16 +20,16 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from pyclaw.core.agent.tools.subagent_progress_emitter import (
+from unione.core.agent.tools.subagent_progress_emitter import (
     SubagentProgressEmitter,
 )
-from pyclaw.models import TextBlock, ToolResult
-from pyclaw.models.agent import SubagentProgressBatch
+from unione.models import TextBlock, ToolResult
+from unione.models.agent import SubagentProgressBatch
 
 
 @dataclass
@@ -222,7 +222,7 @@ async def test_emitter_flushes_terminal_states_via_flush_final() -> None:
         tool_class: str = "write"
 
         async def execute(self, args: dict, context: ToolContext) -> ToolResult:
-            from pyclaw.models.agent import SubagentProgressItem
+            from unione.models.agent import SubagentProgressItem
 
             emitter = context.extras.get("subagent_progress_emitter")
             if emitter is not None:

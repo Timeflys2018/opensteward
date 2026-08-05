@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pyclaw.storage.protocols import SessionStore as FromProtocols
-from pyclaw.storage.session.base import SessionStore as FromBase
+from unione.storage.protocols import SessionStore as FromProtocols
+from unione.storage.session.base import SessionStore as FromBase
 
 
 def test_all_import_paths_yield_same_protocol() -> None:

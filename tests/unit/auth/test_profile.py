@@ -16,7 +16,7 @@ import dataclasses
 
 import pytest
 
-from pyclaw.auth.profile import UserProfile
+from unione.auth.profile import UserProfile
 
 
 class TestUserProfileDefaults:

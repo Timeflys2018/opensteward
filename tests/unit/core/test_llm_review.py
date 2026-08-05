@@ -9,15 +9,15 @@ from unittest.mock import AsyncMock, patch
 import apsw
 import pytest
 
-from pyclaw.core.curator import (
+from unione.core.curator import (
     ReviewDecision,
     ReviewOutcome,
     _parse_review_decisions,
     run_llm_review,
     should_run_llm_review,
 )
-from pyclaw.core.curator_state import CuratorStateStore
-from pyclaw.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+from unione.core.curator_state import CuratorStateStore
+from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
 
 @dataclass
@@ -307,7 +307,7 @@ class TestRunLlmReview:
         l1 = AsyncMock()
 
         with patch(
-            "pyclaw.core.skill_graduation.graduate_single_sop", return_value=(True, "/tmp/skill")
+            "unione.core.skill_graduation.graduate_single_sop", return_value=(True, "/tmp/skill")
         ) as mock_grad:
             result = await run_llm_review(db_file, settings, llm, l1, tmp_path)
 

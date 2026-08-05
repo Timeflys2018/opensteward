@@ -1,4 +1,4 @@
-from pyclaw.infra.settings import EvolutionSettings, Settings
+from unione.infra.settings import EvolutionSettings, Settings
 
 
 def test_evolution_settings_defaults():
@@ -14,9 +14,9 @@ def test_evolution_settings_defaults():
 
 
 def test_evolution_settings_env_override(monkeypatch):
-    monkeypatch.setenv("PYCLAW_EVOLUTION_ENABLED", "false")
-    monkeypatch.setenv("PYCLAW_EVOLUTION_MAX_CANDIDATES", "50")
-    monkeypatch.setenv("PYCLAW_EVOLUTION_EXTRACTION_MODEL", "gemini/gemini-2.0-flash")
+    monkeypatch.setenv("UNIONE_EVOLUTION_ENABLED", "false")
+    monkeypatch.setenv("UNIONE_EVOLUTION_MAX_CANDIDATES", "50")
+    monkeypatch.setenv("UNIONE_EVOLUTION_EXTRACTION_MODEL", "gemini/gemini-2.0-flash")
     s = EvolutionSettings()
     assert s.enabled is False
     assert s.max_candidates == 50

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pyclaw.channels.web.protocol import ChatSendMessage, parse_client_message
+from unione.channels.web.protocol import ChatSendMessage, parse_client_message
 
 
 class TestChatSendTierField:

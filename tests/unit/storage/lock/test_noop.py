@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.storage.lock.noop import NoOpLockManager
+from unione.storage.lock.noop import NoOpLockManager
 
 
 @pytest.fixture

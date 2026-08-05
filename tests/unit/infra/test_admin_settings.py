@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pyclaw.infra.settings import Settings
+from unione.infra.settings import Settings
 
 
 def test_admin_user_ids_default_empty() -> None:

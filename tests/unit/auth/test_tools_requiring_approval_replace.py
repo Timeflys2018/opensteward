@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.auth.profile import UserProfile
-from pyclaw.auth.tools_requiring_approval import resolve_tools_requiring_approval
+from unione.auth.profile import UserProfile
+from unione.auth.tools_requiring_approval import resolve_tools_requiring_approval
 
 
 class TestUserOverrideReplacesChannelDefault:

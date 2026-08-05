@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.tools.grep import GrepTool
-from pyclaw.core.agent.tools.registry import ToolContext
-from pyclaw.core.agent.tools.workspace import WorkspaceResolver
-from pyclaw.models import WorkspaceConfig
+from unione.core.agent.tools.grep import GrepTool
+from unione.core.agent.tools.registry import ToolContext
+from unione.core.agent.tools.workspace import WorkspaceResolver
+from unione.models import WorkspaceConfig
 
 
 def _resolver(tmp_path: Path) -> WorkspaceResolver:

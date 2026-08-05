@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import ToolContext
+from unione.core.agent.tools.registry import ToolContext
 
 
 def _ctx(tmp_path: Path) -> ToolContext:
@@ -31,7 +31,7 @@ def _ctx(tmp_path: Path) -> ToolContext:
 
 
 def _make_tool():
-    from pyclaw.core.agent.tools.reduce_subagent_results import (
+    from unione.core.agent.tools.reduce_subagent_results import (
         ReduceSubAgentResultsTool,
     )
 
@@ -93,7 +93,7 @@ class TestMergeJsonStrategy:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         tool = _make_tool()
-        with caplog.at_level(logging.INFO, logger="pyclaw.audit.subagent"):
+        with caplog.at_level(logging.INFO, logger="unione.audit.subagent"):
             result = await tool.execute(
                 {
                     "strategy": "merge_json",
@@ -103,7 +103,7 @@ class TestMergeJsonStrategy:
             )
         assert result.is_error is False
         assert result.content[0].text == '{"x":1}\n\n---\n\nnot json at all'
-        records = [r for r in caplog.records if r.name == "pyclaw.audit.subagent"]
+        records = [r for r in caplog.records if r.name == "unione.audit.subagent"]
         assert len(records) == 1
         payload = json.loads(records[0].getMessage())
         assert payload["strategy_used"] == "concat"
@@ -253,12 +253,12 @@ async def test_audit_event_emitted_with_strategy_used(
 ) -> None:
     """Every reducer call MUST emit one ``subagent_batch_reduced`` audit event with strategy_used + n_inputs."""
     tool = _make_tool()
-    with caplog.at_level(logging.INFO, logger="pyclaw.audit.subagent"):
+    with caplog.at_level(logging.INFO, logger="unione.audit.subagent"):
         await tool.execute(
             {"strategy": "concat", "results": ["A", "B"]}, _ctx(tmp_path)
         )
 
-    records = [r for r in caplog.records if r.name == "pyclaw.audit.subagent"]
+    records = [r for r in caplog.records if r.name == "unione.audit.subagent"]
     assert len(records) == 1
     payload = json.loads(records[0].getMessage())
     assert payload["event"] == "subagent_batch_reduced"

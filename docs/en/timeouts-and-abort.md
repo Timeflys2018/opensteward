@@ -1,6 +1,6 @@
 # Timeouts and Abort
 
-PyClaw enforces multi-layer timeouts to keep agent runs bounded and supports cooperative cancellation via an `asyncio.Event` abort signal.
+Unione enforces multi-layer timeouts to keep agent runs bounded and supports cooperative cancellation via an `asyncio.Event` abort signal.
 
 ## The Three Timeout Layers
 

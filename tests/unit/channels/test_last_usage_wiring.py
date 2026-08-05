@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.feishu.queue import FeishuQueueRegistry
-from pyclaw.channels.web.chat import SessionQueue
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.models import Done
+from unione.channels.feishu.queue import FeishuQueueRegistry
+from unione.channels.web.chat import SessionQueue
+from unione.infra.task_manager import TaskManager
+from unione.models import Done
 
 
 class _StubEvents:
@@ -29,7 +29,7 @@ class _StubEvents:
 
 @pytest.mark.asyncio
 async def test_feishu_dispatch_message_captures_done_usage_into_registry() -> None:
-    from pyclaw.channels.feishu.dispatch import dispatch_message
+    from unione.channels.feishu.dispatch import dispatch_message
 
     tm = TaskManager()
     registry = FeishuQueueRegistry(task_manager=tm)
@@ -60,7 +60,7 @@ async def test_feishu_dispatch_message_captures_done_usage_into_registry() -> No
 
     stream_returned = StubStream(Done(final_message="reply", usage=usage))
 
-    import pyclaw.channels.feishu.dispatch as dispatch_mod
+    import unione.channels.feishu.dispatch as dispatch_mod
 
     original = dispatch_mod.run_agent_stream
     dispatch_mod.run_agent_stream = lambda *a, **kw: stream_returned
@@ -82,9 +82,9 @@ async def test_feishu_dispatch_message_captures_done_usage_into_registry() -> No
 
 @pytest.mark.asyncio
 async def test_feishu_command_adapter_reads_last_usage_into_command_context() -> None:
-    from pyclaw.channels.feishu.command_adapter import FeishuCommandAdapter
-    from pyclaw.core.commands.registry import CommandRegistry
-    from pyclaw.core.commands.spec import ALL_CHANNELS, CommandSpec
+    from unione.channels.feishu.command_adapter import FeishuCommandAdapter
+    from unione.core.commands.registry import CommandRegistry
+    from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
 
     tm = TaskManager()
     queue_registry = FeishuQueueRegistry(task_manager=tm)

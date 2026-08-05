@@ -17,16 +17,16 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from pyclaw.core.agent.tools.subagent_progress_emitter import (
+from unione.core.agent.tools.subagent_progress_emitter import (
     SubagentProgressEmitter,
 )
-from pyclaw.models import TextBlock, ToolResult
-from pyclaw.models.agent import SubagentProgressBatch
+from unione.models import TextBlock, ToolResult
+from unione.models.agent import SubagentProgressBatch
 
 
 @dataclass

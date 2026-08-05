@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.storage.session.base import InMemorySessionStore
 
 
 @pytest.fixture

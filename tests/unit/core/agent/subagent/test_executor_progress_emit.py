@@ -20,14 +20,14 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.subagent import AgentManifest
-from pyclaw.core.agent.subagent.executor import SubAgentExecutor
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry
-from pyclaw.core.agent.tools.subagent_progress_emitter import (
+from unione.core.agent.subagent import AgentManifest
+from unione.core.agent.subagent.executor import SubAgentExecutor
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry
+from unione.core.agent.tools.subagent_progress_emitter import (
     SubagentProgressEmitter,
 )
-from pyclaw.infra.settings import SubAgentSettings
-from pyclaw.models.agent import SubagentProgressBatch, SubagentProgressItem
+from unione.infra.settings import SubAgentSettings
+from unione.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 from .test_executor import (
     _CaptureTool,

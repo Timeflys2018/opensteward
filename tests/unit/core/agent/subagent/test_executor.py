@@ -7,16 +7,16 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.subagent import AgentManifest
-from pyclaw.core.agent.subagent.executor import SubAgentExecutor
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.subagent import AgentManifest
+from unione.core.agent.subagent.executor import SubAgentExecutor
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     error_result,
     text_result,
 )
-from pyclaw.infra.settings import SubAgentSettings
-from pyclaw.models import ToolResult
+from unione.infra.settings import SubAgentSettings
+from unione.models import ToolResult
 
 
 @dataclass
@@ -321,7 +321,7 @@ class TestReduceSubagentResultsBlocked:
     async def test_reducer_block_message_distinct_from_memory_block(
         self, tmp_path: Path
     ) -> None:
-        from pyclaw.core.agent.subagent.executor import (
+        from unione.core.agent.subagent.executor import (
             _BLOCKED_MEMORY_TOOLS,
             _BLOCKED_PARENT_ONLY_TOOLS,
         )
@@ -750,7 +750,7 @@ class TestApprovalHookIntegration:
         tools = ToolRegistry()
         read = _CaptureTool("read", tool_class="read")
         tools.register(read)
-        from pyclaw.infra.audit_logger import AuditLogger as _AL
+        from unione.infra.audit_logger import AuditLogger as _AL
 
         decision_audit = _AL()
         llm = _ScriptedLLM(
@@ -771,11 +771,11 @@ class TestApprovalHookIntegration:
         manifest = AgentManifest(name="oracle", description="x")
         parent = _ctx(workspace_path=tmp_path, permission_tier="yolo")
 
-        with caplog.at_level(_logging.INFO, logger="pyclaw.audit.tool_approval"):
+        with caplog.at_level(_logging.INFO, logger="unione.audit.tool_approval"):
             await executor.run(manifest, "t", parent, call_id="c1")
 
         records = [
-            r for r in caplog.records if r.name == "pyclaw.audit.tool_approval"
+            r for r in caplog.records if r.name == "unione.audit.tool_approval"
         ]
         assert len(records) >= 1
         payload = json.loads(records[0].message)
@@ -833,7 +833,7 @@ class TestOmitToggles:
 
             async def search(self, session_id, query):
                 self.search_called = True
-                return ["fact: PyClaw uses Python 3.12"]
+                return ["fact: Unione uses Python 3.12"]
 
         mem_store = _TrackingMemoryStore()
         llm = _ScriptedLLM([_StubLLMResponse(text="done")])
@@ -854,7 +854,7 @@ class TestOmitToggles:
     async def test_memory_injected_when_not_omitted(self, tmp_path: Path) -> None:
         class _MemStore:
             async def search(self, session_id, query):
-                return ["fact: PyClaw uses Python 3.12"]
+                return ["fact: Unione uses Python 3.12"]
 
         llm = _ScriptedLLM([_StubLLMResponse(text="done")])
         tools = ToolRegistry()

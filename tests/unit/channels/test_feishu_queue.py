@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from pyclaw.channels.feishu.queue import FeishuQueueRegistry
-from pyclaw.infra.task_manager import TaskManager
+from unione.channels.feishu.queue import FeishuQueueRegistry
+from unione.infra.task_manager import TaskManager
 
 
 @pytest.fixture

@@ -6,12 +6,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.core.commands.builtin import cmd_compact
-from pyclaw.core.commands.context import CommandContext
-from pyclaw.core.hooks import HookRegistry
-from pyclaw.infra.settings import Settings
-from pyclaw.models import (
+from unione.channels.session_router import SessionRouter
+from unione.core.commands.builtin import cmd_compact
+from unione.core.commands.context import CommandContext
+from unione.core.hooks import HookRegistry
+from unione.infra.settings import Settings
+from unione.models import (
     CompactionEntry,
     CompactResult,
     MessageEntry,
@@ -20,8 +20,8 @@ from pyclaw.models import (
     generate_entry_id,
     now_iso,
 )
-from pyclaw.models.config import AgentRunConfig
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.models.config import AgentRunConfig
+from unione.storage.session.base import InMemorySessionStore
 
 
 class _FakeRedis:

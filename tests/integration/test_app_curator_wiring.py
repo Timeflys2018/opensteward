@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import inspect
 
-from pyclaw.core.curator import create_curator_loop
+from unione.core.curator import create_curator_loop
 
 
 def test_create_curator_loop_signature_exposes_required_params() -> None:
@@ -20,7 +20,7 @@ def test_create_curator_loop_signature_exposes_required_params() -> None:
 
 
 def test_app_lifespan_forwards_lock_manager_to_curator() -> None:
-    import pyclaw.app as app_module
+    import unione.app as app_module
 
     source = inspect.getsource(app_module)
     assert "create_curator_loop(" in source
@@ -29,7 +29,7 @@ def test_app_lifespan_forwards_lock_manager_to_curator() -> None:
 
 
 def test_app_lifespan_forwards_lock_manager_to_runner_deps() -> None:
-    import pyclaw.app as app_module
+    import unione.app as app_module
 
     source = inspect.getsource(app_module)
     call_sites = source.split("create_agent_runner_deps(")
@@ -41,7 +41,7 @@ def test_app_lifespan_forwards_lock_manager_to_runner_deps() -> None:
 
 
 def test_curator_spawn_name_is_curator_scan() -> None:
-    import pyclaw.app as app_module
+    import unione.app as app_module
 
     source = inspect.getsource(app_module)
     assert '"curator-scan"' in source

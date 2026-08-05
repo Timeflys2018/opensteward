@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.core.commands.mcp import cmd_mcp
+from unione.core.commands.mcp import cmd_mcp
 
 
 def _make_ctx(mcp_manager=None):

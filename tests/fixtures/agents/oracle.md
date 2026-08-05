@@ -9,9 +9,9 @@ max_turns: 10
 timeout_seconds: 120.0
 ---
 <!--
-PyClaw test fixture, MIT-licensed.
+Unione test fixture, MIT-licensed.
 
-Authored by the PyClaw project from scratch. NOT derived from OhMyOpenAgent
+Authored by the Unione project from scratch. NOT derived from OhMyOpenAgent
 or any non-MIT source. Used only as a parser/registry/executor smoke test;
 not shipped in any user-facing distribution. See:
 openspec/changes/add-subagent-system/tasks.md §2.3.

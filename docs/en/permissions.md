@@ -1,6 +1,6 @@
 # Permissions & Tool Approval
 
-PyClaw lets you control how autonomously the agent acts. Three permission tiers
+Unione lets you control how autonomously the agent acts. Three permission tiers
 balance safety against velocity, and a `tools_requiring_approval` allow-list
 gates the most dangerous tools.
 
@@ -41,7 +41,7 @@ relax safety; the parenthetical preserves discoverability for the human.
 
 ## Configuration
 
-`pyclaw.json` (or env-var overrides) controls per-channel behaviour:
+`unione.json` (or env-var overrides) controls per-channel behaviour:
 
 ```jsonc
 {
@@ -111,7 +111,7 @@ equivalent to `yolo` for the gated tools.
 ## Audit log
 
 Every approval decision (auto or interactive) emits one INFO-level JSON line
-on the `pyclaw.audit.tool_approval` logger:
+on the `unione.audit.tool_approval` logger:
 
 ```json
 {
@@ -169,7 +169,7 @@ yolo?" with a single grep, without scanning every tool decision line.
 
 ## Log level and operational guidance
 
-Audit lines are emitted at **INFO level** on the `pyclaw.audit.tool_approval`
+Audit lines are emitted at **INFO level** on the `unione.audit.tool_approval`
 logger. This matches the convention used by sudo, AWS CloudTrail, Spring Boot
 Actuator, and Vault: audit is a privileged-action record that must reach the
 sink in production, so it is never relegated to DEBUG.
@@ -180,7 +180,7 @@ its level is independent of the root logger:
 
 ```python
 import logging
-audit_logger = logging.getLogger("pyclaw.audit.tool_approval")
+audit_logger = logging.getLogger("unione.audit.tool_approval")
 audit_logger.setLevel(logging.INFO)
 audit_logger.propagate = True  # let your root handler receive it
 ```
@@ -220,7 +220,7 @@ If the Feishu callback subscription is mis-configured the card will not
 respond to clicks. Either:
 
 1. Wait 60 s for the timeout to auto-deny.
-2. Restart PyClaw — the approval registry is in-memory; on restart the
+2. Restart Unione — the approval registry is in-memory; on restart the
    pending decision is cleared and the agent run terminates with the
    timeout deny.
 
@@ -245,7 +245,7 @@ First non-None value wins. Per-server `forced_tier` (Sprint 2) layers on top —
 
 The Web channel **intentionally does not** use Layer 2 — the Web SPA's tier pill widget (localStorage-persisted, per-message override) covers all the same use cases with better ergonomics. `web/chat.py:445` hardcodes `session_tier=None`.
 
-Feishu has no UI widget, only a `/tier <tier>` slash command. Layer 2 lets a Feishu user send `/tier yolo` once in a chat → writes `pyclaw:feishu:tier:{sessionKey}` Redis key (TTL 7d) → all subsequent messages in that chat use `yolo`, **without leaking** to other chats / other users, and `/new` doesn't reset (Sprint 1 invariant).
+Feishu has no UI widget, only a `/tier <tier>` slash command. Layer 2 lets a Feishu user send `/tier yolo` once in a chat → writes `unione:feishu:tier:{sessionKey}` Redis key (TTL 7d) → all subsequent messages in that chat use `yolo`, **without leaking** to other chats / other users, and `/new` doesn't reset (Sprint 1 invariant).
 
 If a future iteration adds a `/tier` slash command to Web, `web/chat.py:445` must be updated to read `get_session_tier` simultaneously.
 

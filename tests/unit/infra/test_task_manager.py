@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from pyclaw.infra.task_manager import (
+from unione.infra.task_manager import (
     ShutdownReport,
     TaskManager,
     TaskManagerClosedError,

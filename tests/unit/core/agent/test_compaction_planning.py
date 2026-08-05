@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pyclaw.core.agent.compaction import (
+from unione.core.agent.compaction import (
     build_summarizer_payload,
     estimate_message_tokens,
     estimate_tokens,
@@ -32,7 +32,7 @@ class TestTokenEstimation:
         assert tokens > 100
 
     def test_image_url_block_charged_image_token_estimate(self) -> None:
-        from pyclaw.core.agent.compaction.planning import IMAGE_TOKEN_ESTIMATE
+        from unione.core.agent.compaction.planning import IMAGE_TOKEN_ESTIMATE
 
         msg = {
             "role": "user",
@@ -48,7 +48,7 @@ class TestTokenEstimation:
         assert tokens >= IMAGE_TOKEN_ESTIMATE
 
     def test_anthropic_image_block_charged(self) -> None:
-        from pyclaw.core.agent.compaction.planning import IMAGE_TOKEN_ESTIMATE
+        from unione.core.agent.compaction.planning import IMAGE_TOKEN_ESTIMATE
 
         msg = {
             "role": "user",
@@ -63,7 +63,7 @@ class TestTokenEstimation:
         assert tokens >= IMAGE_TOKEN_ESTIMATE
 
     def test_multiple_images_charged_per_image(self) -> None:
-        from pyclaw.core.agent.compaction.planning import IMAGE_TOKEN_ESTIMATE
+        from unione.core.agent.compaction.planning import IMAGE_TOKEN_ESTIMATE
 
         msg = {
             "role": "user",

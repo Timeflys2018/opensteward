@@ -1,4 +1,4 @@
-# PyClaw SDK Design — Public API Layer
+# Unione SDK Design — Public API Layer
 
 > **Date**: 2026-08-05
 > **Status**: Design complete, pending user review
@@ -9,20 +9,20 @@
 
 ## Context
 
-PyClaw's `__init__.py` exports only `__version__`. Users must deep-import `create_agent_runner_deps` + `run_agent_stream` + manually assemble 6+ components. The README's "作为库使用" example references a non-existent `build_agent_runner`. The `redis-free-local-mode` change shipped all InMemory fallbacks — the kernel is ready for a public API layer.
+Unione's `__init__.py` exports only `__version__`. Users must deep-import `create_agent_runner_deps` + `run_agent_stream` + manually assemble 6+ components. The README's "作为库使用" example references a non-existent `build_agent_runner`. The `redis-free-local-mode` change shipped all InMemory fallbacks — the kernel is ready for a public API layer.
 
-**Reference SDKs studied**: `anthropic` (REST SDK — resource pattern, error hierarchy, NotGiven/Omit, `__module__` rewriting, py.typed) and `claude-agent-sdk` (Agent SDK — `query()` + `ClaudeSDKClient`, `@tool` decorator, `ClaudeAgentOptions` dataclass, hooks). PyClaw is an agent runtime (not a REST API client), so the Agent SDK's patterns are more directly relevant, but the REST SDK's packaging engineering is more mature.
+**Reference SDKs studied**: `anthropic` (REST SDK — resource pattern, error hierarchy, NotGiven/Omit, `__module__` rewriting, py.typed) and `claude-agent-sdk` (Agent SDK — `query()` + `ClaudeSDKClient`, `@tool` decorator, `ClaudeAgentOptions` dataclass, hooks). Unione is an agent runtime (not a REST API client), so the Agent SDK's patterns are more directly relevant, but the REST SDK's packaging engineering is more mature.
 
 ---
 
 ## Goals / Non-Goals
 
 **Goals:**
-- `import pyclaw; client = pyclaw.AsyncPyClaw(api_key="sk-xxx")` → full agent with 4-layer memory, no Redis required
-- Sync + async dual client (PyClaw wraps AsyncPyClaw)
+- `import unione; client = unione.AsyncUnione(api_key="sk-xxx")` → full agent with 4-layer memory, no Redis required
+- Sync + async dual client (Unione wraps AsyncUnione)
 - Resource pattern: `client.session`, `client.memory`, `client.tools`, `client.hooks`
 - `@tool` decorator with auto JSON Schema inference from function signature + docstring
-- Full error hierarchy with `PyClawError` root
+- Full error hierarchy with `UnioneError` root
 - `NotGiven`/`Omit` sentinels for distinguishing "not passed" from "explicitly None"
 - `py.typed` marker for PEP 561 type info distribution
 - Zero kernel changes — SDK wraps existing factory + runner
@@ -41,7 +41,7 @@ PyClaw's `__init__.py` exports only `__version__`. Users must deep-import `creat
 
 **Rationale:** §1.1 four-dimension analysis: Thin Wrapper (A) vs Deep Refactor (B). A wins on all dimensions — correctness (no foundation rewrite), maintenance (~645 new lines, 0 deleted), extibility (future-gradual internalization). B rewrites 1100-line runner + 47 call sites for zero user-visible benefit.
 
-### D2: Dual client — `AsyncPyClaw` (primary) + `PyClaw` (sync wrapper)
+### D2: Dual client — `AsyncUnione` (primary) + `Unione` (sync wrapper)
 
 **Rationale:** Matches `anthropic` SDK convention. Sync wrapper uses a dedicated `asyncio` event loop. ~60 lines of wrapper code. Users writing scripts get `client.run()` without `asyncio.run()`.
 
@@ -59,7 +59,7 @@ PyClaw's `__init__.py` exports only `__version__`. Users must deep-import `creat
 
 ### D6: `__module__` rewriting for clean tracebacks
 
-**Rationale:** Exported symbols get `__module__ = "pyclaw"` so tracebacks show `pyclaw.PyClawError` not `pyclaw._exceptions.PyClawError`. ~5 lines, zero runtime cost, significant UX improvement.
+**Rationale:** Exported symbols get `__module__ = "unione"` so tracebacks show `unione.UnioneError` not `unione._exceptions.UnioneError`. ~5 lines, zero runtime cost, significant UX improvement.
 
 ### D7: Server migration is optional, not SDK blocker
 
@@ -71,7 +71,7 @@ PyClaw's `__init__.py` exports only `__version__`. Users must deep-import `creat
 
 ### D9: Dependency structure — server/mcp/office in core, extras simplified
 
-**Rationale:** `pip install pyclaw` should give full functionality (SDK + server + MCP + Office read). Only Redis (multi-worker) and Feishu (lark-oapi, 8MB) remain as optional extras. `apscheduler` removed (was declared but never imported). Extras reduced from 6 to 3 (redis/feishu/all). `pip install pyclaw[all]` = core + redis + feishu = full production.
+**Rationale:** `pip install unione` should give full functionality (SDK + server + MCP + Office read). Only Redis (multi-worker) and Feishu (lark-oapi, 8MB) remain as optional extras. `apscheduler` removed (was declared but never imported). Extras reduced from 6 to 3 (redis/feishu/all). `pip install unione[all]` = core + redis + feishu = full production.
 
 ---
 
@@ -80,28 +80,28 @@ PyClaw's `__init__.py` exports only `__version__`. Users must deep-import `creat
 ```
 ┌─────────────────────────────────────────────────────┐
 │  PUBLIC API (new — what users import)                │
-│  pyclaw.AsyncPyClaw / pyclaw.PyClaw                  │
-│  pyclaw.session / pyclaw.memory / pyclaw.tools       │
-│  pyclaw.errors / pyclaw.events / pyclaw.types        │
+│  unione.AsyncUnione / unione.Unione                  │
+│  unione.session / unione.memory / unione.tools       │
+│  unione.errors / unione.events / unione.types        │
 ├─────────────────────────────────────────────────────┤
 │  SERVER LAYER (existing, optional install)           │
-│  pyclaw.app (FastAPI) / pyclaw.channels.*            │
-│  → optional future: use AsyncPyClaw internally       │
+│  unione.app (FastAPI) / unione.channels.*            │
+│  → optional future: use AsyncUnione internally       │
 ├─────────────────────────────────────────────────────┤
 │  KERNEL (existing, untouched)                        │
-│  pyclaw.core.agent.runner / factory                  │
-│  pyclaw.storage.* / pyclaw.infra.*                   │
+│  unione.core.agent.runner / factory                  │
+│  unione.storage.* / unione.infra.*                   │
 └─────────────────────────────────────────────────────┘
 ```
 
 ## Package Layout
 
 ```
-src/pyclaw/
+src/unione/
 ├── __init__.py              # REWRITE: public exports + __module__ rewriting
-├── _client.py               # NEW: AsyncPyClaw + PyClaw + RunResponse
+├── _client.py               # NEW: AsyncUnione + Unione + RunResponse
 ├── _resources.py            # NEW: SessionResource, MemoryResource, ToolRegistrar, HookRegistrar, Session
-├── _exceptions.py           # NEW: PyClawError hierarchy
+├── _exceptions.py           # NEW: UnioneError hierarchy
 ├── _types.py                # NEW: NotGiven, Omit, NOT_GIVEN, omit, not_given
 ├── py.typed                 # NEW: empty PEP 561 marker
 ├── events.py                # NEW: re-export AgentEvent union from models/agent.py
@@ -109,16 +109,16 @@ src/pyclaw/
 └── ... (existing files unchanged)
 ```
 
-`_` prefix = internal. Users only import from `pyclaw` top-level.
+`_` prefix = internal. Users only import from `unione` top-level.
 
 ---
 
 ## Client Class
 
-### AsyncPyClaw
+### AsyncUnione
 
 ```python
-class AsyncPyClaw:
+class AsyncUnione:
     def __init__(
         self,
         *,
@@ -146,7 +146,7 @@ class AsyncPyClaw:
     async def run(self, message, *, session_id=None, model=None, tier=None) -> RunResponse
     async def stream(self, message, *, session_id=None, model=None, tier=None) -> AsyncIterator[AgentEvent]
     async def close(self) -> None
-    async def __aenter__(self) -> AsyncPyClaw
+    async def __aenter__(self) -> AsyncUnione
     async def __aexit__(self, *exc) -> None
 ```
 
@@ -165,10 +165,10 @@ class AsyncPyClaw:
     def settings(self) -> Settings
 ```
 
-### PyClaw (sync wrapper)
+### Unione (sync wrapper)
 
 ```python
-class PyClaw:
+class Unione:
     def __init__(self, **kwargs) -> None
     def run(self, message, **kwargs) -> RunResponse
     def stream(self, message, **kwargs) -> Iterator[AgentEvent]
@@ -267,13 +267,13 @@ def tool(name=None, *, description="", tool_class="read", parameters=None):
 ## Error Hierarchy
 
 ```
-PyClawError (Exception)
-├── PyClawConfigError          # invalid configuration
-├── PyClawProviderError        # LLM provider error (has .provider, .status)
-├── PyClawTimeoutError         # operation timed out (has .kind, .limit_s)
-├── PyClawToolError            # tool execution failed (has .tool_name)
-├── PyClawMemoryError          # memory operation failed
-└── PyClawSessionError         # session operation failed
+UnioneError (Exception)
+├── UnioneConfigError          # invalid configuration
+├── UnioneProviderError        # LLM provider error (has .provider, .status)
+├── UnioneTimeoutError         # operation timed out (has .kind, .limit_s)
+├── UnioneToolError            # tool execution failed (has .tool_name)
+├── UnioneMemoryError          # memory operation failed
+└── UnioneSessionError         # session operation failed
 ```
 
 ---
@@ -283,10 +283,10 @@ PyClawError (Exception)
 ```python
 __all__ = [
     # Clients
-    "AsyncPyClaw", "PyClaw",
+    "AsyncUnione", "Unione",
     # Errors
-    "PyClawError", "PyClawConfigError", "PyClawProviderError",
-    "PyClawTimeoutError", "PyClawToolError", "PyClawMemoryError", "PyClawSessionError",
+    "UnioneError", "UnioneConfigError", "UnioneProviderError",
+    "UnioneTimeoutError", "UnioneToolError", "UnioneMemoryError", "UnioneSessionError",
     # Sentinels
     "NotGiven", "NOT_GIVEN", "not_given", "Omit", "omit",
     # Events
@@ -305,7 +305,7 @@ _locals = locals()
 for _name in __all__:
     if not _name.startswith("__"):
         try:
-            _locals[_name].__module__ = "pyclaw"
+            _locals[_name].__module__ = "unione"
         except (TypeError, AttributeError):
             pass
 ```
@@ -316,11 +316,11 @@ for _name in __all__:
 
 **Phase 1 (SDK delivery):** SDK + server coexist. Both call `create_agent_runner_deps`. No conflict.
 
-**Phase 2 (server uses SDK client):** `app.py` lifespan creates `AsyncPyClaw` internally, accesses `client._deps` for channel handlers. Reduces ~60 lines of assembly code. Channel handlers unchanged.
+**Phase 2 (server uses SDK client):** `app.py` lifespan creates `AsyncUnione` internally, accesses `client._deps` for channel handlers. Reduces ~60 lines of assembly code. Channel handlers unchanged.
 
 **Phase 3 (channel handlers use SDK resources):** `channels/web/chat.py` uses `client.session.create()` instead of `SessionRouter`. Larger refactor, deferred until SDK API is battle-tested.
 
-**Why not migrate immediately:** §1.1.1 — server migration is superstructure (incremental, internal), not foundation (SDK API contract). SDK API shape is foundation — once users `import pyclaw; pyclaw.AsyncPyClaw()`, changing it is breaking. Server migration can happen anytime without breaking anyone.
+**Why not migrate immediately:** §1.1.1 — server migration is superstructure (incremental, internal), not foundation (SDK API contract). SDK API shape is foundation — once users `import unione; unione.AsyncUnione()`, changing it is breaking. Server migration can happen anytime without breaking anyone.
 
 ---
 
@@ -328,7 +328,7 @@ for _name in __all__:
 
 | Layer | What | Framework |
 |---|---|---|
-| Unit | `AsyncPyClaw.__init__` param overrides, `@tool` schema inference, error hierarchy, NotGiven/Omit | pytest |
+| Unit | `AsyncUnione.__init__` param overrides, `@tool` schema inference, error hierarchy, NotGiven/Omit | pytest |
 | Unit | `SessionResource.create/load/list`, `MemoryResource.memorize/search` | pytest + InMemoryRedis |
 | Integration | Full flow: `client.run("hello")` → LLM → `Done` event | pytest + mock LLM |
 | Integration | Custom tool: `@tool` → register → LLM calls → tool executes → result | pytest + mock LLM |
@@ -341,9 +341,9 @@ for _name in __all__:
 | File | Lines | Content |
 |---|---|---|
 | `__init__.py` (rewrite) | ~50 | Public exports + `__module__` rewriting |
-| `_client.py` (new) | ~250 | AsyncPyClaw + PyClaw + RunResponse |
+| `_client.py` (new) | ~250 | AsyncUnione + Unione + RunResponse |
 | `_resources.py` (new) | ~150 | SessionResource + MemoryResource + ToolRegistrar + HookRegistrar + Session |
-| `_exceptions.py` (new) | ~40 | PyClawError hierarchy |
+| `_exceptions.py` (new) | ~40 | UnioneError hierarchy |
 | `_types.py` (new) | ~20 | NotGiven + Omit sentinels |
 | `tools.py` (new) | ~100 | @tool decorator + FunctionTool + _infer_schema |
 | `events.py` (new) | ~30 | Re-export from models/agent.py |
@@ -360,12 +360,12 @@ for _name in __all__:
 **Mitigation:** `AgentRunnerDeps` is not exported in `__all__`. Users interact via `client.run()` / `client.stream()` / resources. The deps object is an implementation detail.
 
 ### R2: Tool registration timing
-**Risk:** User registers `@tool` before `client = AsyncPyClaw()`, but tools need to be registered on the client's `ToolRegistry`.
-**Mitigation:** `ToolRegistrar` collects tools in a list. On first `run()`/`stream()` call, `AsyncPyClaw._ensure_deps()` registers them into the `ToolRegistry`. This is lazy init — same pattern as `cached_property`.
+**Risk:** User registers `@tool` before `client = AsyncUnione()`, but tools need to be registered on the client's `ToolRegistry`.
+**Mitigation:** `ToolRegistrar` collects tools in a list. On first `run()`/`stream()` call, `AsyncUnione._ensure_deps()` registers them into the `ToolRegistry`. This is lazy init — same pattern as `cached_property`.
 
 ### R3: Sync wrapper event loop conflicts
-**Risk:** `PyClaw` (sync) creates its own event loop. If user is already in an async context, this conflicts.
-**Mitigation:** Document that `PyClaw` is for scripts only. If user has an event loop, they should use `AsyncPyClaw`. Detect running loop and raise `PyClawConfigError` with helpful message.
+**Risk:** `Unione` (sync) creates its own event loop. If user is already in an async context, this conflicts.
+**Mitigation:** Document that `Unione` is for scripts only. If user has an event loop, they should use `AsyncUnione`. Detect running loop and raise `UnioneConfigError` with helpful message.
 
 ### R4: `docstring-parser` dependency
 **Risk:** `@tool` schema inference uses `docstring-parser` for param descriptions. Adding it as a core dependency increases install size.

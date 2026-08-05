@@ -6,13 +6,13 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
     text_result,
 )
-from pyclaw.models import ToolResult
+from unione.models import ToolResult
 
 
 class _StubTool:

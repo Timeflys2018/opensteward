@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from pyclaw.core.agent.system_prompt import PromptSection, enforce_system_budget
+from unione.core.agent.system_prompt import PromptSection, enforce_system_budget
 
 
 def _section(name: str, chars: int, truncatable: bool = True) -> PromptSection:
@@ -79,7 +79,7 @@ def test_empty_sections_removed() -> None:
 
 
 def test_budget_applied_in_build_frozen_prefix() -> None:
-    from pyclaw.core.agent.system_prompt import PromptInputs, build_frozen_prefix
+    from unione.core.agent.system_prompt import PromptInputs, build_frozen_prefix
 
     inputs = PromptInputs(
         session_id="s1",

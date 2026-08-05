@@ -10,18 +10,18 @@ import pytest
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.channels.web.auth import create_jwt
-from pyclaw.channels.web.chat import _run_chat
-from pyclaw.channels.web.openai_compat import openai_router, set_openai_deps
-from pyclaw.channels.web.protocol import (
+from unione.channels.session_router import SessionRouter
+from unione.channels.web.auth import create_jwt
+from unione.channels.web.chat import _run_chat
+from unione.channels.web.openai_compat import openai_router, set_openai_deps
+from unione.channels.web.protocol import (
     SERVER_ERROR,
     ChatSendMessage,
 )
-from pyclaw.channels.web.websocket import ConnectionState
-from pyclaw.infra.settings import WebSettings
-from pyclaw.models.agent import Done
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.web.websocket import ConnectionState
+from unione.infra.settings import WebSettings
+from unione.models.agent import Done
+from unione.storage.session.base import InMemorySessionStore
 
 JWT_SECRET = "test-secret"
 
@@ -48,8 +48,8 @@ def _patch_agent_stream():
     @contextmanager
     def _combined():
         with (
-            patch("pyclaw.channels.web.chat.run_agent_stream", side_effect=_fake_stream),
-            patch("pyclaw.channels.web.chat._get_runner_deps", return_value=fake_deps),
+            patch("unione.channels.web.chat.run_agent_stream", side_effect=_fake_stream),
+            patch("unione.channels.web.chat._get_runner_deps", return_value=fake_deps),
         ):
             yield captured_kwargs
 
@@ -108,8 +108,8 @@ class TestConversationIdOwnership:
 
         fake_deps = MagicMock(spec=["llm", "tools", "config"])
         with (
-            patch("pyclaw.channels.web.chat.run_agent_stream", side_effect=_fake_stream),
-            patch("pyclaw.channels.web.chat._get_runner_deps", return_value=fake_deps),
+            patch("unione.channels.web.chat.run_agent_stream", side_effect=_fake_stream),
+            patch("unione.channels.web.chat._get_runner_deps", return_value=fake_deps),
         ):
             await _run_chat(state, msg, settings)
 
@@ -140,7 +140,7 @@ class TestToolWorkspacePath:
 
 
 class TestOpenaiCompatIgnoresBodyUser:
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_body_user_ignored_session_uses_jwt(self, mock_stream: MagicMock) -> None:
         workspace_base = Path(tempfile.mkdtemp())
         app = FastAPI()
@@ -178,7 +178,7 @@ class TestOpenaiCompatIgnoresBodyUser:
         assert "openai:real_user" in captured_requests[0].session_id
         assert "attacker" not in captured_requests[0].session_id
 
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_workspace_uses_per_user_path(self, mock_stream: MagicMock) -> None:
         workspace_base = Path(tempfile.mkdtemp())
         app = FastAPI()

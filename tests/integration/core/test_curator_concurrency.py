@@ -1,6 +1,6 @@
 """Integration tests for curator cycle concurrency + heartbeat (Phase E).
 
-Requires real Redis — set PYCLAW_TEST_REDIS_HOST env var to run.
+Requires real Redis — set UNIONE_TEST_REDIS_HOST env var to run.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.core.curator import (
+from unione.core.curator import (
     CURATOR_CYCLE_LOCK_KEY,
     CURATOR_LAST_RUN_KEY,
     CURATOR_LLM_REVIEW_KEY,
@@ -21,25 +21,25 @@ from pyclaw.core.curator import (
     create_curator_loop,
     run_curator_cycle,
 )
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.storage.lock.redis import RedisLockManager
+from unione.infra.task_manager import TaskManager
+from unione.storage.lock.redis import RedisLockManager
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("PYCLAW_TEST_REDIS_HOST"),
-    reason="PYCLAW_TEST_REDIS_HOST not set — skipping curator concurrency integration",
+    not os.environ.get("UNIONE_TEST_REDIS_HOST"),
+    reason="UNIONE_TEST_REDIS_HOST not set — skipping curator concurrency integration",
 )
 
 
-TEST_KEY_PREFIX = "pyclaw_test_concurrency:"
+TEST_KEY_PREFIX = "unione_test_concurrency:"
 
 
 @pytest.fixture
 async def redis_client():
     import redis.asyncio as aioredis
 
-    host = os.environ.get("PYCLAW_TEST_REDIS_HOST", "localhost")
-    port = int(os.environ.get("PYCLAW_TEST_REDIS_PORT", "6379"))
-    password = os.environ.get("PYCLAW_TEST_REDIS_PASSWORD") or None
+    host = os.environ.get("UNIONE_TEST_REDIS_HOST", "localhost")
+    port = int(os.environ.get("UNIONE_TEST_REDIS_PORT", "6379"))
+    password = os.environ.get("UNIONE_TEST_REDIS_PASSWORD") or None
     client = aioredis.Redis(host=host, port=port, password=password, decode_responses=True)
     try:
         await client.ping()
@@ -90,7 +90,7 @@ def cycle_settings():
 async def test_two_concurrent_cycles_only_one_acquires(
     tmp_path: Path, redis_client, lock_manager, task_manager, cycle_settings
 ) -> None:
-    with patch("pyclaw.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan:
+    with patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan:
         mock_scan.side_effect = lambda **_: asyncio.sleep(
             0.5, result=CuratorReport(total_scanned=0)
         )
@@ -129,10 +129,10 @@ async def test_heartbeat_renews_lock_during_long_hold(
         await asyncio.sleep(slow_scan_duration)
         return CuratorReport(total_scanned=0)
 
-    with patch("pyclaw.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan:
+    with patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan:
         mock_scan.side_effect = _slow_scan
 
-        with patch("pyclaw.core.curator._heartbeat") as mock_heartbeat:
+        with patch("unione.core.curator._heartbeat") as mock_heartbeat:
 
             async def _fake_heartbeat(lm, key, token, event, interval_s=10.0, ttl_ms=30_000):
                 try:
@@ -141,7 +141,7 @@ async def test_heartbeat_renews_lock_during_long_hold(
                         ok = await lm.renew(key, token, ttl_ms)
                         if not ok:
                             event.set()
-                            from pyclaw.storage.lock.redis import LockLostError
+                            from unione.storage.lock.redis import LockLostError
 
                             raise LockLostError(key)
                 except asyncio.CancelledError:
@@ -184,9 +184,9 @@ async def test_lock_deleted_mid_cycle_triggers_lock_lost(
         return 1
 
     with (
-        patch("pyclaw.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+        patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
         patch(
-            "pyclaw.core.curator.should_run_llm_review", new_callable=AsyncMock, return_value=True
+            "unione.core.curator.should_run_llm_review", new_callable=AsyncMock, return_value=True
         ),
     ):
         mock_review.side_effect = _slow_review
@@ -195,7 +195,7 @@ async def test_lock_deleted_mid_cycle_triggers_lock_lost(
             await asyncio.sleep(0.15)
             await redis_client.delete(f"{TEST_KEY_PREFIX}{CURATOR_CYCLE_LOCK_KEY}")
 
-        with patch("pyclaw.core.curator._heartbeat") as mock_heartbeat:
+        with patch("unione.core.curator._heartbeat") as mock_heartbeat:
 
             async def _fast_check_heartbeat(lm, key, token, event, interval_s=10.0, ttl_ms=30_000):
                 try:
@@ -204,7 +204,7 @@ async def test_lock_deleted_mid_cycle_triggers_lock_lost(
                         ok = await lm.renew(key, token, ttl_ms)
                         if not ok:
                             event.set()
-                            from pyclaw.storage.lock.redis import LockLostError
+                            from unione.storage.lock.redis import LockLostError
 
                             raise LockLostError(key)
                 except asyncio.CancelledError:
@@ -241,7 +241,7 @@ async def test_lock_deleted_mid_cycle_triggers_lock_lost(
 async def test_manual_trigger_vs_timed_loop_mutual_exclusion(
     tmp_path: Path, redis_client, lock_manager, task_manager, cycle_settings
 ) -> None:
-    with patch("pyclaw.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan:
+    with patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan:
         mock_scan.side_effect = lambda **_: asyncio.sleep(
             0.5, result=CuratorReport(total_scanned=0)
         )

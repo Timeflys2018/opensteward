@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from pyclaw.core.hooks import (
+from unione.core.hooks import (
     HookRegistry,
     PromptBuildContext,
     PromptBuildResult,
@@ -24,7 +24,7 @@ from pyclaw.core.hooks import (
 )
 
 if TYPE_CHECKING:
-    from pyclaw.core.agent.run_control import RunControl
+    from unione.core.agent.run_control import RunControl
 
 
 def _make_ctx() -> PromptBuildContext:

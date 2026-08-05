@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from pyclaw.core.agent.hooks.sop_candidate_store import InMemorySopCandidateStore
+from unione.core.agent.hooks.sop_candidate_store import InMemorySopCandidateStore
 
 
 @pytest.fixture

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.tools.glob import GlobTool
-from pyclaw.core.agent.tools.registry import ToolContext
-from pyclaw.core.agent.tools.workspace import WorkspaceResolver
-from pyclaw.models import WorkspaceConfig
+from unione.core.agent.tools.glob import GlobTool
+from unione.core.agent.tools.registry import ToolContext
+from unione.core.agent.tools.workspace import WorkspaceResolver
+from unione.models import WorkspaceConfig
 
 
 def _resolver(_tmp_path: Path) -> WorkspaceResolver:

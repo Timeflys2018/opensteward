@@ -6,8 +6,8 @@ import asyncio
 
 import pytest
 
-from pyclaw.infra.task_inspection import describe, list_all, list_for_owner
-from pyclaw.infra.task_manager import TaskManager
+from unione.infra.task_inspection import describe, list_all, list_for_owner
+from unione.infra.task_manager import TaskManager
 
 
 @pytest.fixture

@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from pyclaw.core.agent.compaction.checkpoint import take_checkpoint
-from pyclaw.core.agent.compaction.hardening import (
+from unione.core.agent.compaction.checkpoint import take_checkpoint
+from unione.core.agent.compaction.hardening import (
     HARDENED_SUMMARIZER_SYSTEM_PROMPT,
     IDENTIFIER_PRESERVATION_INSTRUCTIONS,
     filter_oversized_messages,
@@ -15,7 +15,7 @@ from pyclaw.core.agent.compaction.hardening import (
     strip_tool_result_details,
     summarize_in_stages,
 )
-from pyclaw.models import MessageEntry, SessionHeader, SessionTree
+from unione.models import MessageEntry, SessionHeader, SessionTree
 
 
 def test_identifier_preservation_instructions_in_prompt() -> None:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.skills.eligibility import (
+from unione.skills.eligibility import (
     check_any_bins,
     check_bins,
     check_env,
@@ -10,7 +10,7 @@ from pyclaw.skills.eligibility import (
     filter_eligible,
     is_eligible,
 )
-from pyclaw.skills.models import SkillManifest, SkillRequirements
+from unione.skills.models import SkillManifest, SkillRequirements
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -141,8 +141,8 @@ def test_any_bins_none_present(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_env_present(monkeypatch: pytest.MonkeyPatch) -> None:
     """All required env vars set → eligible."""
-    monkeypatch.setenv("PYCLAW_TEST_VAR", "1")
-    skill = _skill(env=["PYCLAW_TEST_VAR"])
+    monkeypatch.setenv("UNIONE_TEST_VAR", "1")
+    skill = _skill(env=["UNIONE_TEST_VAR"])
     assert is_eligible(skill) is True
 
 
@@ -153,8 +153,8 @@ def test_env_present(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_env_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     """Required env var missing → rejected."""
-    monkeypatch.delenv("PYCLAW_MISSING_VAR", raising=False)
-    skill = _skill(env=["PYCLAW_MISSING_VAR"])
+    monkeypatch.delenv("UNIONE_MISSING_VAR", raising=False)
+    skill = _skill(env=["UNIONE_MISSING_VAR"])
     assert is_eligible(skill) is False
 
 

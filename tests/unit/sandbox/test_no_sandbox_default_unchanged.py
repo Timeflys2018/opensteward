@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.tools.builtin import BashTool
-from pyclaw.core.agent.tools.registry import ToolContext
+from unione.core.agent.tools.builtin import BashTool
+from unione.core.agent.tools.registry import ToolContext
 
 
 @pytest.mark.asyncio
@@ -98,7 +98,7 @@ async def test_stderr_captured(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_default_sandbox_policy_is_no_sandbox(tmp_path: Path) -> None:
     """ToolContext default sandbox_policy is NoSandboxPolicy (Sprint 3 backward compat)."""
-    from pyclaw.sandbox.no_sandbox import NoSandboxPolicy
+    from unione.sandbox.no_sandbox import NoSandboxPolicy
 
     ctx = ToolContext(
         workspace_id="default",

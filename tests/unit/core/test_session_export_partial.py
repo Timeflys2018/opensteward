@@ -6,8 +6,8 @@ Covers spec runner-partial-persistence Requirement
 
 from __future__ import annotations
 
-from pyclaw.core.session_export import render_session_markdown
-from pyclaw.models import MessageEntry, SessionHeader, SessionTree
+from unione.core.session_export import render_session_markdown
+from unione.models import MessageEntry, SessionHeader, SessionTree
 
 
 def _build_tree_with(entry: MessageEntry) -> SessionTree:

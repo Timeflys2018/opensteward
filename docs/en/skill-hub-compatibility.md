@@ -2,7 +2,7 @@
 
 ## Overview
 
-PyClaw is fully compatible with OpenClaw's [ClawHub](https://clawhub.ai) skill ecosystem. Skills installed by either tool are available to both.
+Unione is fully compatible with OpenClaw's [ClawHub](https://clawhub.ai) skill ecosystem. Skills installed by either tool are available to both.
 
 ## What Is a Skill?
 
@@ -59,11 +59,11 @@ Auth: `Authorization: Bearer {token}` (from `CLAWHUB_TOKEN` env or `~/.config/cl
 
 ## Shared Directory
 
-PyClaw reads from `~/.pyclaw/skills/` — the same directory OpenClaw uses for managed skills. Skills installed by OpenClaw's `clawhub install` command are immediately available to PyClaw.
+Unione reads from `~/.unione/skills/` — the same directory OpenClaw uses for managed skills. Skills installed by OpenClaw's `clawhub install` command are immediately available to Unione.
 
 ## Discovery Order (high → low priority)
 
-PyClaw scans seven layered sources in priority order. When the same skill `name`
+Unione scans seven layered sources in priority order. When the same skill `name`
 appears in multiple sources, the highest-priority source wins. The "closer to
 user / project" → "further from user / vendor" axis is preserved at every
 layer.
@@ -73,7 +73,7 @@ layer.
 | 1 | workspace | `{workspace}/skills/` | project |
 | 2 | project-agents | `{workspace}/.agents/skills/` | project |
 | 3 | project-claude | `{workspace}/.claude/skills/` | project |
-| 4 | managed | `~/.pyclaw/skills/` | user / team |
+| 4 | managed | `~/.unione/skills/` | user / team |
 | 5 | personal-agents | `~/.agents/skills/` | personal |
 | 6 | personal-claude | `~/.claude/skills/` | personal |
 | 7 | bundled | `<package>/skills/` (none by default) | vendor |
@@ -87,17 +87,17 @@ explicit move as authoritative matches intent.
 
 ### Cross-ecosystem compatibility (Sprint 4')
 
-PyClaw reads `~/.claude/skills/` and `{workspace}/.claude/skills/` natively.
+Unione reads `~/.claude/skills/` and `{workspace}/.claude/skills/` natively.
 Anything written for the [Anthropic Agent Skills v1.0](https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/overview)
 SKILL.md spec works without modification — including the
 [superpowers](https://github.com/obra/superpowers) skill library and any
 project-local `.claude/skills/` directory checked into git.
 
-Operators in regulated environments who do not want PyClaw reading
+Operators in regulated environments who do not want Unione reading
 `.claude/skills/` paths can opt out via env var (no JSON edit required):
 
 ```bash
-export PYCLAW_DISABLE_CLAUDE_SKILLS=1
+export UNIONE_DISABLE_CLAUDE_SKILLS=1
 ```
 
 When set, both `personal-claude` and `project-claude` sources are skipped
@@ -105,7 +105,7 @@ entirely. The other five sources continue to scan normally.
 
 ### Configuration
 
-All seven path roots are configurable in `pyclaw.json`:
+All seven path roots are configurable in `unione.json`:
 
 ```jsonc
 {
@@ -113,7 +113,7 @@ All seven path roots are configurable in `pyclaw.json`:
     "workspace_skills_dir": "skills",
     "project_agents_skills_dir": ".agents/skills",
     "project_claude_skills_dir": ".claude/skills",
-    "managed_skills_dir": "~/.pyclaw/skills",
+    "managed_skills_dir": "~/.unione/skills",
     "personal_agents_skills_dir": "~/.agents/skills",
     "personal_claude_skills_dir": "~/.claude/skills",
     "bundled_skills_dir": null
@@ -129,7 +129,7 @@ Skills are injected into the system prompt as XML:
   <skill>
     <name>github</name>
     <description>GitHub CLI operations...</description>
-    <location>~/.pyclaw/skills/github/SKILL.md</location>
+    <location>~/.unione/skills/github/SKILL.md</location>
   </skill>
 </available_skills>
 ```

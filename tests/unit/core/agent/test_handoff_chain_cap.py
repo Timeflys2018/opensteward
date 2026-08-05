@@ -6,12 +6,12 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.handoff_store import PendingHandoffStore
-from pyclaw.core.agent.handoff_supervisor import (
+from unione.core.agent.handoff_store import PendingHandoffStore
+from unione.core.agent.handoff_supervisor import (
     CapExceededInfo,
     HandoffSupervisor,
 )
-from pyclaw.models import TextBlock, ToolResult
+from unione.models import TextBlock, ToolResult
 
 
 def _handoff_metadata(
@@ -92,7 +92,7 @@ class TestCapEnforcementSingleMatch:
     async def test_at_cap_rejects_and_emits_terminated_audit(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="pyclaw.audit.subagent")
+        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
         store = PendingHandoffStore()
         supervisor = HandoffSupervisor(store=store, max_handoff_chain_length=5)
         await supervisor.insert_from_tool_results(
@@ -125,7 +125,7 @@ class TestCapEnforcementSingleMatch:
         events = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "pyclaw.audit.subagent"
+            if r.name == "unione.audit.subagent"
         ]
         terminated = [
             e for e in events if e.get("event") == "subagent_handoff_chain_terminated"
@@ -266,7 +266,7 @@ class TestCap1Behavior:
     async def test_cap_1_terminates_at_first_continuation(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="pyclaw.audit.subagent")
+        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
         store = PendingHandoffStore()
         supervisor = HandoffSupervisor(store=store, max_handoff_chain_length=1)
         await supervisor.insert_from_tool_results(

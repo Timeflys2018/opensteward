@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.core.context_engine import DefaultContextEngine
-from pyclaw.storage.memory.base import MemoryEntry
+from unione.core.context_engine import DefaultContextEngine
+from unione.storage.memory.base import MemoryEntry
 
 
 def _entry(entry_id: str, content: str, layer: str = "L2", type_: str = "fact") -> MemoryEntry:
@@ -85,8 +85,8 @@ async def test_get_l1_snapshot_derives_session_key_correctly() -> None:
 
 @pytest.mark.asyncio
 async def test_l1_snapshot_appears_in_frozen_prefix() -> None:
-    from pyclaw.core.agent.runner import _format_l1_snapshot
-    from pyclaw.core.agent.system_prompt import PromptInputs, build_frozen_prefix
+    from unione.core.agent.runner import _format_l1_snapshot
+    from unione.core.agent.system_prompt import PromptInputs, build_frozen_prefix
 
     entries = [_entry("m1", "user prefers concise"), _entry("m2", "uses Redis")]
     text = _format_l1_snapshot(entries)
@@ -108,7 +108,7 @@ async def test_l1_snapshot_appears_in_frozen_prefix() -> None:
 
 @pytest.mark.asyncio
 async def test_enforce_system_budget_can_truncate_l1_snapshot() -> None:
-    from pyclaw.core.agent.system_prompt import PromptInputs, build_frozen_prefix
+    from unione.core.agent.system_prompt import PromptInputs, build_frozen_prefix
 
     big_l1 = "<memory_index>\n" + ("- very long memory content\n" * 400) + "</memory_index>"
 

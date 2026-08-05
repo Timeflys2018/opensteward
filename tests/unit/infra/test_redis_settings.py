@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pyclaw.infra.settings import RedisSettings
+from unione.infra.settings import RedisSettings
 
 
 def test_url_built_from_host_port() -> None:

@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pyclaw.models.agent import (
+from unione.models.agent import (
     AgentEvent,
     SubagentProgressBatch,
     SubagentProgressItem,

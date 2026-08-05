@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pyclaw.channels.web.message_classifier import (
+from unione.channels.web.message_classifier import (
     PROTOCOL_OP_EXACT_COMMANDS,
     PROTOCOL_OP_PREFIX_COMMANDS,
     classify,

@@ -1,7 +1,7 @@
 import pytest
 
-from pyclaw.core.agent.hooks.memory_nudge_hook import _NUDGE_TEXT, MemoryNudgeHook
-from pyclaw.core.hooks import PromptBuildContext, ResponseObservation
+from unione.core.agent.hooks.memory_nudge_hook import _NUDGE_TEXT, MemoryNudgeHook
+from unione.core.hooks import PromptBuildContext, ResponseObservation
 
 
 def _ctx(session_id: str = "s1") -> PromptBuildContext:

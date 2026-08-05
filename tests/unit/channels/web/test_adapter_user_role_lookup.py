@@ -17,11 +17,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.web.command_adapter import WebCommandAdapter
-from pyclaw.channels.web.websocket import ConnectionState
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.core.commands.spec import ALL_CHANNELS, CommandSpec
-from pyclaw.infra.settings import FeishuSettings, Settings, WebSettings, WebUserConfig
+from unione.channels.web.command_adapter import WebCommandAdapter
+from unione.channels.web.websocket import ConnectionState
+from unione.core.commands.registry import CommandRegistry
+from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
+from unione.infra.settings import FeishuSettings, Settings, WebSettings, WebUserConfig
 
 
 def _make_state(user_id: str) -> tuple[ConnectionState, AsyncMock]:

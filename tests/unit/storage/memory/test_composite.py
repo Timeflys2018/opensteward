@@ -3,8 +3,8 @@ from __future__ import annotations
 import time
 from unittest.mock import AsyncMock, MagicMock
 
-from pyclaw.storage.memory.base import ArchiveEntry, MemoryEntry, MemoryStore
-from pyclaw.storage.memory.composite import CompositeMemoryStore
+from unione.storage.memory.base import ArchiveEntry, MemoryEntry, MemoryStore
+from unione.storage.memory.composite import CompositeMemoryStore
 
 
 def _make_entry(

@@ -5,11 +5,11 @@ SDK 默认启用完整 4 层记忆（L1-L4），基于 SQLite，不需要 Redis�
 
 import asyncio
 
-import pyclaw
+import unione
 
 
 async def main():
-    client = pyclaw.AsyncPyClaw(api_key="sk-xxx", model="gpt-4o")
+    client = unione.AsyncUnione(api_key="sk-xxx", model="gpt-4o")
 
     session_key = "user:alice"
 

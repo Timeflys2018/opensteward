@@ -1,4 +1,4 @@
-from pyclaw.infra.settings import (
+from unione.infra.settings import (
     BuiltinToolSettings,
     OfficeReadSettings,
     Settings,
@@ -145,7 +145,7 @@ class TestSkillSettingsClaudePaths:
         s = SkillSettings()
         assert s.workspace_skills_dir == "skills"
         assert s.project_agents_skills_dir == ".agents/skills"
-        assert s.managed_skills_dir == "~/.pyclaw/skills"
+        assert s.managed_skills_dir == "~/.unione/skills"
         assert s.personal_agents_skills_dir == "~/.agents/skills"
         assert s.bundled_skills_dir is None
 

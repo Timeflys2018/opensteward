@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.core.agent.factory import create_agent_runner_deps
-from pyclaw.core.agent.llm import LLMClient
-from pyclaw.core.agent.runner import AgentRunnerDeps
-from pyclaw.infra.settings import ProviderSettings, Settings
-from pyclaw.models import TimeoutConfig
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.agent.factory import create_agent_runner_deps
+from unione.core.agent.llm import LLMClient
+from unione.core.agent.runner import AgentRunnerDeps
+from unione.infra.settings import ProviderSettings, Settings
+from unione.models import TimeoutConfig
+from unione.storage.session.base import InMemorySessionStore
 
 
 def _settings_with_providers(providers: dict[str, ProviderSettings], **agent_overrides) -> Settings:
@@ -88,7 +88,7 @@ async def test_factory_startup_fails_fast_when_default_model_unrouteable() -> No
     with pytest.raises(RuntimeError) as exc_info:
         await create_agent_runner_deps(settings, InMemorySessionStore())
     assert "totally-fake-prefix/foo" in str(exc_info.value)
-    assert "configs/pyclaw.json" in str(exc_info.value)
+    assert "configs/unione.json" in str(exc_info.value)
 
 
 async def test_factory_startup_validation_skipped_when_providers_empty() -> None:

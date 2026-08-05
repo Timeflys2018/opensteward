@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from pyclaw.core.context_engine import DefaultContextEngine
+from unione.core.context_engine import DefaultContextEngine
 
 
 def _big_conversation(pairs: int = 30) -> list[dict]:

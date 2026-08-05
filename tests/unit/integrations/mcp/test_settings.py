@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pyclaw.integrations.mcp.errors import MCPServerDeadError
-from pyclaw.integrations.mcp.settings import McpServerConfig, McpSettings
+from unione.integrations.mcp.errors import MCPServerDeadError
+from unione.integrations.mcp.settings import McpServerConfig, McpSettings
 
 
 class TestMcpServerConfig:

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from pyclaw.core.commands.builtin import register_builtin_commands
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.core.commands.spec import ALL_CHANNELS
-from pyclaw.core.commands.steering import cmd_btw, cmd_steer
+from unione.core.commands.builtin import register_builtin_commands
+from unione.core.commands.registry import CommandRegistry
+from unione.core.commands.spec import ALL_CHANNELS
+from unione.core.commands.steering import cmd_btw, cmd_steer
 
 
 def test_steer_registered_with_steering_category():

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.feishu.handler import (
+from unione.channels.feishu.handler import (
     _reaction_last_handled,
     _reaction_should_handle,
     _synthetic_reaction_prompt,

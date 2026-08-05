@@ -6,16 +6,16 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.channels.feishu.command_adapter import FeishuCommandAdapter
-from pyclaw.channels.feishu.handler import FeishuContext
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.core.commands.builtin import register_builtin_commands
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.core.sop_extraction import ExtractionResult
-from pyclaw.infra.settings import EvolutionSettings, FeishuSettings, Settings
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.feishu.command_adapter import FeishuCommandAdapter
+from unione.channels.feishu.handler import FeishuContext
+from unione.channels.session_router import SessionRouter
+from unione.core.commands.builtin import register_builtin_commands
+from unione.core.commands.registry import CommandRegistry
+from unione.core.sop_extraction import ExtractionResult
+from unione.infra.settings import EvolutionSettings, FeishuSettings, Settings
+from unione.storage.session.base import InMemorySessionStore
 
-_PATCH_SYNC = "pyclaw.core.sop_extraction.extract_sops_sync"
+_PATCH_SYNC = "unione.core.sop_extraction.extract_sops_sync"
 
 
 def _mock_redis() -> MagicMock:

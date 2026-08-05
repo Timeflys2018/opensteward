@@ -16,8 +16,8 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import fields
 
-from pyclaw.core.agent.runner import AgentRunnerDeps
-from pyclaw.models.agent import SubagentProgressBatch
+from unione.core.agent.runner import AgentRunnerDeps
+from unione.models.agent import SubagentProgressBatch
 
 
 SubagentProgressSink = Callable[[SubagentProgressBatch], Awaitable[None]]

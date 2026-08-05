@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pyclaw.storage.memory.base import ArchiveEntry, MemoryEntry, MemoryStore
-from pyclaw.storage.protocols import MemoryStore as MemoryStoreReExport
+from unione.storage.memory.base import ArchiveEntry, MemoryEntry, MemoryStore
+from unione.storage.protocols import MemoryStore as MemoryStoreReExport
 
 
 class _StubMemoryStore:

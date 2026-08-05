@@ -10,9 +10,9 @@ Python 3.12+ with FastAPI (ASGI) + uvicorn as the runtime stack.
 
 Redis (Hash + List + Sorted Set) for sessions in production; file backend for development.
 
-> **Note on provenance**: Upstream `openclaw/openclaw` uses **filesystem-based** session storage (JSONL files + fs.FileHandle locks). The Redis-based distributed session layer is a PyClaw-specific design, conceptually inspired by internal forks that adopted Redis but with our own key schema and write-through protocol. Moving sessions to Redis is required for PyClaw's compute-storage separation goal.
+> **Note on provenance**: Upstream `openclaw/openclaw` uses **filesystem-based** session storage (JSONL files + fs.FileHandle locks). The Redis-based distributed session layer is a Unione-specific design, conceptually inspired by internal forks that adopted Redis but with our own key schema and write-through protocol. Moving sessions to Redis is required for Unione's compute-storage separation goal.
 
-**PyClaw Redis key schema** (our own design):
+**Unione Redis key schema** (our own design):
 ```
 session:{id}:header   → String (JSON)
 session:{id}:entries  → Hash<entryId, JSON>
@@ -36,9 +36,9 @@ Channels implement only the adapters they need (gateway, outbound, messaging, et
 
 ## D6: ClawHub compatibility via shared directory + REST API
 
-Read skills from `~/.pyclaw/skills/` (managed layer). Native Python httpx ClawHub API client.
+Read skills from `~/.unione/skills/` (managed layer). Native Python httpx ClawHub API client.
 
-> **2026-05-22 update**: default path migrated from `~/.openclaw/skills/` to `~/.pyclaw/skills/` in the `cleanup-home-dir-naming` change. The original D6 "share with TypeScript OpenClaw" motivation no longer applies after PyClaw shipped independently. Users who still want to share a skills directory with upstream TS OpenClaw can override `managedSkillsDir` in `pyclaw.json` back to the legacy path.
+> **2026-05-22 update**: default path migrated from `~/.openclaw/skills/` to `~/.unione/skills/` in the `cleanup-home-dir-naming` change. The original D6 "share with TypeScript OpenClaw" motivation no longer applies after Unione shipped independently. Users who still want to share a skills directory with upstream TS OpenClaw can override `managedSkillsDir` in `unione.json` back to the legacy path.
 
 ## D7: LiteLLM for multi-provider LLM access
 
@@ -46,7 +46,7 @@ Unified interface to 100+ providers. Handles provider-specific format difference
 
 ## D8: Independent models/ layer
 
-`src/pyclaw/models/` as shared data model layer. Both `core/` and `storage/` depend on models/ but never on each other.
+`src/unione/models/` as shared data model layer. Both `core/` and `storage/` depend on models/ but never on each other.
 
 ## D9: AsyncGenerator streaming API
 
@@ -66,7 +66,7 @@ Defined in `core/context_engine.py`. Agent runner always calls through it. Phase
 
 ## D13: Workspace configuration mapping
 
-`pyclaw.json` contains `workspaces` field mapping workspace_id to filesystem paths. Different machines can map the same workspace_id to different paths.
+`unione.json` contains `workspaces` field mapping workspace_id to filesystem paths. Different machines can map the same workspace_id to different paths.
 
 ```json
 {
@@ -79,9 +79,9 @@ Defined in `core/context_engine.py`. Agent runner always calls through it. Phase
 
 ## D14: JSON config format (not YAML)
 
-JSON as primary config format. Load order: `pyclaw.json` → `configs/pyclaw.json` → `~/.pyclaw/pyclaw.json`. Environment variables override.
+JSON as primary config format. Load order: `unione.json` → `configs/unione.json` → `~/.unione/unione.json`. Environment variables override.
 
-> **2026-05-22 update**: user fallback path migrated from `~/.openclaw/pyclaw.json` to `~/.pyclaw/pyclaw.json` in the `cleanup-home-dir-naming` change. The original "OpenClaw compatibility" motivation no longer applies after PyClaw shipped independently. JSON-as-format (D14's main decision) is unchanged; only the fallback path moved.
+> **2026-05-22 update**: user fallback path migrated from `~/.openclaw/unione.json` to `~/.unione/unione.json` in the `cleanup-home-dir-naming` change. The original "OpenClaw compatibility" motivation no longer applies after Unione shipped independently. JSON-as-format (D14's main decision) is unchanged; only the fallback path moved.
 
 ## D15: Memory and Dreaming as plugins (not core)
 
@@ -97,7 +97,7 @@ Sessions are append-only DAG trees. Each entry has id + parent_id. Leaf pointer 
 
 ## D18: Single canonical `SessionStore` Protocol
 
-The `SessionStore` Protocol has exactly one definition at `src/pyclaw/storage/session/base.py`. It operates on typed `SessionTree` and `SessionEntry` objects (not raw dicts).
+The `SessionStore` Protocol has exactly one definition at `src/unione/storage/session/base.py`. It operates on typed `SessionTree` and `SessionEntry` objects (not raw dicts).
 
 **Why**: An early iteration exposed two conflicting Protocols — a dict-based variant in `storage/protocols.py` and the typed variant in `storage/session/base.py`. Backend implementers had to choose; the runner always used the typed one. The dict variant was dead code that created migration risk.
 
@@ -105,9 +105,9 @@ The `SessionStore` Protocol has exactly one definition at `src/pyclaw/storage/se
 - `storage/protocols.py` now re-exports the typed `SessionStore` from `session/base.py` — no parallel definition.
 - `storage/__init__.py` exports `SessionStore` from the same path.
 - All three import paths resolve to the same class:
-  - `from pyclaw.storage import SessionStore`
-  - `from pyclaw.storage.protocols import SessionStore`
-  - `from pyclaw.storage.session.base import SessionStore`
+  - `from unione.storage import SessionStore`
+  - `from unione.storage.protocols import SessionStore`
+  - `from unione.storage.session.base import SessionStore`
 
 **Protocol surface**:
 ```python
@@ -129,8 +129,8 @@ The session system uses two distinct concepts rather than one ID serving multipl
 **Background**: Originally `session_id` served as both routing address and storage key (e.g. `feishu:cli_xxx:ou_abc`). This made `/new` impossible to implement — changing the storage key would also change the routing address.
 
 **Design choices**:
-- sessionKey stays stable; `pyclaw:skey:{sessionKey}:current` (STRING) points to the active sessionId
-- Historical sessionIds archived in `pyclaw:skey:{sessionKey}:history` (ZSET, score = creation time ms)
+- sessionKey stays stable; `unione:skey:{sessionKey}:current` (STRING) points to the active sessionId
+- Historical sessionIds archived in `unione:skey:{sessionKey}:history` (ZSET, score = creation time ms)
 - `/new` only rotates the sessionId; all Redis keys for the old sessionId are preserved indefinitely
 - `SessionRouter` encapsulates routing: sessionKey → sessionId → SessionTree
 - Lazy migration: old-format sessions (sessionId == sessionKey) are transparently registered in the new index on first access — zero downtime
@@ -139,7 +139,7 @@ The session system uses two distinct concepts rather than one ID serving multipl
 
 **Index keys have no TTL**: `skey:current` and `skey:history` persist indefinitely; per-session data keys (header/entries/order/leaf) retain sliding TTL (default 30 days).
 
-**Related**: `implement-session-key-rotation` change, `src/pyclaw/channels/session_router.py`
+**Related**: `implement-session-key-rotation` change, `src/unione/channels/session_router.py`
 
 ## D20: Command interception at the channel layer; agent layer is unaware
 
@@ -155,7 +155,7 @@ Feishu commands (`/new`, `/status`, `/whoami`, etc.) are intercepted in `handle_
 
 Unrecognized `/`-prefixed messages pass through to the agent as normal user messages.
 
-**Related**: `src/pyclaw/channels/feishu/commands.py`
+**Related**: `src/unione/channels/feishu/commands.py`
 
 ## D21: Idle auto-reset via last_interaction_at tracking
 
@@ -179,7 +179,7 @@ Unrecognized `/`-prefixed messages pass through to the agent as normal user mess
 
 `StorageSettings` also has `memory_backend` (vector memory store, `"sqlite"`/`"postgres"`) and `lock_backend` (distributed lock, `"file"`/`"redis"`), which are independent dimensions — do not conflate them with `session_backend`.
 
-**Related**: `src/pyclaw/storage/session/factory.py`
+**Related**: `src/unione/storage/session/factory.py`
 
 ## D23: Bootstrap config files and tool-operation files use separate storage paths
 
@@ -208,7 +208,7 @@ Bootstrap files are read via `load_bootstrap_context()` and injected into the sy
 
 **`_dispatch_and_reply()` helper**: Extracted from `handle_feishu_message` in this session to encapsulate the complete reply chain (CardKit card creation + streaming reply + text fallback), shared by both normal message flow and `/new <text>` followup dispatch.
 
-**Related**: `src/pyclaw/channels/feishu/handler.py::_dispatch_and_reply`
+**Related**: `src/unione/channels/feishu/handler.py::_dispatch_and_reply`
 
 ## D25: Multi-instance Feishu deployment uses native cluster mode, not Dedicated Receiver
 
@@ -223,7 +223,7 @@ Bootstrap files are read via `load_bootstrap_context()` and injected into the sy
 
 **Why A over B:**
 
-1. **PyClaw is a chat bot, not a payment system** — occasional message loss during worker crash is acceptable; user can resend
+1. **Unione is a chat bot, not a payment system** — occasional message loss during worker crash is acceptable; user can resend
 2. **Approach B's receiver is a single point of failure** — not actually more available than "Feishu picks a random worker"
 3. **The real bottleneck is LLM calls (3-30s), not message dispatch** — Feishu chat volume is low (tens of msg/min); Redis Stream is over-engineering
 4. **Existing infrastructure is sufficient** — Redis distributed locks + dedup (SET NX EX) already cover multi-instance consistency needs
@@ -249,7 +249,7 @@ Bootstrap files are read via `load_bootstrap_context()` and injected into the sy
 
 ## D26: User Isolation Model — Personal Assistant, Not Multi-Tenant SaaS
 
-**Positioning**: PyClaw is a personal/small-team AI assistant, not a multi-tenant platform. Isolation is designed around "trusted users + prevent accidental cross-access" rather than "defend against malicious tenants."
+**Positioning**: Unione is a personal/small-team AI assistant, not a multi-tenant platform. Isolation is designed around "trusted users + prevent accidental cross-access" rather than "defend against malicious tenants."
 
 ### Implemented Isolation Layers
 
@@ -257,9 +257,9 @@ Bootstrap files are read via `load_bootstrap_context()` and injected into the sy
 |-----------|-----------|-------|
 | Session data | session_key contains user identity (`web:{user_id}` / `feishu:{app}:{open_id}`), Redis keys naturally separated | ✅ Full isolation |
 | Session REST access | `routes.py` checks `session_key.startswith(f"web:{user_id}")` | ✅ Access control |
-| Feishu user workspace | Per-user directory `~/.pyclaw/workspaces/feishu_{app}_{open_id}/` | ✅ Filesystem-level |
+| Feishu user workspace | Per-user directory `~/.unione/workspaces/feishu_{app}_{open_id}/` | ✅ Filesystem-level |
 | read/write/edit tools | `WorkspaceResolver.resolve_within()` path traversal prevention | ✅ Workspace boundary |
-| WS message buffer | Redis key `pyclaw:ws_stream:{user_id}` | ✅ Full isolation |
+| WS message buffer | Redis key `unione:ws_stream:{user_id}` | ✅ Full isolation |
 | Redis keys | All keys contain session_key/session_id with embedded user identity | ✅ Namespace isolation |
 
 ### Known Limitations (Acceptable at Current Scale)
@@ -294,6 +294,6 @@ Design pattern: `memory:{session_key}:{chunk_id}` or per-user SQLite db file.
 
 **Decision**: The curator distributed lock migrated from `redis.set(..., nx=True)` + naked `DELETE` to `RedisLockManager` (Lua-CAS `acquire/release/renew`) with a 10s-interval heartbeat coroutine renewing a 30s TTL.
 
-**Rationale**: The old design had four structural flaws: (1) lock covered only the scan phase, leaving `run_llm_review` unprotected under multi-instance deployments; (2) TTL was set to `interval_seconds` (default 7 days) instead of a hold-aware value; (3) `last_run_at` timestamp writes were scattered across scan and review; (4) lock release used `DELETE` instead of CAS, risking deletion of another instance's lock after expiry. The new `run_curator_cycle(...)` wraps scan + review in a single critical section keyed on `pyclaw:curator:cycle`, with a double fail-safe (`lock_lost_event` + `heartbeat_task.done()`) checked at each review iteration boundary.
+**Rationale**: The old design had four structural flaws: (1) lock covered only the scan phase, leaving `run_llm_review` unprotected under multi-instance deployments; (2) TTL was set to `interval_seconds` (default 7 days) instead of a hold-aware value; (3) `last_run_at` timestamp writes were scattered across scan and review; (4) lock release used `DELETE` instead of CAS, risking deletion of another instance's lock after expiry. The new `run_curator_cycle(...)` wraps scan + review in a single critical section keyed on `unione:curator:cycle`, with a double fail-safe (`lock_lost_event` + `heartbeat_task.done()`) checked at each review iteration boundary.
 
 **Consumer**: `create_curator_loop` is a thin scheduler delegating to `run_curator_cycle(mode="scan_and_review")`; manual-trigger callers (e.g. `/curator review-trigger`) use `run_curator_cycle(mode="review_only", force_review=True)`. Both paths share the same lock.

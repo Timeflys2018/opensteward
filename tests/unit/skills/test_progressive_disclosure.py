@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
-from pyclaw.infra.settings import SkillSettings
-from pyclaw.skills.models import SkillManifest
-from pyclaw.skills.prompt import format_skills_index
-from pyclaw.skills.provider import DefaultSkillProvider
+from unione.infra.settings import SkillSettings
+from unione.skills.models import SkillManifest
+from unione.skills.prompt import format_skills_index
+from unione.skills.provider import DefaultSkillProvider
 
 
 def _skill(
@@ -69,8 +69,8 @@ class TestResolveSkillsPromptProgressive:
         eligible = self._make_eligible()
 
         with (
-            patch("pyclaw.skills.provider.discover_skills", return_value=eligible),
-            patch("pyclaw.skills.provider.filter_eligible", return_value=eligible),
+            patch("unione.skills.provider.discover_skills", return_value=eligible),
+            patch("unione.skills.provider.filter_eligible", return_value=eligible),
         ):
             result = provider.resolve_skills_prompt(str(tmp_path))
 
@@ -84,8 +84,8 @@ class TestResolveSkillsPromptProgressive:
         eligible = self._make_eligible()
 
         with (
-            patch("pyclaw.skills.provider.discover_skills", return_value=eligible),
-            patch("pyclaw.skills.provider.filter_eligible", return_value=eligible),
+            patch("unione.skills.provider.discover_skills", return_value=eligible),
+            patch("unione.skills.provider.filter_eligible", return_value=eligible),
         ):
             result = provider.resolve_skills_prompt(str(tmp_path))
 
@@ -111,8 +111,8 @@ class TestSkillsCache:
         eligible = self._make_eligible()
 
         with (
-            patch("pyclaw.skills.provider.discover_skills", return_value=eligible),
-            patch("pyclaw.skills.provider.filter_eligible", return_value=eligible),
+            patch("unione.skills.provider.discover_skills", return_value=eligible),
+            patch("unione.skills.provider.filter_eligible", return_value=eligible),
         ):
             provider.resolve_skills_prompt(str(tmp_path))
 
@@ -130,8 +130,8 @@ class TestSkillsCache:
         eligible = self._make_eligible()
 
         with (
-            patch("pyclaw.skills.provider.discover_skills", return_value=eligible),
-            patch("pyclaw.skills.provider.filter_eligible", return_value=eligible),
+            patch("unione.skills.provider.discover_skills", return_value=eligible),
+            patch("unione.skills.provider.filter_eligible", return_value=eligible),
         ):
             provider.resolve_skills_prompt(str(tmp_path))
 

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from pyclaw.core.agent.tool_result_truncation import (
+from unione.core.agent.tool_result_truncation import (
     resolve_max_output_chars,
     truncate_tool_result,
 )
-from pyclaw.models import TextBlock, ToolResult
+from unione.models import TextBlock, ToolResult
 
 
 def _make_result(text: str, call_id: str = "c1", is_error: bool = False) -> ToolResult:

@@ -18,7 +18,7 @@ Usage:
   # Query bot_open_id
   python3 scripts/feishu_send.py bot-info
 
-Config is read from configs/pyclaw.json (channels.feishu section).
+Config is read from configs/unione.json (channels.feishu section).
 OAuth session is saved to artifacts/feishu-oauth-session.json for reuse.
 """
 
@@ -45,7 +45,7 @@ BOT_INFO_URL = f"{FEISHU_BASE}/bot/v3/info"
 TENANT_TOKEN_URL = f"{FEISHU_BASE}/auth/v3/tenant_access_token/internal"
 
 SESSION_FILE = Path("artifacts/feishu-oauth-session.json")
-CONFIG_FILE = Path("configs/pyclaw.json")
+CONFIG_FILE = Path("configs/unione.json")
 
 
 def _load_feishu_config() -> dict[str, str]:
@@ -274,7 +274,7 @@ def cmd_send(args: argparse.Namespace) -> int:
             token, args.chat_id, args.message,
             receive_id_type="chat_id",
             mention_open_id=bot_open_id,
-            mention_name="PyClaw",
+            mention_name="Unione",
         )
     else:
         bot_open_id = _get_bot_open_id(config)
@@ -321,7 +321,7 @@ def cmd_bot_info(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="PyClaw Feishu message sender")
+    parser = argparse.ArgumentParser(description="Unione Feishu message sender")
     sub = parser.add_subparsers(dest="command")
 
     p_auth = sub.add_parser("auth", help="OAuth authorize (first-time setup)")

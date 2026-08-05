@@ -10,16 +10,16 @@ from unittest.mock import MagicMock, patch
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.channels.web.auth import create_jwt
-from pyclaw.channels.web.openai_compat import (
+from unione.channels.session_router import SessionRouter
+from unione.channels.web.auth import create_jwt
+from unione.channels.web.openai_compat import (
     _format_openai_usage,
     openai_router,
     set_openai_deps,
 )
-from pyclaw.infra.settings import WebSettings
-from pyclaw.models.agent import Done, TextChunk, ToolCallStart
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.infra.settings import WebSettings
+from unione.models.agent import Done, TextChunk, ToolCallStart
+from unione.storage.session.base import InMemorySessionStore
 
 JWT_SECRET = "test-secret"
 
@@ -54,12 +54,12 @@ class TestListModels:
         data = resp.json()
         assert data["object"] == "list"
         assert len(data["data"]) >= 1
-        assert data["data"][0]["id"] == "pyclaw-default"
+        assert data["data"][0]["id"] == "unione-default"
         assert data["data"][0]["object"] == "model"
 
 
 class TestChatCompletionsNonStreaming:
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_returns_openai_format(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 
@@ -115,7 +115,7 @@ class TestChatCompletionsNonStreaming:
 
 
 class TestChatCompletionsStreaming:
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_streaming_returns_sse_chunks(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 
@@ -155,7 +155,7 @@ class TestChatCompletionsStreaming:
 
         assert data_lines[-1] == "data: [DONE]"
 
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_streaming_skips_non_text_events(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 
@@ -188,7 +188,7 @@ class TestChatCompletionsStreaming:
 
 
 class TestChatCompletionsUserField:
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_user_field_ignored_uses_jwt_user(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 

@@ -20,17 +20,17 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMError, LLMStreamChunk
-from pyclaw.core.agent.runner import (
+from unione.core.agent.llm import LLMClient, LLMError, LLMStreamChunk
+from unione.core.agent.runner import (
     AgentRunnerDeps,
     RunRequest,
     run_agent_stream,
 )
-from pyclaw.core.agent.runtime_util import AgentAbortedError, AgentTimeoutError
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.core.context_engine import DefaultContextEngine
-from pyclaw.core.hooks import HookRegistry
-from pyclaw.models import (
+from unione.core.agent.runtime_util import AgentAbortedError, AgentTimeoutError
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.core.context_engine import DefaultContextEngine
+from unione.core.hooks import HookRegistry
+from unione.models import (
     AgentRunConfig,
     CompactionConfig,
     ErrorEvent,
@@ -38,7 +38,7 @@ from pyclaw.models import (
     SessionHeader,
     SessionTree,
 )
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.storage.session.base import InMemorySessionStore
 
 
 def _make_deps(llm: LLMClient, store: InMemorySessionStore) -> AgentRunnerDeps:
@@ -376,7 +376,7 @@ async def test_persist_helper_exception_does_not_block_error_event(tmp_path, cap
     deps = _make_deps(_AbortMidStreamLLM(abort_event), store)
 
     events: list[Any] = []
-    with caplog.at_level(logging.WARNING, logger="pyclaw.core.agent.runner"):
+    with caplog.at_level(logging.WARNING, logger="unione.core.agent.runner"):
         async for evt in run_agent_stream(
             _request("ses-redis-down"),
             deps,

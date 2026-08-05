@@ -5,7 +5,7 @@ Spec anchor: spec.md "MCP per-server sandbox default ON ... npx/uvx auto-exempt"
 """
 from __future__ import annotations
 
-from pyclaw.integrations.mcp.settings import McpServerConfig, McpSandboxConfig
+from unione.integrations.mcp.settings import McpServerConfig, McpSandboxConfig
 
 
 class TestNpxUvxAutoExempt:

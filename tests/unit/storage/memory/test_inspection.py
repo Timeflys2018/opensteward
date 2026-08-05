@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.storage.memory.base import MemoryEntry
-from pyclaw.storage.memory.inspection import (
+from unione.storage.memory.base import MemoryEntry
+from unione.storage.memory.inspection import (
     list_for_user,
     search_for_user,
     stats_for_user,

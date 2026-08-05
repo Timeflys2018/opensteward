@@ -1,13 +1,13 @@
 # pyright: reportArgumentType=false, reportGeneralTypeIssues=false, reportMissingTypeArgument=false
 """Phase 1 E2E: Real Redis integration for DistributedMutex + CuratorStateStore.
 
-One-click验证脚本，直接用 configs/pyclaw.json 里的 Redis 配置跑以下 3 组测试：
+One-click验证脚本，直接用 configs/unione.json 里的 Redis 配置跑以下 3 组测试：
 
   1. **连通性 check**: Redis ping
   2. **DistributedMutex 真实场景**: acquire / heartbeat / check_alive / lost event / pruning race
   3. **CuratorStateStore 真实读写**: mark_scan_completed / mark_review_fully_completed / seed_if_missing
 
-每个测试**独立使用带前缀的 key**（phase1-e2e:）→ 不污染生产 pyclaw: 前缀。
+每个测试**独立使用带前缀的 key**（phase1-e2e:）→ 不污染生产 unione: 前缀。
 运行完自动清理。
 
 使用:
@@ -30,10 +30,10 @@ from pathlib import Path
 
 import redis.asyncio as aioredis
 
-from pyclaw.core.curator_state import CuratorStateStore
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.storage.lock.mutex import DistributedMutex
-from pyclaw.storage.lock.redis import (
+from unione.core.curator_state import CuratorStateStore
+from unione.infra.task_manager import TaskManager
+from unione.storage.lock.mutex import DistributedMutex
+from unione.storage.lock.redis import (
     LockAcquireError,
     LockLostError,
     RedisLockManager,
@@ -110,15 +110,15 @@ async def run_test(
 
 
 def load_redis_config() -> dict:
-    """从 configs/pyclaw.json 读取 Redis 配置。"""
-    config_path = Path(__file__).parent.parent / "configs" / "pyclaw.json"
+    """从 configs/unione.json 读取 Redis 配置。"""
+    config_path = Path(__file__).parent.parent / "configs" / "unione.json"
     with open(config_path) as f:
         data = json.load(f)
     return data["redis"]
 
 
 async def make_redis_client() -> aioredis.Redis:
-    """根据 pyclaw.json 构造 Redis client。"""
+    """根据 unione.json 构造 Redis client。"""
     cfg = load_redis_config()
     client = aioredis.Redis(
         host=cfg["host"],
@@ -318,7 +318,7 @@ async def test_curator_state_store(client: aioredis.Redis) -> None:
         prefixed = _PrefixedRedis(client, PHASE1_PREFIX)
         store = CuratorStateStore(prefixed)  # type: ignore[arg-type]
         await store.mark_scan_completed()
-        raw = await client.get(f"{PHASE1_PREFIX}pyclaw:curator:last_run_at")
+        raw = await client.get(f"{PHASE1_PREFIX}unione:curator:last_run_at")
         assert raw is not None, "mark_scan_completed should have written the key"
         # 应能 parse 为 float
         parsed = float(raw.decode())
@@ -330,7 +330,7 @@ async def test_curator_state_store(client: aioredis.Redis) -> None:
         store = CuratorStateStore(prefixed)  # type: ignore[arg-type]
         await store.mark_review_fully_completed()
         raw = await client.get(
-            f"{PHASE1_PREFIX}pyclaw:curator:llm_review_last_run_at",
+            f"{PHASE1_PREFIX}unione:curator:llm_review_last_run_at",
         )
         assert raw is not None
         # 应是整数字符串
@@ -341,7 +341,7 @@ async def test_curator_state_store(client: aioredis.Redis) -> None:
 
     async def get_returns_none_when_missing() -> None:
         # 清掉前置测试可能留下的 key，然后用一个全新的 key namespace
-        await client.delete(f"{PHASE1_PREFIX}missing-ns:pyclaw:curator:last_run_at")
+        await client.delete(f"{PHASE1_PREFIX}missing-ns:unione:curator:last_run_at")
 
         class _MissingNs(_PrefixedRedis):
             pass
@@ -355,9 +355,9 @@ async def test_curator_state_store(client: aioredis.Redis) -> None:
 
     async def roundtrip_mark_then_get() -> None:
         # 用独立 namespace 避免与其他测试冲突
-        await client.delete(f"{PHASE1_PREFIX}roundtrip:pyclaw:curator:last_run_at")
+        await client.delete(f"{PHASE1_PREFIX}roundtrip:unione:curator:last_run_at")
         await client.delete(
-            f"{PHASE1_PREFIX}roundtrip:pyclaw:curator:llm_review_last_run_at",
+            f"{PHASE1_PREFIX}roundtrip:unione:curator:llm_review_last_run_at",
         )
 
         proxy = _PrefixedRedis(client, f"{PHASE1_PREFIX}roundtrip:")
@@ -375,7 +375,7 @@ async def test_curator_state_store(client: aioredis.Redis) -> None:
 
     async def seed_if_missing_nx_semantics() -> None:
         # 清掉 key
-        key = f"{PHASE1_PREFIX}seed:pyclaw:curator:last_run_at"
+        key = f"{PHASE1_PREFIX}seed:unione:curator:last_run_at"
         await client.delete(key)
 
         proxy = _PrefixedRedis(client, f"{PHASE1_PREFIX}seed:")
@@ -411,10 +411,10 @@ async def test_curator_state_store(client: aioredis.Redis) -> None:
 
 async def main() -> int:
     print(f"{CYAN}=== Phase 1 E2E: Real Redis integration ==={RESET}")
-    print(f"Config: configs/pyclaw.json")
+    print(f"Config: configs/unione.json")
     cfg = load_redis_config()
     print(f"Redis:  {cfg['host']}:{cfg['port']}")
-    print(f"Prefix: {PHASE1_PREFIX} (isolated from prod pyclaw: prefix)")
+    print(f"Prefix: {PHASE1_PREFIX} (isolated from prod unione: prefix)")
 
     client = await make_redis_client()
     try:

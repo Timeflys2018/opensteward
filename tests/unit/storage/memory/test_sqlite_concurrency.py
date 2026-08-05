@@ -19,7 +19,7 @@ from pathlib import Path
 import apsw
 import pytest
 
-from pyclaw.storage.memory.sqlite import SqliteMemoryBackend
+from unione.storage.memory.sqlite import SqliteMemoryBackend
 
 
 @pytest.mark.asyncio

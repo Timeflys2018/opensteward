@@ -20,15 +20,15 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.subagent import (
+from unione.core.agent.subagent import (
     AgentManifest,
     SubAgentRegistry,
     SubAgentTool,
 )
-from pyclaw.core.agent.subagent.executor import SubAgentRunResult
-from pyclaw.core.agent.tools.registry import ToolContext
-from pyclaw.infra.settings import SubAgentSettings
-from pyclaw.models import TextBlock, ToolResult
+from unione.core.agent.subagent.executor import SubAgentRunResult
+from unione.core.agent.tools.registry import ToolContext
+from unione.infra.settings import SubAgentSettings
+from unione.models import TextBlock, ToolResult
 
 
 @dataclass

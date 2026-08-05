@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.storage.workspace.file import FileWorkspaceStore
+from unione.storage.workspace.file import FileWorkspaceStore
 
 
 @pytest.fixture

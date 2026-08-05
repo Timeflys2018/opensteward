@@ -4,9 +4,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.models.session import SessionHeader, SessionTree
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.session_router import SessionRouter
+from unione.models.session import SessionHeader, SessionTree
+from unione.storage.session.base import InMemorySessionStore
 
 
 @pytest.fixture

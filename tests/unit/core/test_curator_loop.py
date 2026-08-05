@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.core.curator import CuratorReport, CycleReport
+from unione.core.curator import CuratorReport, CycleReport
 
 
 @pytest.fixture
@@ -57,7 +57,7 @@ class TestCuratorLoopSignature:
     def test_loop_requires_lock_manager_and_task_manager(self) -> None:
         import inspect
 
-        from pyclaw.core.curator import create_curator_loop
+        from unione.core.curator import create_curator_loop
 
         sig = inspect.signature(create_curator_loop)
         names = list(sig.parameters.keys())
@@ -68,12 +68,12 @@ class TestCuratorLoopSignature:
 class TestCuratorLoopIntervalGate:
     @pytest.mark.asyncio
     async def test_interval_not_reached_skips_cycle(self, loop_deps) -> None:
-        from pyclaw.core.curator import create_curator_loop
+        from unione.core.curator import create_curator_loop
 
         recent_ts = str(time.time())
         loop_deps["redis_client"].get = AsyncMock(return_value=recent_ts)
 
-        with patch("pyclaw.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
+        with patch("unione.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
             task = asyncio.create_task(create_curator_loop(**loop_deps))
             await asyncio.sleep(0.05)
             task.cancel()
@@ -86,12 +86,12 @@ class TestCuratorLoopIntervalGate:
 
     @pytest.mark.asyncio
     async def test_interval_reached_invokes_cycle(self, loop_deps) -> None:
-        from pyclaw.core.curator import create_curator_loop
+        from unione.core.curator import create_curator_loop
 
         old_ts = str(time.time() - 7200)
         loop_deps["redis_client"].get = AsyncMock(return_value=old_ts)
 
-        with patch("pyclaw.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
+        with patch("unione.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
             mock_cycle.return_value = CycleReport(acquired=True, scan_report=CuratorReport())
 
             task = asyncio.create_task(create_curator_loop(**loop_deps))
@@ -114,11 +114,11 @@ class TestCuratorLoopIntervalGate:
 class TestCuratorLoopCycleResults:
     @pytest.mark.asyncio
     async def test_acquired_false_continues_without_writes(self, loop_deps) -> None:
-        from pyclaw.core.curator import create_curator_loop
+        from unione.core.curator import create_curator_loop
 
         loop_deps["redis_client"].get = AsyncMock(return_value=str(time.time() - 7200))
 
-        with patch("pyclaw.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
+        with patch("unione.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
             mock_cycle.return_value = CycleReport(acquired=False)
 
             task = asyncio.create_task(create_curator_loop(**loop_deps))
@@ -135,14 +135,14 @@ class TestCuratorLoopCycleResults:
     async def test_lock_lost_error_logged_continues(self, loop_deps, caplog) -> None:
         import logging
 
-        from pyclaw.core.curator import create_curator_loop
+        from unione.core.curator import create_curator_loop
 
         loop_deps["redis_client"].get = AsyncMock(return_value=str(time.time() - 7200))
 
-        with patch("pyclaw.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
+        with patch("unione.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
             mock_cycle.return_value = CycleReport(acquired=True, error="lock_lost")
 
-            with caplog.at_level(logging.DEBUG, logger="pyclaw.core.curator"):
+            with caplog.at_level(logging.DEBUG, logger="unione.core.curator"):
                 task = asyncio.create_task(create_curator_loop(**loop_deps))
                 await asyncio.sleep(0.05)
                 task.cancel()
@@ -154,14 +154,14 @@ class TestCuratorLoopCycleResults:
         assert any(
             "lock" in record.getMessage().lower()
             for record in caplog.records
-            if record.name == "pyclaw.core.curator"
+            if record.name == "unione.core.curator"
         )
 
 
 class TestCuratorLoopCancellation:
     @pytest.mark.asyncio
     async def test_cancellation_clean_exit(self, loop_deps) -> None:
-        from pyclaw.core.curator import create_curator_loop
+        from unione.core.curator import create_curator_loop
 
         task = asyncio.create_task(create_curator_loop(**loop_deps))
         await asyncio.sleep(0.02)
@@ -179,9 +179,9 @@ class TestCuratorLoopStartupLog:
     async def test_startup_log_includes_cycle_key(self, loop_deps, caplog) -> None:
         import logging
 
-        from pyclaw.core.curator import create_curator_loop
+        from unione.core.curator import create_curator_loop
 
-        with caplog.at_level(logging.INFO, logger="pyclaw.core.curator"):
+        with caplog.at_level(logging.INFO, logger="unione.core.curator"):
             task = asyncio.create_task(create_curator_loop(**loop_deps))
             await asyncio.sleep(0.02)
             task.cancel()
@@ -192,10 +192,10 @@ class TestCuratorLoopStartupLog:
 
         found = any(
             "RedisLockManager" in record.getMessage()
-            and "pyclaw:curator:cycle" in record.getMessage()
+            and "unione:curator:cycle" in record.getMessage()
             for record in caplog.records
-            if record.name == "pyclaw.core.curator"
+            if record.name == "unione.core.curator"
         )
         assert found, (
-            "expected startup log line mentioning RedisLockManager and pyclaw:curator:cycle"
+            "expected startup log line mentioning RedisLockManager and unione:curator:cycle"
         )

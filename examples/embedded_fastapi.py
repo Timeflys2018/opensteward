@@ -6,17 +6,17 @@ SDK client 作为 FastAPI 应用的依赖注入。
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 
-import pyclaw
-from pyclaw.events import Done, ErrorEvent, TextChunk
+import unione
+from unione.events import Done, ErrorEvent, TextChunk
 
 app = FastAPI()
-client: pyclaw.AsyncPyClaw | None = None
+client: unione.AsyncUnione | None = None
 
 
 @app.on_event("startup")
 async def startup():
     global client
-    client = pyclaw.AsyncPyClaw(api_key="sk-xxx", model="gpt-4o")
+    client = unione.AsyncUnione(api_key="sk-xxx", model="gpt-4o")
 
 
 @app.on_event("shutdown")

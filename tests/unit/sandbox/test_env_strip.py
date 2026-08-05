@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.sandbox.env_strip import (
+from unione.sandbox.env_strip import (
     DEFAULT_ALLOWLIST,
     HARDCODED_DENY_NAMES,
     build_clean_env,
@@ -96,15 +96,15 @@ class TestHardcodedDenyFloor:
         env = build_clean_env(allowlist=["*"], parent_env=parent)
         assert "KUBECONFIG" not in env
 
-    def test_pyclaw_internal_always_stripped(self) -> None:
+    def test_unione_internal_always_stripped(self) -> None:
         parent = {
             "PATH": "/usr/bin",
-            "PYCLAW_SECRET": "s",
-            "PYCLAW_LLM_API_KEY": "sk-x",
+            "UNIONE_SECRET": "s",
+            "UNIONE_LLM_API_KEY": "sk-x",
         }
         env = build_clean_env(allowlist=["*"], parent_env=parent)
-        assert "PYCLAW_SECRET" not in env
-        assert "PYCLAW_LLM_API_KEY" not in env
+        assert "UNIONE_SECRET" not in env
+        assert "UNIONE_LLM_API_KEY" not in env
 
     def test_openai_api_key_always_stripped(self) -> None:
         parent = {"PATH": "/usr/bin", "OPENAI_API_KEY": "sk-y"}

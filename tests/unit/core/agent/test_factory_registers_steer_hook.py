@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
 
-from pyclaw.core.agent.factory import create_agent_runner_deps
-from pyclaw.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
-from pyclaw.core.agent.hooks.steer_hook import SteerHook
-from pyclaw.core.agent.hooks.working_memory_hook import WorkingMemoryHook
-from pyclaw.infra.settings import Settings
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.agent.factory import create_agent_runner_deps
+from unione.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
+from unione.core.agent.hooks.steer_hook import SteerHook
+from unione.core.agent.hooks.working_memory_hook import WorkingMemoryHook
+from unione.infra.settings import Settings
+from unione.storage.session.base import InMemorySessionStore
 
 
 async def test_steer_hook_registered_without_memory_store() -> None:

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.infra.redis import close_client, ping
+from unione.infra.redis import close_client, ping
 
 
 @pytest.mark.asyncio

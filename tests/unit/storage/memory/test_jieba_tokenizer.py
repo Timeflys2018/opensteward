@@ -3,7 +3,7 @@ from __future__ import annotations
 import apsw
 import pytest
 
-from pyclaw.storage.memory.jieba_tokenizer import (
+from unione.storage.memory.jieba_tokenizer import (
     build_safe_match_query,
     register_jieba_tokenizer,
 )

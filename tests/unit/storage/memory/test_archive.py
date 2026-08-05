@@ -7,8 +7,8 @@ import pytest
 
 sqlite_vec = pytest.importorskip("sqlite_vec")
 
-from pyclaw.storage.memory.base import ArchiveEntry  # noqa: E402
-from pyclaw.storage.memory.sqlite import SqliteMemoryBackend  # noqa: E402
+from unione.storage.memory.base import ArchiveEntry  # noqa: E402
+from unione.storage.memory.sqlite import SqliteMemoryBackend  # noqa: E402
 
 
 def _make_embedding_client(dimensions: int = 4) -> MagicMock:

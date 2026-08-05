@@ -5,9 +5,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pyclaw.core.commands.builtin import cmd_help, register_builtin_commands
-from pyclaw.core.commands.context import CommandContext
-from pyclaw.core.commands.registry import CommandRegistry
+from unione.core.commands.builtin import cmd_help, register_builtin_commands
+from unione.core.commands.context import CommandContext
+from unione.core.commands.registry import CommandRegistry
 
 
 @pytest.mark.asyncio

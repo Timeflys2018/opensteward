@@ -7,13 +7,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.skills.management import (
+from unione.skills.management import (
     check_eligibility,
     install,
     list_discovered,
     search_hub,
 )
-from pyclaw.skills.models import SkillManifest, SkillRequirements
+from unione.skills.models import SkillManifest, SkillRequirements
 
 
 def _manifest(
@@ -39,7 +39,7 @@ def test_list_discovered_returns_eligibility() -> None:
         _manifest("tool_a", emoji="🔧"),
         _manifest("tool_missing", bins=["nonexistent_bin_xyz"]),
     ]
-    with patch("pyclaw.skills.management.discover_skills", return_value=manifests):
+    with patch("unione.skills.management.discover_skills", return_value=manifests):
         results = list_discovered(Path("/tmp/ws"), settings)
 
     by_name = {r.name: r for r in results}
@@ -54,7 +54,7 @@ def test_check_eligibility_all() -> None:
         _manifest("good"),
         _manifest("bad", bins=["nonexistent_bin_xyz"]),
     ]
-    with patch("pyclaw.skills.management.discover_skills", return_value=manifests):
+    with patch("unione.skills.management.discover_skills", return_value=manifests):
         reports = check_eligibility(Path("/tmp/ws"), settings)
 
     by_name = {r.name: r for r in reports}
@@ -66,7 +66,7 @@ def test_check_eligibility_all() -> None:
 def test_check_eligibility_filter_by_name() -> None:
     settings = MagicMock()
     manifests = [_manifest("good"), _manifest("other")]
-    with patch("pyclaw.skills.management.discover_skills", return_value=manifests):
+    with patch("unione.skills.management.discover_skills", return_value=manifests):
         reports = check_eligibility(Path("/tmp/ws"), settings, name="good")
 
     assert len(reports) == 1
@@ -98,7 +98,7 @@ async def test_install_returns_ok_result(tmp_path: Path) -> None:
     client = AsyncMock()
 
     with patch(
-        "pyclaw.skills.management.install_skill",
+        "unione.skills.management.install_skill",
         new_callable=AsyncMock,
         return_value=tmp_path / "github",
     ):
@@ -111,11 +111,11 @@ async def test_install_returns_ok_result(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_install_handles_clawhub_error(tmp_path: Path) -> None:
-    from pyclaw.skills.models import ClawHubError
+    from unione.skills.models import ClawHubError
 
     client = AsyncMock()
     with patch(
-        "pyclaw.skills.management.install_skill",
+        "unione.skills.management.install_skill",
         new_callable=AsyncMock,
         side_effect=ClawHubError("not found", 404),
     ):

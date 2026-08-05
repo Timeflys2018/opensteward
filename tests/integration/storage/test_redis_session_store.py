@@ -6,19 +6,19 @@ import os
 import pytest
 import redis.asyncio as aioredis
 
-from pyclaw.models import SessionHeader, SessionTree, generate_entry_id
-from pyclaw.models.session import MessageEntry
-from pyclaw.storage.lock.redis import RedisLockManager
-from pyclaw.storage.session.redis import RedisSessionStore, SessionLockError
+from unione.models import SessionHeader, SessionTree, generate_entry_id
+from unione.models.session import MessageEntry
+from unione.storage.lock.redis import RedisLockManager
+from unione.storage.session.redis import RedisSessionStore, SessionLockError
 
-TEST_PREFIX = "pyclaw-test:"
+TEST_PREFIX = "unione-test:"
 
 
 @pytest.fixture
 async def redis_client():
-    host = os.environ["PYCLAW_TEST_REDIS_HOST"]
-    port = int(os.environ.get("PYCLAW_TEST_REDIS_PORT", "6379"))
-    password = os.environ.get("PYCLAW_TEST_REDIS_PASSWORD")
+    host = os.environ["UNIONE_TEST_REDIS_HOST"]
+    port = int(os.environ.get("UNIONE_TEST_REDIS_PORT", "6379"))
+    password = os.environ.get("UNIONE_TEST_REDIS_PASSWORD")
     url = f"redis://:{password}@{host}:{port}" if password else f"redis://{host}:{port}"
     client = aioredis.from_url(url, decode_responses=True)
     yield client
@@ -118,7 +118,7 @@ async def test_concurrent_appends_serialized(store: RedisSessionStore) -> None:
     entries = [_msg(tree, "user", f"concurrent {i}") for i in range(4)]
 
     async def _append_with_retry(entry: MessageEntry, retries: int = 10) -> None:
-        from pyclaw.storage.session.redis import SessionLockError
+        from unione.storage.session.redis import SessionLockError
 
         for attempt in range(retries):
             try:
@@ -146,9 +146,9 @@ async def test_data_survives_new_client(
     tree.append(e)
     await store_a.append_entry("s6", e, leaf_id=e.id)
 
-    host = os.environ["PYCLAW_TEST_REDIS_HOST"]
-    port = int(os.environ.get("PYCLAW_TEST_REDIS_PORT", "6379"))
-    password = os.environ.get("PYCLAW_TEST_REDIS_PASSWORD")
+    host = os.environ["UNIONE_TEST_REDIS_HOST"]
+    port = int(os.environ.get("UNIONE_TEST_REDIS_PORT", "6379"))
+    password = os.environ.get("UNIONE_TEST_REDIS_PASSWORD")
     url = f"redis://:{password}@{host}:{port}" if password else f"redis://{host}:{port}"
     client_b = aioredis.from_url(url, decode_responses=True)
     lock_b = RedisLockManager(client_b, key_prefix=TEST_PREFIX)

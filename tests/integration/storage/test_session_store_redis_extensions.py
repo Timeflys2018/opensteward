@@ -6,19 +6,19 @@ import os
 import pytest
 import redis.asyncio as aioredis
 
-from pyclaw.models import SessionHeader, SessionTree
-from pyclaw.storage.lock.redis import RedisLockManager
-from pyclaw.storage.session.redis import RedisSessionStore
+from unione.models import SessionHeader, SessionTree
+from unione.storage.lock.redis import RedisLockManager
+from unione.storage.session.redis import RedisSessionStore
 
-TEST_PREFIX = "pyclaw-test:"
+TEST_PREFIX = "unione-test:"
 pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
 async def redis_client():
-    host = os.environ["PYCLAW_TEST_REDIS_HOST"]
-    port = int(os.environ.get("PYCLAW_TEST_REDIS_PORT", "6379"))
-    password = os.environ.get("PYCLAW_TEST_REDIS_PASSWORD")
+    host = os.environ["UNIONE_TEST_REDIS_HOST"]
+    port = int(os.environ.get("UNIONE_TEST_REDIS_PORT", "6379"))
+    password = os.environ.get("UNIONE_TEST_REDIS_PASSWORD")
     url = f"redis://:{password}@{host}:{port}" if password else f"redis://{host}:{port}"
     client = aioredis.from_url(url, decode_responses=True)
     yield client

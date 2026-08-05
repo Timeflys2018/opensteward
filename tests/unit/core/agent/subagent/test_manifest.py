@@ -6,8 +6,8 @@ from textwrap import dedent
 import pytest
 from pydantic import ValidationError
 
-from pyclaw.core.agent.subagent import AgentManifest, parse_agent_md
-from pyclaw.skills.models import SkillParseError
+from unione.core.agent.subagent import AgentManifest, parse_agent_md
+from unione.skills.models import SkillParseError
 
 
 def _write_agent_md(tmp_path: Path, name: str, content: str) -> Path:

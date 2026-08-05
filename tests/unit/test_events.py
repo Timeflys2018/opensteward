@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pyclaw.events import (
+from unione.events import (
     AgentEvent,
     Done,
     ErrorEvent,
@@ -12,7 +12,7 @@ from pyclaw.events import (
     ToolCallEnd,
     ToolCallStart,
 )
-from pyclaw.models.agent import (
+from unione.models.agent import (
     Done as ModelDone,
     ErrorEvent as ModelErrorEvent,
     TextChunk as ModelTextChunk,

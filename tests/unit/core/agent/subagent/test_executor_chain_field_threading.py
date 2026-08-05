@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.subagent import AgentManifest
-from pyclaw.core.agent.tools.registry import ToolContext
-from pyclaw.models.agent import SubagentProgressItem
+from unione.core.agent.subagent import AgentManifest
+from unione.core.agent.tools.registry import ToolContext
+from unione.models.agent import SubagentProgressItem
 
 from .test_executor import (
     _CaptureTool,
@@ -28,7 +28,7 @@ from .test_executor import (
     _ctx,
     _llm_tool_call,
 )
-from pyclaw.core.agent.tools.registry import ToolRegistry
+from unione.core.agent.tools.registry import ToolRegistry
 
 
 class _RecordingEmitter:

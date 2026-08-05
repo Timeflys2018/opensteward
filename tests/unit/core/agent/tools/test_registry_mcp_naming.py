@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     _dispatch_single,
     execute_tool_calls,
 )
-from pyclaw.integrations.mcp.errors import MCPServerDeadError
-from pyclaw.models import TextBlock, ToolResult
+from unione.integrations.mcp.errors import MCPServerDeadError
+from unione.models import TextBlock, ToolResult
 
 
 @dataclass

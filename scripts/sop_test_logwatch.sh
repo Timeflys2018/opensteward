@@ -2,17 +2,17 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LOG_FILE="${1:-${PROJECT_ROOT}/logs/pyclaw.log}"
+LOG_FILE="${1:-${PROJECT_ROOT}/logs/unione.log}"
 
 if [[ ! -f "$LOG_FILE" ]]; then
   echo "❌ Log file not found: $LOG_FILE"
   echo ""
   echo "Usage:"
-  echo "  $0 [path/to/pyclaw.log]"
+  echo "  $0 [path/to/unione.log]"
   echo ""
   echo "If your server runs in foreground (./scripts/start.sh), restart it as:"
   echo "  mkdir -p logs"
-  echo "  ./scripts/start.sh 2>&1 | tee logs/pyclaw.log"
+  echo "  ./scripts/start.sh 2>&1 | tee logs/unione.log"
   echo ""
   echo "Then run this script in another terminal."
   exit 1

@@ -9,21 +9,21 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.subagent import (
+from unione.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from pyclaw.core.agent.subagent.executor import SubAgentRunResult
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.subagent.executor import SubAgentRunResult
+from unione.core.agent.tools.registry import (
     Tool,
     ToolContext,
     ToolRegistry,
     text_result,
 )
-from pyclaw.infra.settings import SubAgentSettings
-from pyclaw.models import TextBlock, ToolResult
+from unione.infra.settings import SubAgentSettings
+from unione.models import TextBlock, ToolResult
 
 
 @dataclass

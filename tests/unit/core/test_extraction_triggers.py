@@ -6,12 +6,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
-from pyclaw.core.agent.hooks.sop_tracker_hook import SopCandidateTracker
-from pyclaw.core.hooks import CompactionContext
-from pyclaw.core.sop_extraction import maybe_spawn_extraction
-from pyclaw.infra.settings import EvolutionSettings
-from pyclaw.models import CompactResult
+from unione.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
+from unione.core.agent.hooks.sop_tracker_hook import SopCandidateTracker
+from unione.core.hooks import CompactionContext
+from unione.core.sop_extraction import maybe_spawn_extraction
+from unione.infra.settings import EvolutionSettings
+from unione.models import CompactResult
 
 
 def _settings(**kwargs):
@@ -261,7 +261,7 @@ class TestSopTrackerAfterCompaction:
 class TestSetnxLock:
     @pytest.mark.asyncio
     async def test_lock_prevents_concurrent_extraction(self):
-        from pyclaw.core.sop_extraction import maybe_spawn_extraction
+        from unione.core.sop_extraction import maybe_spawn_extraction
 
         tm = _task_manager()
         redis = MagicMock()
@@ -301,7 +301,7 @@ class TestSetnxLock:
 
     @pytest.mark.asyncio
     async def test_lock_released_after_success(self):
-        from pyclaw.core.sop_extraction import _extract_then_reset
+        from unione.core.sop_extraction import _extract_then_reset
 
         redis = MagicMock()
         redis.delete = AsyncMock(return_value=1)
@@ -318,14 +318,14 @@ class TestSetnxLock:
             "ses_1",
             _settings(),
             None,
-            "pyclaw:sop_extracting:ses_1",
+            "unione:sop_extracting:ses_1",
         )
 
-        redis.delete.assert_any_call("pyclaw:sop_extracting:ses_1")
+        redis.delete.assert_any_call("unione:sop_extracting:ses_1")
 
     @pytest.mark.asyncio
     async def test_lock_released_after_exception(self):
-        from pyclaw.core.sop_extraction import _extract_then_reset
+        from unione.core.sop_extraction import _extract_then_reset
 
         redis = MagicMock()
         redis.delete = AsyncMock(return_value=1)
@@ -339,14 +339,14 @@ class TestSetnxLock:
             "ses_1",
             _settings(),
             None,
-            "pyclaw:sop_extracting:ses_1",
+            "unione:sop_extracting:ses_1",
         )
 
-        redis.delete.assert_any_call("pyclaw:sop_extracting:ses_1")
+        redis.delete.assert_any_call("unione:sop_extracting:ses_1")
 
     @pytest.mark.asyncio
     async def test_post_compaction_batch_extractable(self):
-        from pyclaw.core.sop_extraction import maybe_spawn_extraction
+        from unione.core.sop_extraction import maybe_spawn_extraction
 
         tm = _task_manager()
         redis = MagicMock()

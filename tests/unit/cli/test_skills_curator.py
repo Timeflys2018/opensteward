@@ -9,7 +9,7 @@ from unittest.mock import patch
 import apsw
 import pytest
 
-from pyclaw.cli.skills import cmd_curator_graduate, cmd_curator_list, cmd_curator_restore
+from unione.cli.skills import cmd_curator_graduate, cmd_curator_list, cmd_curator_restore
 
 _SCHEMA = """
 CREATE TABLE procedures (
@@ -86,8 +86,8 @@ def memory_dir(tmp_path: Path):
 @pytest.fixture()
 def mock_settings(memory_dir: Path):
     with (
-        patch("pyclaw.cli.skills.load_settings") as mock_ls,
-        patch("pyclaw.cli.skills._get_memory_dbs") as mock_dbs,
+        patch("unione.cli.skills.load_settings") as mock_ls,
+        patch("unione.cli.skills._get_memory_dbs") as mock_dbs,
     ):
 
         class FakeMemory:
@@ -119,8 +119,8 @@ class TestCuratorListAuto:
         )
 
         with (
-            patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]),
-            patch("pyclaw.infra.settings.load_settings") as mock_ls,
+            patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]),
+            patch("unione.infra.settings.load_settings") as mock_ls,
         ):
 
             class FakeCurator:
@@ -145,8 +145,8 @@ class TestCuratorListAuto:
         db_path = _create_test_db(memory_dir)
 
         with (
-            patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]),
-            patch("pyclaw.infra.settings.load_settings") as mock_ls,
+            patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]),
+            patch("unione.infra.settings.load_settings") as mock_ls,
         ):
 
             class FakeSettings:
@@ -174,8 +174,8 @@ class TestCuratorListStale:
         _insert_procedure(db_path, content="Fresh procedure", last_used_at=time.time())
 
         with (
-            patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]),
-            patch("pyclaw.infra.settings.load_settings") as mock_ls,
+            patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]),
+            patch("unione.infra.settings.load_settings") as mock_ls,
         ):
 
             class FakeCurator:
@@ -211,8 +211,8 @@ class TestCuratorListArchived:
         )
 
         with (
-            patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]),
-            patch("pyclaw.infra.settings.load_settings") as mock_ls,
+            patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]),
+            patch("unione.infra.settings.load_settings") as mock_ls,
         ):
 
             class FakeSettings:
@@ -240,7 +240,7 @@ class TestCuratorRestore:
             archive_reason="stale",
         )
 
-        with patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]):
+        with patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]):
             args = argparse.Namespace(entry_id=proc_id[:8])
             cmd_curator_restore(args)
 
@@ -260,7 +260,7 @@ class TestCuratorRestore:
     def test_restore_nonexistent(self, memory_dir: Path, capsys):
         db_path = _create_test_db(memory_dir)
 
-        with patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]):
+        with patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]):
             args = argparse.Namespace(entry_id="nonexist")
             with pytest.raises(SystemExit) as exc_info:
                 cmd_curator_restore(args)
@@ -287,7 +287,7 @@ class TestCuratorGraduate:
             curator = FakeCurator()
 
         class FakeMemory:
-            base_dir = "~/.pyclaw/memory"
+            base_dir = "~/.unione/memory"
 
         class FakeSettings:
             workspaces = FakeWorkspaces()
@@ -311,8 +311,8 @@ class TestCuratorGraduate:
         settings = self._make_settings(workspace_base)
 
         with (
-            patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]),
-            patch("pyclaw.infra.settings.load_settings", return_value=settings),
+            patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]),
+            patch("unione.infra.settings.load_settings", return_value=settings),
         ):
             args = argparse.Namespace(preview=True, id=None)
             cmd_curator_graduate(args)
@@ -336,8 +336,8 @@ class TestCuratorGraduate:
         settings = self._make_settings(workspace_base)
 
         with (
-            patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]),
-            patch("pyclaw.infra.settings.load_settings", return_value=settings),
+            patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]),
+            patch("unione.infra.settings.load_settings", return_value=settings),
         ):
             args = argparse.Namespace(preview=False, id=None)
             cmd_curator_graduate(args)
@@ -368,8 +368,8 @@ class TestCuratorGraduate:
         settings = self._make_settings(workspace_base)
 
         with (
-            patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]),
-            patch("pyclaw.infra.settings.load_settings", return_value=settings),
+            patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]),
+            patch("unione.infra.settings.load_settings", return_value=settings),
         ):
             args = argparse.Namespace(preview=False, id=proc_id[:8])
             cmd_curator_graduate(args)
@@ -396,8 +396,8 @@ class TestCuratorGraduate:
         settings = self._make_settings(workspace_base)
 
         with (
-            patch("pyclaw.cli.skills._get_memory_dbs", return_value=[db_path]),
-            patch("pyclaw.infra.settings.load_settings", return_value=settings),
+            patch("unione.cli.skills._get_memory_dbs", return_value=[db_path]),
+            patch("unione.infra.settings.load_settings", return_value=settings),
         ):
             args = argparse.Namespace(preview=False, id=None)
             cmd_curator_graduate(args)

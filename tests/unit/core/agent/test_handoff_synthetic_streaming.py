@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from pyclaw.core.agent.handoff_supervisor import CapExceededInfo
-from pyclaw.core.agent.runner import _emit_cap_exceeded_synthetic_progress
-from pyclaw.models.agent import SubagentProgressBatch
+from unione.core.agent.handoff_supervisor import CapExceededInfo
+from unione.core.agent.runner import _emit_cap_exceeded_synthetic_progress
+from unione.models.agent import SubagentProgressBatch
 
 
 class _CapturingSink:

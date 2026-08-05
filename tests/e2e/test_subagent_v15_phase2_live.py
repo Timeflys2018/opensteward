@@ -12,7 +12,7 @@ Plus Phase 2-specific verification:
   - Decision 9 sink callback is the only delivery path (no events leak
     through runner generator)
 
-Auto-skipped without PYCLAW_LLM_API_KEY (see conftest.py).
+Auto-skipped without UNIONE_LLM_API_KEY (see conftest.py).
 """
 
 from __future__ import annotations
@@ -23,20 +23,20 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient
-from pyclaw.core.agent.subagent import (
+from unione.core.agent.llm import LLMClient
+from unione.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from pyclaw.infra.settings import SubAgentSettings
-from pyclaw.models.agent import SubagentProgressBatch
+from unione.infra.settings import SubAgentSettings
+from unione.models.agent import SubagentProgressBatch
 
 
 def _make_persona_md(tmp_path: Path, name: str, description: str) -> None:

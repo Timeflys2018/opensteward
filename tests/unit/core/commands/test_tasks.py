@@ -8,10 +8,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.core.commands.context import CommandContext
-from pyclaw.core.commands.tasks import cmd_tasks
-from pyclaw.infra.settings import Settings
-from pyclaw.infra.task_manager import TaskManager
+from unione.core.commands.context import CommandContext
+from unione.core.commands.tasks import cmd_tasks
+from unione.infra.settings import Settings
+from unione.infra.task_manager import TaskManager
 
 
 @pytest.fixture

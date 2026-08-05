@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMError, LLMStreamChunk
-from pyclaw.core.agent.tools.builtin import BashTool
-from pyclaw.core.agent.tools.registry import ToolContext, wrap_tool_with_abort
-from pyclaw.core.context_engine import DefaultContextEngine
-from pyclaw.models import TextBlock, ToolResult
+from unione.core.agent.llm import LLMClient, LLMError, LLMStreamChunk
+from unione.core.agent.tools.builtin import BashTool
+from unione.core.agent.tools.registry import ToolContext, wrap_tool_with_abort
+from unione.core.context_engine import DefaultContextEngine
+from unione.models import TextBlock, ToolResult
 
 
 def _ctx(abort: asyncio.Event) -> ToolContext:
@@ -79,7 +79,7 @@ class _StuckLLM(LLMClient):
         idle_seconds: float = 0.0,
         abort_event=None,
     ):
-        from pyclaw.core.agent.runtime_util import iterate_with_idle_timeout
+        from unione.core.agent.runtime_util import iterate_with_idle_timeout
 
         async def _hang():
             yield LLMStreamChunk(text_delta="hello")

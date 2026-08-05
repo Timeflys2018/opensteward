@@ -6,14 +6,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.core.agent.hooks.sop_tracker_hook import SopCandidateTracker
-from pyclaw.core.hooks import (
+from unione.core.agent.hooks.sop_tracker_hook import SopCandidateTracker
+from unione.core.hooks import (
     CompactionContext,
     PromptBuildContext,
     ResponseObservation,
 )
-from pyclaw.infra.settings import EvolutionSettings
-from pyclaw.models import CompactResult
+from unione.infra.settings import EvolutionSettings
+from unione.models import CompactResult
 
 
 def _mock_redis():
@@ -68,7 +68,7 @@ class TestSopCandidateTracker:
 
         redis.hset.assert_called_once()
         args = redis.hset.call_args[0]
-        assert args[0] == "pyclaw:sop_candidates:ses_1"
+        assert args[0] == "unione:sop_candidates:ses_1"
         assert args[1] == "call_abc"
         candidate = json.loads(args[2])
         assert candidate["turn_id"] == "call_abc"
@@ -126,7 +126,7 @@ class TestSopCandidateTracker:
 
         redis.hdel.assert_called_once()
         deleted_args = redis.hdel.call_args[0]
-        assert deleted_args[0] == "pyclaw:sop_candidates:ses_1"
+        assert deleted_args[0] == "unione:sop_candidates:ses_1"
         deleted_fields = set(deleted_args[1:])
         assert deleted_fields == {"old_1", "old_2"}
 

@@ -6,8 +6,8 @@ import time
 
 import pytest
 
-from pyclaw.storage.memory.base import MemoryEntry
-from pyclaw.storage.memory.sqlite import SqliteMemoryBackend
+from unione.storage.memory.base import MemoryEntry
+from unione.storage.memory.sqlite import SqliteMemoryBackend
 
 
 @pytest.fixture

@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.core.agent.tools.memorize import MemorizeTool, _derive_session_key
-from pyclaw.core.agent.tools.registry import ToolContext
-from pyclaw.models import MessageEntry, now_iso
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.agent.tools.memorize import MemorizeTool, _derive_session_key
+from unione.core.agent.tools.registry import ToolContext
+from unione.models import MessageEntry, now_iso
+from unione.storage.session.base import InMemorySessionStore
 
 
 async def _build_session_with_tool_use(

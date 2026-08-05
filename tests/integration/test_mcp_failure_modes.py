@@ -27,17 +27,17 @@ import anyio
 import mcp.types as mcp_types
 import pytest
 
-from pyclaw.core.agent.tools.registry import (
+from unione.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.integrations.mcp.adapter import MCPToolAdapter
-from pyclaw.integrations.mcp.client_manager import MCPClientManager, ServerStatus
-from pyclaw.integrations.mcp.errors import MCPServerDeadError
-from pyclaw.integrations.mcp.settings import McpServerConfig, McpSettings
-from pyclaw.models import TextBlock, ToolResult
+from unione.infra.task_manager import TaskManager
+from unione.integrations.mcp.adapter import MCPToolAdapter
+from unione.integrations.mcp.client_manager import MCPClientManager, ServerStatus
+from unione.integrations.mcp.errors import MCPServerDeadError
+from unione.integrations.mcp.settings import McpServerConfig, McpSettings
+from unione.models import TextBlock, ToolResult
 
 
 def _make_remote_tool(name: str, read_only: bool = True) -> mcp_types.Tool:

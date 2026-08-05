@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.core.agent.tools.output_compressor import (
+from unione.core.agent.tools.output_compressor import (
     BUILTIN_RULES,
     CompressionRule,
     CompressionStats,
     apply_strategies,
     compress_tool_result,
 )
-from pyclaw.models import TextBlock, ToolResult
+from unione.models import TextBlock, ToolResult
 
 
 def _make_result(text: str, tool_call_id: str = "tc_1") -> ToolResult:

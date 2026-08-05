@@ -17,8 +17,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from pyclaw.core.context_engine import DefaultContextEngine
-from pyclaw.storage.memory.base import ArchiveEntry, MemoryEntry
+from unione.core.context_engine import DefaultContextEngine
+from unione.storage.memory.base import ArchiveEntry, MemoryEntry
 
 
 def _l2_entry(content: str, type_: str = "user_preference") -> MemoryEntry:
@@ -110,7 +110,7 @@ async def test_l4_exception_does_not_block_l2l3_results(caplog) -> None:
     ms.search_archives.side_effect = ConnectionError("redis down")
     engine = DefaultContextEngine(memory_store=ms)
 
-    with caplog.at_level(logging.WARNING, logger="pyclaw.core.context_engine"):
+    with caplog.at_level(logging.WARNING, logger="unione.core.context_engine"):
         result = await engine.assemble(
             session_id="web:admin:s:abc",
             messages=[],
@@ -138,7 +138,7 @@ async def test_l2l3_exception_does_not_block_l4_results(caplog) -> None:
     ]
     engine = DefaultContextEngine(memory_store=ms)
 
-    with caplog.at_level(logging.WARNING, logger="pyclaw.core.context_engine"):
+    with caplog.at_level(logging.WARNING, logger="unione.core.context_engine"):
         result = await engine.assemble(
             session_id="web:admin:s:abc",
             messages=[],
@@ -209,7 +209,7 @@ def test_format_memory_context_old_signature_rejected() -> None:
 # ============================================================================
 
 
-from pyclaw.infra.settings import MemorySettings
+from unione.infra.settings import MemorySettings
 
 
 @pytest.mark.asyncio
@@ -265,9 +265,9 @@ async def test_assemble_calls_search_archives_when_archive_enabled() -> None:
 def test_archive_enabled_from_env_var(monkeypatch, env_value: str | None, expected: bool) -> None:
     """Spec scenario: archive_enabled set via environment variable, with default fallback."""
     if env_value is None:
-        monkeypatch.delenv("PYCLAW_MEMORY_ARCHIVE_ENABLED", raising=False)
+        monkeypatch.delenv("UNIONE_MEMORY_ARCHIVE_ENABLED", raising=False)
     else:
-        monkeypatch.setenv("PYCLAW_MEMORY_ARCHIVE_ENABLED", env_value)
+        monkeypatch.setenv("UNIONE_MEMORY_ARCHIVE_ENABLED", env_value)
     settings = MemorySettings()
     assert settings.archive_enabled is expected
 
@@ -353,7 +353,7 @@ async def test_fifo_eviction_at_cap(monkeypatch) -> None:
 
     Patches ARCHIVE_CACHE_MAX_ENTRIES to 3 to make the test fast and obvious.
     """
-    from pyclaw.core import context_engine as ce_module
+    from unione.core import context_engine as ce_module
 
     monkeypatch.setattr(ce_module, "ARCHIVE_CACHE_MAX_ENTRIES", 3)
 

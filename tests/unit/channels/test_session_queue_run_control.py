@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.channels.web.chat import SessionQueue
-from pyclaw.core.agent.run_control import RunControl
+from unione.channels.web.chat import SessionQueue
+from unione.core.agent.run_control import RunControl
 
 
 def test_get_run_control_lazy_creates_and_idempotent() -> None:
@@ -107,7 +107,7 @@ async def test_run_control_active_flag_managed_in_consume_via_external_setter() 
 
 @pytest.mark.asyncio
 async def test_consume_pops_run_control_on_exit() -> None:
-    from pyclaw.infra.task_manager import TaskManager
+    from unione.infra.task_manager import TaskManager
 
     tm = TaskManager()
     try:

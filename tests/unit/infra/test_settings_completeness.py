@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from pyclaw.infra.settings import Settings
+from unione.infra.settings import Settings
 
 
 def _parse(data: dict) -> Settings:
@@ -53,18 +53,18 @@ def test_feishu_group_context_size_default() -> None:
 
 def test_workspaces_default() -> None:
     s = _parse({})
-    assert s.workspaces.default == "~/.pyclaw/workspaces"
+    assert s.workspaces.default == "~/.unione/workspaces"
 
 
-def test_full_pyclaw_json_parses_without_error(tmp_path) -> None:
-    example = tmp_path / "pyclaw.example.json"
+def test_full_unione_json_parses_without_error(tmp_path) -> None:
+    example = tmp_path / "unione.example.json"
     data = {
         "server": {"host": "0.0.0.0", "port": 8000},
         "redis": {
             "host": "localhost",
             "port": 6379,
             "password": None,
-            "keyPrefix": "pyclaw:",
+            "keyPrefix": "unione:",
             "transcriptRetentionDays": 7,
         },
         "storage": {
@@ -98,7 +98,7 @@ def test_full_pyclaw_json_parses_without_error(tmp_path) -> None:
             },
             "tools": {"max_output_chars": 25000},
         },
-        "workspaces": {"default": "~/.pyclaw/workspaces"},
+        "workspaces": {"default": "~/.unione/workspaces"},
         "channels": {
             "feishu": {
                 "enabled": False,
@@ -181,9 +181,9 @@ def test_agent_unknown_prefix_policy_invalid_rejected() -> None:
 def test_existing_example_config_still_loads() -> None:
     import pathlib
 
-    example_path = pathlib.Path(__file__).resolve().parents[3] / "configs" / "pyclaw.example.json"
+    example_path = pathlib.Path(__file__).resolve().parents[3] / "configs" / "unione.example.json"
     if not example_path.is_file():
-        pytest.skip("configs/pyclaw.example.json not present")
+        pytest.skip("configs/unione.example.json not present")
     data = json.loads(example_path.read_text(encoding="utf-8"))
     s = Settings.model_validate(data)
     assert isinstance(s.agent.providers, dict)
@@ -193,35 +193,35 @@ def test_existing_example_config_still_loads() -> None:
 
 class TestModelEntrySchema:
     def test_model_modalities_default_text_only(self) -> None:
-        from pyclaw.infra.settings import ModelModalities
+        from unione.infra.settings import ModelModalities
 
         m = ModelModalities()
         assert m.input == {"text"}
         assert m.output == {"text"}
 
     def test_model_modalities_json_list_to_set(self) -> None:
-        from pyclaw.infra.settings import ModelModalities
+        from unione.infra.settings import ModelModalities
 
         m = ModelModalities.model_validate({"input": ["text", "image", "pdf"], "output": ["text"]})
         assert m.input == {"text", "image", "pdf"}
         assert m.output == {"text"}
 
     def test_model_modalities_case_sensitive(self) -> None:
-        from pyclaw.infra.settings import ModelModalities
+        from unione.infra.settings import ModelModalities
 
         m = ModelModalities.model_validate({"input": ["Image"], "output": ["text"]})
         assert "image" not in m.input
         assert "Image" in m.input
 
     def test_model_entry_default_constructs(self) -> None:
-        from pyclaw.infra.settings import ModelEntry
+        from unione.infra.settings import ModelEntry
 
         entry = ModelEntry()
         assert entry.modalities.input == {"text"}
         assert entry.modalities.output == {"text"}
 
     def test_model_entry_with_modalities(self) -> None:
-        from pyclaw.infra.settings import ModelEntry
+        from unione.infra.settings import ModelEntry
 
         entry = ModelEntry.model_validate(
             {"modalities": {"input": ["text", "image"], "output": ["text"]}}
@@ -229,7 +229,7 @@ class TestModelEntrySchema:
         assert entry.modalities.input == {"text", "image"}
 
     def test_model_entry_extra_fields_ignored(self) -> None:
-        from pyclaw.infra.settings import ModelEntry
+        from unione.infra.settings import ModelEntry
 
         entry = ModelEntry.model_validate(
             {
@@ -293,7 +293,7 @@ class TestModelEntrySchema:
             )
         msg = str(excinfo.value).lower()
         assert "must be a dict" in msg or "dict" in msg
-        assert "modalities" in msg or "model_id" in msg or "pyclaw.example.json" in msg
+        assert "modalities" in msg or "model_id" in msg or "unione.example.json" in msg
 
     def test_provider_settings_models_dict_preserves_order(self) -> None:
         ordered_ids = [

@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.llm import LLMClient, LLMResponse, LLMStreamChunk, LLMUsage
-from pyclaw.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from pyclaw.core.agent.tools.registry import ToolRegistry
-from pyclaw.models import AgentRunConfig, Done, PromptBudgetConfig
+from unione.core.agent.llm import LLMClient, LLMResponse, LLMStreamChunk, LLMUsage
+from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from unione.core.agent.tools.registry import ToolRegistry
+from unione.models import AgentRunConfig, Done, PromptBudgetConfig
 
 
 class _FakeLLM(LLMClient):
@@ -137,7 +137,7 @@ class TestTokenLogging:
         )
         deps = AgentRunnerDeps(llm=llm, tools=ToolRegistry())
 
-        with caplog.at_level(logging.INFO, logger="pyclaw.core.agent.runner"):
+        with caplog.at_level(logging.INFO, logger="unione.core.agent.runner"):
             async for _ in run_agent_stream(
                 RunRequest(
                     session_id="s4", workspace_id="default", agent_id="main", user_message="hi"
@@ -186,7 +186,7 @@ class TestTokenLogging:
             llm=llm, tools=ToolRegistry(), config=AgentRunConfig(max_iterations=10)
         )
 
-        with caplog.at_level(logging.INFO, logger="pyclaw.core.agent.runner"):
+        with caplog.at_level(logging.INFO, logger="unione.core.agent.runner"):
             async for _ in run_agent_stream(
                 RunRequest(
                     session_id="s5", workspace_id="default", agent_id="main", user_message="test"
@@ -208,8 +208,8 @@ class TestTokenLogging:
             [LLMResponse(text="ok", tool_calls=[], usage=_usage(), finish_reason="stop")]
         )
 
-        from pyclaw.core.context_engine import DefaultContextEngine
-        from pyclaw.storage.workspace.file import FileWorkspaceStore
+        from unione.core.context_engine import DefaultContextEngine
+        from unione.storage.workspace.file import FileWorkspaceStore
 
         ws = FileWorkspaceStore(base_dir=tmp_path)
         workspace_id = "default"
@@ -219,7 +219,7 @@ class TestTokenLogging:
         deps = AgentRunnerDeps(llm=llm, tools=ToolRegistry(), context_engine=engine)
 
         session_id = f"{workspace_id}:s:test6"
-        with caplog.at_level(logging.INFO, logger="pyclaw.core.agent.runner"):
+        with caplog.at_level(logging.INFO, logger="unione.core.agent.runner"):
             async for _ in run_agent_stream(
                 RunRequest(
                     session_id=session_id,
@@ -255,7 +255,7 @@ class TestHistoryBudget:
         original_assemble = None
         captured_token_budget = []
 
-        from pyclaw.core.context_engine import DefaultContextEngine
+        from unione.core.context_engine import DefaultContextEngine
 
         engine = DefaultContextEngine()
         original_assemble = engine.assemble

@@ -7,14 +7,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from pyclaw.channels.feishu.command_adapter import FeishuCommandAdapter
-from pyclaw.channels.feishu.handler import FeishuContext
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.core.commands._helpers import parse_idle_duration
-from pyclaw.core.commands.builtin import register_builtin_commands
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.infra.settings import FeishuSettings, Settings
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.feishu.command_adapter import FeishuCommandAdapter
+from unione.channels.feishu.handler import FeishuContext
+from unione.channels.session_router import SessionRouter
+from unione.core.commands._helpers import parse_idle_duration
+from unione.core.commands.builtin import register_builtin_commands
+from unione.core.commands.registry import CommandRegistry
+from unione.infra.settings import FeishuSettings, Settings
+from unione.storage.session.base import InMemorySessionStore
 
 
 def _make_registry() -> CommandRegistry:
@@ -271,7 +271,7 @@ async def test_adapter_handler_exception_replies_error_and_returns_true() -> Non
     async def boom(args: str, c) -> None:
         raise RuntimeError("boom")
 
-    from pyclaw.core.commands.spec import CommandSpec
+    from unione.core.commands.spec import CommandSpec
 
     registry.register(CommandSpec(name="/boom", handler=boom, category="t", help_text="t"))
     adapter = FeishuCommandAdapter(registry)
@@ -297,7 +297,7 @@ async def test_adapter_cancelled_error_propagates() -> None:
     async def cancelled(args: str, c) -> None:
         raise asyncio.CancelledError()
 
-    from pyclaw.core.commands.spec import CommandSpec
+    from unione.core.commands.spec import CommandSpec
 
     registry.register(CommandSpec(name="/cancel", handler=cancelled, category="t", help_text="t"))
     adapter = FeishuCommandAdapter(registry)
@@ -314,8 +314,8 @@ async def test_adapter_cancelled_error_propagates() -> None:
 
 @pytest.mark.asyncio
 async def test_adapter_agent_aborted_error_propagates() -> None:
-    from pyclaw.core.agent.runtime_util import AgentAbortedError
-    from pyclaw.core.commands.spec import CommandSpec
+    from unione.core.agent.runtime_util import AgentAbortedError
+    from unione.core.commands.spec import CommandSpec
 
     ctx = _make_ctx()
     registry = CommandRegistry()

@@ -6,16 +6,16 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from pyclaw.channels.feishu.command_adapter import FeishuCommandAdapter
-from pyclaw.channels.feishu.handler import FeishuContext
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.channels.web.command_adapter import WebCommandAdapter
-from pyclaw.core.commands.builtin import register_builtin_commands
-from pyclaw.core.commands.registry import CommandRegistry
-from pyclaw.core.commands.spec import CommandSpec
-from pyclaw.core.sop_extraction import ExtractionResult
-from pyclaw.infra.settings import EvolutionSettings, FeishuSettings, Settings
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.feishu.command_adapter import FeishuCommandAdapter
+from unione.channels.feishu.handler import FeishuContext
+from unione.channels.session_router import SessionRouter
+from unione.channels.web.command_adapter import WebCommandAdapter
+from unione.core.commands.builtin import register_builtin_commands
+from unione.core.commands.registry import CommandRegistry
+from unione.core.commands.spec import CommandSpec
+from unione.core.sop_extraction import ExtractionResult
+from unione.infra.settings import EvolutionSettings, FeishuSettings, Settings
+from unione.storage.session.base import InMemorySessionStore
 
 
 def _make_registry() -> CommandRegistry:
@@ -110,7 +110,7 @@ async def test_feishu_new_with_followup_dispatches_user_message() -> None:
     adapter = FeishuCommandAdapter(_make_registry())
 
     with patch(
-        "pyclaw.channels.feishu.handler._dispatch_and_reply",
+        "unione.channels.feishu.handler._dispatch_and_reply",
         new_callable=AsyncMock,
         return_value=None,
     ):
@@ -175,7 +175,7 @@ async def test_feishu_alias_learn_triggers_extract() -> None:
     adapter = FeishuCommandAdapter(_make_registry())
 
     with patch(
-        "pyclaw.core.sop_extraction.extract_sops_sync",
+        "unione.core.sop_extraction.extract_sops_sync",
         new_callable=AsyncMock,
         return_value=success,
     ):
@@ -359,7 +359,7 @@ async def test_web_adapter_help_integration() -> None:
 
     envelope = state.ws.send_json.await_args[0][0]
     msg = envelope["data"]["final_message"]
-    assert "📖 PyClaw 命令帮助" in msg
+    assert "📖 Unione 命令帮助" in msg
     assert "/idle" in msg
 
 
@@ -398,7 +398,7 @@ async def test_web_adapter_alias_learn() -> None:
 
     adapter = WebCommandAdapter(_make_registry())
     with patch(
-        "pyclaw.core.sop_extraction.extract_sops_sync",
+        "unione.core.sop_extraction.extract_sops_sync",
         new_callable=AsyncMock,
         return_value=success,
     ):
@@ -486,7 +486,7 @@ async def test_extract_consistency_three_channels_call_same_helper() -> None:
     deps_web.llm = MagicMock()
 
     with patch(
-        "pyclaw.core.sop_extraction.extract_sops_sync",
+        "unione.core.sop_extraction.extract_sops_sync",
         new_callable=AsyncMock,
         return_value=success,
     ) as mock_extract:

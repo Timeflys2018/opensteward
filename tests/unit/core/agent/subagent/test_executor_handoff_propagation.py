@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from pyclaw.core.agent.subagent import AgentManifest
-from pyclaw.core.agent.subagent.executor import SubAgentExecutor
-from pyclaw.core.agent.tools.registry import ToolContext, ToolRegistry
-from pyclaw.core.agent.tools.request_handoff import RequestHandoffTool
-from pyclaw.infra.settings import SubAgentSettings
+from unione.core.agent.subagent import AgentManifest
+from unione.core.agent.subagent.executor import SubAgentExecutor
+from unione.core.agent.tools.registry import ToolContext, ToolRegistry
+from unione.core.agent.tools.request_handoff import RequestHandoffTool
+from unione.infra.settings import SubAgentSettings
 
 
 @dataclass
@@ -216,7 +216,7 @@ class TestExecutorWiresPendingHandoffToMetadata:
     async def test_handoff_in_mixed_batch_still_terminates_loop(
         self, tmp_path: Path
     ) -> None:
-        from pyclaw.core.agent.tools.registry import text_result
+        from unione.core.agent.tools.registry import text_result
 
         class _NoOpTool:
             name = "noop"

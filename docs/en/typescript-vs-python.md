@@ -18,7 +18,7 @@ TypeScript wins on type safety and messaging SDK ecosystem. Python wins on AI/LL
 | Horizontal scaling | Redis + Bull, well-understood | Redis + Celery/arq, also well-understood | Tie |
 | Data science integration | FFI bridges needed | Direct import (transformers, embeddings) | Python |
 
-## What PyClaw Loses
+## What Unione Loses
 
 - ~30% more boilerplate for type safety
 - WhatsApp SDK gaps (more custom code needed)
@@ -26,7 +26,7 @@ TypeScript wins on type safety and messaging SDK ecosystem. Python wins on AI/LL
 - Event loop "everything async" culture (sync blocking footgun)
 - Cold start speed and memory usage
 
-## What PyClaw Gains
+## What Unione Gains
 
 - litellm (unified 100+ LLM providers — no TS equivalent at this quality)
 - Direct access to entire AI/ML stack without FFI
@@ -41,11 +41,11 @@ GIL (Global Interpreter Lock): only one thread executes Python bytecode at a tim
 
 - **I/O-bound (LLM calls, Redis, HTTP)**: No impact. `await` releases GIL.
 - **CPU-bound (local embeddings, parsing)**: Use multiprocessing (uvicorn workers).
-- **PyClaw is 99% I/O-bound**: GIL is not a concern.
+- **Unione is 99% I/O-bound**: GIL is not a concern.
 
 ## 14-Layer Middleware → 3 Layers
 
-OpenClaw's 14 stream middleware layers exist because it does multi-provider adaptation itself. PyClaw uses litellm which handles 11 of those 14 internally. PyClaw keeps:
+OpenClaw's 14 stream middleware layers exist because it does multi-provider adaptation itself. Unione uses litellm which handles 11 of those 14 internally. Unione keeps:
 
 1. **Diagnostics** (timing, token usage, error tracking)
 2. **Defensive sanitization** (trim unknown tools, fix malformed args)

@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from pyclaw.channels.web.chat import SessionQueue
-from pyclaw.channels.web.protocol import ChatSendMessage
-from pyclaw.infra.task_manager import TaskManager
+from unione.channels.web.chat import SessionQueue
+from unione.channels.web.protocol import ChatSendMessage
+from unione.infra.task_manager import TaskManager
 
 
 @pytest.mark.asyncio

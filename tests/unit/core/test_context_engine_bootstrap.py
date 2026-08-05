@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from pyclaw.core.context_engine import DefaultContextEngine
-from pyclaw.storage.workspace.file import FileWorkspaceStore
+from unione.core.context_engine import DefaultContextEngine
+from unione.storage.workspace.file import FileWorkspaceStore
 
 
 @pytest.fixture

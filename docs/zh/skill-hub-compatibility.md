@@ -2,7 +2,7 @@
 
 ## 概述
 
-PyClaw 完全兼容 OpenClaw 的 [ClawHub](https://clawhub.ai) 技能生态。任一工具安装的技能对双方都可用。
+Unione 完全兼容 OpenClaw 的 [ClawHub](https://clawhub.ai) 技能生态。任一工具安装的技能对双方都可用。
 
 ## 什么是 Skill？
 
@@ -59,11 +59,11 @@ Base URL: `https://clawhub.ai`
 
 ## 共享目录
 
-PyClaw 读取 `~/.pyclaw/skills/` — 与 OpenClaw 管理技能的目录相同。通过 OpenClaw 的 `clawhub install` 命令安装的技能对 PyClaw 立即可用。
+Unione 读取 `~/.unione/skills/` — 与 OpenClaw 管理技能的目录相同。通过 OpenClaw 的 `clawhub install` 命令安装的技能对 Unione 立即可用。
 
 ## 发现顺序（高 → 低优先级）
 
-PyClaw 按优先级扫 7 个分层 source。同名 skill 在多个 source 都存在时,优先级最高
+Unione 按优先级扫 7 个分层 source。同名 skill 在多个 source 都存在时,优先级最高
 的赢。每一层都遵循"越靠近用户/项目越优先 → 越靠近厂商越靠后"的轴。
 
 | # | Source | 默认路径 | 层级 |
@@ -71,7 +71,7 @@ PyClaw 按优先级扫 7 个分层 source。同名 skill 在多个 source 都存
 | 1 | workspace | `{workspace}/skills/` | 项目 |
 | 2 | project-agents | `{workspace}/.agents/skills/` | 项目 |
 | 3 | project-claude | `{workspace}/.claude/skills/` | 项目 |
-| 4 | managed | `~/.pyclaw/skills/` | 用户/团队 |
+| 4 | managed | `~/.unione/skills/` | 用户/团队 |
 | 5 | personal-agents | `~/.agents/skills/` | 个人 |
 | 6 | personal-claude | `~/.claude/skills/` | 个人 |
 | 7 | bundled | `<package>/skills/`(默认无) | 厂商 |
@@ -83,17 +83,17 @@ OpenCode、Crush、DeepSeek-TUI 出厂就用这个目录。`.agents/skills/` 是
 
 ### 跨生态兼容(Sprint 4')
 
-PyClaw 原生读 `~/.claude/skills/` 和 `{workspace}/.claude/skills/`。任何按
+Unione 原生读 `~/.claude/skills/` 和 `{workspace}/.claude/skills/`。任何按
 [Anthropic Agent Skills v1.0](https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/overview)
 SKILL.md 规范写的 skill 不用改就能用 —— 包括
 [superpowers](https://github.com/obra/superpowers) skill 库,和任何 git 里
 checked-in 的项目级 `.claude/skills/` 目录。
 
-合规要求严的部署可以通过环境变量关掉 PyClaw 对 `.claude/skills/` 路径的读取
+合规要求严的部署可以通过环境变量关掉 Unione 对 `.claude/skills/` 路径的读取
 (不用改 JSON):
 
 ```bash
-export PYCLAW_DISABLE_CLAUDE_SKILLS=1
+export UNIONE_DISABLE_CLAUDE_SKILLS=1
 ```
 
 设了之后,`personal-claude` 和 `project-claude` 两个 source 完全跳过。
@@ -101,7 +101,7 @@ export PYCLAW_DISABLE_CLAUDE_SKILLS=1
 
 ### 配置
 
-所有 7 个路径根都可在 `pyclaw.json` 配置:
+所有 7 个路径根都可在 `unione.json` 配置:
 
 ```jsonc
 {
@@ -109,7 +109,7 @@ export PYCLAW_DISABLE_CLAUDE_SKILLS=1
     "workspace_skills_dir": "skills",
     "project_agents_skills_dir": ".agents/skills",
     "project_claude_skills_dir": ".claude/skills",
-    "managed_skills_dir": "~/.pyclaw/skills",
+    "managed_skills_dir": "~/.unione/skills",
     "personal_agents_skills_dir": "~/.agents/skills",
     "personal_claude_skills_dir": "~/.claude/skills",
     "bundled_skills_dir": null
@@ -125,7 +125,7 @@ export PYCLAW_DISABLE_CLAUDE_SKILLS=1
   <skill>
     <name>github</name>
     <description>GitHub CLI 操作...</description>
-    <location>~/.pyclaw/skills/github/SKILL.md</location>
+    <location>~/.unione/skills/github/SKILL.md</location>
   </skill>
 </available_skills>
 ```

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from pyclaw.channels.web.chat import _dispatch_protocol_op
-from pyclaw.channels.web.protocol import ChatSendMessage
+from unione.channels.web.chat import _dispatch_protocol_op
+from unione.channels.web.protocol import ChatSendMessage
 
 
 class _Recorder:
@@ -27,7 +27,7 @@ def patched_handlers(monkeypatch):
     async def btw_stub(state, conversation_id, args):
         await rec("btw", state, conversation_id, args)
 
-    from pyclaw.channels.web import protocol_ops
+    from unione.channels.web import protocol_ops
 
     monkeypatch.setattr(protocol_ops, "handle_stop_command", stop_stub)
     monkeypatch.setattr(protocol_ops, "handle_steer_command", steer_stub)
@@ -82,7 +82,7 @@ async def test_dispatch_unrecognized_protocol_op_emits_diagnostic(monkeypatch):
     async def fake_send(state, event_type, conversation_id, payload):
         captured.append(payload)
 
-    from pyclaw.channels.web import chat as chat_mod
+    from unione.channels.web import chat as chat_mod
 
     monkeypatch.setattr(chat_mod, "send_event", fake_send)
 

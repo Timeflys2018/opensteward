@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from pyclaw.core.agent.handoff_match import (
+from unione.core.agent.handoff_match import (
     find_merge_matches,
     find_single_match,
     lcs_overlap,
     order_merged_chains,
 )
-from pyclaw.core.agent.handoff_store import HandoffRequestEntry
+from unione.core.agent.handoff_store import HandoffRequestEntry
 
 
 def _entry(

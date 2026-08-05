@@ -11,17 +11,17 @@ import pytest
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from pyclaw.channels.session_router import SessionRouter
-from pyclaw.channels.web.auth import create_jwt
-from pyclaw.channels.web.auth_routes import auth_router
-from pyclaw.channels.web.openai_compat import openai_router, set_openai_deps
-from pyclaw.channels.web.protocol import SERVER_HELLO, SERVER_READY
-from pyclaw.channels.web.routes import set_web_deps, web_router
-from pyclaw.channels.web.websocket import ws_router
-from pyclaw.infra.settings import WebSettings, WebUserConfig
-from pyclaw.infra.task_manager import TaskManager
-from pyclaw.models.agent import Done, TextChunk
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.channels.session_router import SessionRouter
+from unione.channels.web.auth import create_jwt
+from unione.channels.web.auth_routes import auth_router
+from unione.channels.web.openai_compat import openai_router, set_openai_deps
+from unione.channels.web.protocol import SERVER_HELLO, SERVER_READY
+from unione.channels.web.routes import set_web_deps, web_router
+from unione.channels.web.websocket import ws_router
+from unione.infra.settings import WebSettings, WebUserConfig
+from unione.infra.task_manager import TaskManager
+from unione.models.agent import Done, TextChunk
+from unione.storage.session.base import InMemorySessionStore
 
 JWT_SECRET = "integration-test-secret"
 ADMIN_TOKEN = "admin-token"
@@ -121,14 +121,14 @@ class TestWebSocketIntegration:
 
 
 class TestOpenAICompatIntegration:
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_non_streaming_end_to_end(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 
         async def _fake_stream(*args: Any, **kwargs: Any) -> AsyncIterator[Any]:
-            yield TextChunk(text="Hello from PyClaw!")
+            yield TextChunk(text="Hello from Unione!")
             yield Done(
-                final_message="Hello from PyClaw!",
+                final_message="Hello from Unione!",
                 usage={"input": 5, "output": 4, "cache_creation": 0, "cache_read": 0},
             )
 
@@ -147,11 +147,11 @@ class TestOpenAICompatIntegration:
         assert resp.status_code == 200
         data = resp.json()
         assert data["object"] == "chat.completion"
-        assert data["choices"][0]["message"]["content"] == "Hello from PyClaw!"
+        assert data["choices"][0]["message"]["content"] == "Hello from Unione!"
         assert data["choices"][0]["finish_reason"] == "stop"
         assert data["usage"]["prompt_tokens"] == 5
 
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_streaming_end_to_end(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 
@@ -206,7 +206,7 @@ class TestOpenAICompatIntegration:
 
 
 class TestCrossRouterIntegration:
-    @patch("pyclaw.channels.web.openai_compat.run_agent_stream")
+    @patch("unione.channels.web.openai_compat.run_agent_stream")
     def test_auth_token_works_across_all_routers(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
         client = TestClient(app)

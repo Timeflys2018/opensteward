@@ -5,9 +5,9 @@ from textwrap import dedent
 
 import pytest
 
-from pyclaw.core.agent.factory import create_agent_runner_deps
-from pyclaw.infra.settings import Settings, SubAgentSettings
-from pyclaw.storage.session.base import InMemorySessionStore
+from unione.core.agent.factory import create_agent_runner_deps
+from unione.infra.settings import Settings, SubAgentSettings
+from unione.storage.session.base import InMemorySessionStore
 
 
 def _settings_with_workspace(

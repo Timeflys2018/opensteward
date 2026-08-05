@@ -6,14 +6,14 @@ import inspect
 
 
 def test_web_chat_spawn_carries_owner() -> None:
-    import pyclaw.channels.web.chat as module
+    import unione.channels.web.chat as module
 
     src = inspect.getsource(module)
     assert "owner=conversation_id" in src
 
 
 def test_web_websocket_heartbeat_carries_owner() -> None:
-    import pyclaw.channels.web.websocket as module
+    import unione.channels.web.websocket as module
 
     src = inspect.getsource(module)
     assert 'owner=f"web:{user_id}"' in src
@@ -21,7 +21,7 @@ def test_web_websocket_heartbeat_carries_owner() -> None:
 
 
 def test_feishu_queue_forwards_owner() -> None:
-    import pyclaw.channels.feishu.queue as module
+    import unione.channels.feishu.queue as module
 
     src = inspect.getsource(module)
     assert "owner: str | None = None" in src
@@ -29,14 +29,14 @@ def test_feishu_queue_forwards_owner() -> None:
 
 
 def test_feishu_handler_passes_session_key_as_owner() -> None:
-    import pyclaw.channels.feishu.handler as module
+    import unione.channels.feishu.handler as module
 
     src = inspect.getsource(module)
     assert "queue_registry.enqueue(session_id, _run(), owner=session_key)" in src
 
 
 def test_app_web_on_rotated_carries_archive_owner() -> None:
-    import pyclaw.app as module
+    import unione.app as module
 
     src = inspect.getsource(module)
     assert 'archive_owner = old_session_id.split(":s:", 1)[0]' in src
@@ -44,7 +44,7 @@ def test_app_web_on_rotated_carries_archive_owner() -> None:
 
 
 def test_feishu_webhook_on_rotated_carries_archive_owner() -> None:
-    import pyclaw.channels.feishu.webhook as module
+    import unione.channels.feishu.webhook as module
 
     src = inspect.getsource(module)
     assert "archive_owner" in src
@@ -52,8 +52,8 @@ def test_feishu_webhook_on_rotated_carries_archive_owner() -> None:
 
 
 def test_system_tasks_do_not_pass_owner_kwarg() -> None:
-    import pyclaw.app as app_module
-    import pyclaw.core.curator as curator_module
+    import unione.app as app_module
+    import unione.core.curator as curator_module
 
     app_src = inspect.getsource(app_module)
     worker_heartbeat_idx = app_src.find('"worker-heartbeat"')

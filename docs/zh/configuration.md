@@ -1,6 +1,6 @@
 # 配置参考
 
-PyClaw 用一个 JSON 配置文件 (`pyclaw.json`) 描述运行时所有可调项 — Redis、模型 provider、记忆系统、agent 行为、channel、技能、自演化、affinity 等。本文档**按使用场景**组织, 5 个常见场景给最小可用配置, 后面附完整字段表。
+Unione 用一个 JSON 配置文件 (`unione.json`) 描述运行时所有可调项 — Redis、模型 provider、记忆系统、agent 行为、channel、技能、自演化、affinity 等。本文档**按使用场景**组织, 5 个常见场景给最小可用配置, 后面附完整字段表。
 
 ## 目录
 
@@ -17,15 +17,15 @@ PyClaw 用一个 JSON 配置文件 (`pyclaw.json`) 描述运行时所有可调�
 
 ## 配置文件位置
 
-PyClaw 启动时按以下顺序查找配置文件:
+Unione 启动时按以下顺序查找配置文件:
 
-1. `pyclaw.json` (当前工作目录)
-2. `configs/pyclaw.json` (项目目录)
-3. `~/.pyclaw/pyclaw.json` (用户目录)
+1. `unione.json` (当前工作目录)
+2. `configs/unione.json` (项目目录)
+3. `~/.unione/unione.json` (用户目录)
 
 第一个存在的文件被加载。都不存在时使用默认值 (Web/Feishu 都禁用, 单进程内存模式)。
 
-完整模板参考 [`configs/pyclaw.example.json`](../../configs/pyclaw.example.json) (167 行, 涵盖所有可选字段)。
+完整模板参考 [`configs/unione.example.json`](../../configs/unione.example.json) (167 行, 涵盖所有可选字段)。
 
 ---
 
@@ -62,7 +62,7 @@ PyClaw 启动时按以下顺序查找配置文件:
 
 **关键点**:
 - `storage.session_backend: "memory"` — 进程内 dict 存会话; 重启丢
-- `storage.lock_backend: "file"` — 文件锁, 走 `~/.pyclaw/locks/` (单进程够用)
+- `storage.lock_backend: "file"` — 文件锁, 走 `~/.unione/locks/` (单进程够用)
 - `agent.providers.anthropic.models.<id>.modalities` — **声明模型支持的输入/输出**。`["text", "image"]` 表示这个模型可以接图片; agent runner 在用户上传图片时会校验, 不支持就返回 `vision_not_support` 错误
 - `channels.web.users` — 明文用户名/密码, 仅供本地; 生产**不要**这样写
 
@@ -70,7 +70,7 @@ PyClaw 启动时按以下顺序查找配置文件:
 
 ## 场景 2: 生产单实例 (Web channel)
 
-跑一个 PyClaw 实例 + 一个 Redis, 处理几十到上百用户的 web 请求:
+跑一个 Unione 实例 + 一个 Redis, 处理几十到上百用户的 web 请求:
 
 ```json
 {
@@ -79,7 +79,7 @@ PyClaw 启动时按以下顺序查找配置文件:
     "host": "redis.internal",
     "port": 6379,
     "password": "${REDIS_PASSWORD}",
-    "keyPrefix": "pyclaw:"
+    "keyPrefix": "unione:"
   },
   "storage": {
     "session_backend": "redis",
@@ -125,8 +125,8 @@ PyClaw 启动时按以下顺序查找配置文件:
 **关键点**:
 - `storage.session_backend: "redis"` — 会话写 Redis; 重启不丢, 多实例可共享 (见场景 3)
 - `storage.lock_backend: "redis"` — 分布式锁 (基于 SET NX PX + Lua CAS), 防同一会话被两个 worker 并发处理
-- `redis.keyPrefix` — 多个 PyClaw 部署共享同一 Redis 时, 用前缀做命名空间隔离
-- `web.jwtSecret` / `adminToken` — 用 `${ENV}` 占位符是约定俗成做法, 但 PyClaw **不自动**做 env 展开。两种实际做法:
+- `redis.keyPrefix` — 多个 Unione 部署共享同一 Redis 时, 用前缀做命名空间隔离
+- `web.jwtSecret` / `adminToken` — 用 `${ENV}` 占位符是约定俗成做法, 但 Unione **不自动**做 env 展开。两种实际做法:
   1. 启动前用 `envsubst` 模板渲染
   2. 用环境变量直接覆盖 (见 [环境变量覆盖](#环境变量覆盖))
 - `web.maxConnectionsPerUser: 3` — 同账号同时 3 个 WebSocket; 防滥用
@@ -142,7 +142,7 @@ PyClaw 启动时按以下顺序查找配置文件:
 
 ## 场景 3: 生产多实例 (active-active)
 
-3 个 PyClaw worker + 1 个 Redis + 1 个 nginx (ip_hash + Session Affinity Gateway), 横向扩展:
+3 个 Unione worker + 1 个 Redis + 1 个 nginx (ip_hash + Session Affinity Gateway), 横向扩展:
 
 ```json
 {
@@ -151,7 +151,7 @@ PyClaw 启动时按以下顺序查找配置文件:
     "host": "redis",
     "port": 6379,
     "password": "${REDIS_PASSWORD}",
-    "keyPrefix": "pyclaw:"
+    "keyPrefix": "unione:"
   },
   "storage": {
     "session_backend": "redis",
@@ -172,10 +172,10 @@ PyClaw 启动时按以下顺序查找配置文件:
 ```
 
 **关键点**:
-- `affinity.enabled: true` — 启用 Session Affinity Gateway。每个 worker 启动时在 Redis 注册自己 (`pyclaw:workers` zset), 每个会话首次到达时锁定到一个 worker (`session_key → worker_id` mapping); 之后哪怕负载均衡把请求路到别的 worker, 也会通过 Redis PubSub 转发回 owner worker
+- `affinity.enabled: true` — 启用 Session Affinity Gateway。每个 worker 启动时在 Redis 注册自己 (`unione:workers` zset), 每个会话首次到达时锁定到一个 worker (`session_key → worker_id` mapping); 之后哪怕负载均衡把请求路到别的 worker, 也会通过 Redis PubSub 转发回 owner worker
 - `affinity.ttl_seconds: 300` — affinity 记录的 TTL (秒); worker 心跳每 `renewal_interval` 秒续期一次
 - `affinity.stale_threshold: 90` — worker 多少秒没心跳就视为死亡; gateway 的 PUBLISH-subscriber-count 检测会触发 force_claim 故障转移
-- 所有 3 个 worker 用**同一份** `pyclaw.json` (volume mount read-only); 没有 worker-specific 配置
+- 所有 3 个 worker 用**同一份** `unione.json` (volume mount read-only); 没有 worker-specific 配置
 - nginx 必须配 `ip_hash` (见 [`deploy/nginx.conf`](../../deploy/nginx.conf)) — 这是性能优化 (减少跨 worker 转发); affinity gateway 是正确性保证 (即便 nginx 错路也对)
 
 启动方式见 [部署指南](./deployment.md#多实例-docker)。
@@ -223,14 +223,14 @@ Feishu channel 用长连接 WebSocket (Feishu 集群模式), 不需要公网入�
 
 ## 场景 5: 启用记忆 + 自演化
 
-PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4 sqlite-vec 归档), 加上自动 SOP 提取与 Curator 生命周期:
+Unione 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4 sqlite-vec 归档), 加上自动 SOP 提取与 Curator 生命周期:
 
 ```json
 {
   "redis": { "host": "redis" },
   "storage": { "session_backend": "redis", "memory_backend": "sqlite" },
   "memory": {
-    "base_dir": "~/.pyclaw/memory",
+    "base_dir": "~/.unione/memory",
     "l1_max_entries": 30,
     "l1_max_chars": 3000,
     "l1_ttl_seconds": 2592000,
@@ -295,7 +295,7 @@ PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4
 | `port` | int | `6379` | Redis 端口 |
 | `password` | str / null | `null` | 密码; 没设留 `null` |
 | `url` | str | `""` | 直接给完整 URL (如 `redis://...`); 设了就忽略 host/port/password |
-| `keyPrefix` / `key_prefix` | str | `"pyclaw:"` | 所有 Redis key 的前缀 |
+| `keyPrefix` / `key_prefix` | str | `"unione:"` | 所有 Redis key 的前缀 |
 | `transcriptRetentionDays` / `transcript_retention_days` | int | `7` | 会话历史 Redis TTL (天) |
 
 ### `storage`
@@ -310,7 +310,7 @@ PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
-| `base_dir` | `~/.pyclaw/memory` | SQLite 文件目录 |
+| `base_dir` | `~/.unione/memory` | SQLite 文件目录 |
 | `l1_max_entries` | 30 | L1 Redis 工作记忆条数上限 |
 | `l1_max_chars` | 3000 | L1 单条最大字符数 |
 | `l1_ttl_seconds` | 2592000 | L1 TTL (30 天) |
@@ -412,7 +412,7 @@ PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4
 | `ttl_seconds` | 300 | session_key → worker_id 映射 TTL |
 | `heartbeat_interval` | 30 | worker 心跳间隔 |
 | `stale_threshold` | 90 | worker 多久没心跳算死 |
-| `forward_prefix` | `"pyclaw:forward:"` | PubSub 转发频道前缀 |
+| `forward_prefix` | `"unione:forward:"` | PubSub 转发频道前缀 |
 | `renewal_interval` | 60 | 映射续期间隔 |
 
 ### `evolution` + `evolution.curator`
@@ -439,7 +439,7 @@ PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
-| `default` | `~/.pyclaw/workspaces` | workspace 根目录 |
+| `default` | `~/.unione/workspaces` | workspace 根目录 |
 | `backend` | `"file"` | 当前唯一选项 |
 | `bootstrapFiles` / `bootstrap_files` | `["AGENTS.md"]` | 创建新 workspace 时复制的文件 |
 
@@ -449,9 +449,9 @@ PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4
 |---|---|---|
 | `workspaceSkillsDir` / `workspace_skills_dir` | `"skills"` | workspace 内技能目录 |
 | `projectAgentsSkillsDir` / `project_agents_skills_dir` | `".agents/skills"` | 项目级技能 |
-| `managedSkillsDir` / `managed_skills_dir` | `~/.pyclaw/skills` | ClawHub 安装的技能 |
+| `managedSkillsDir` / `managed_skills_dir` | `~/.unione/skills` | ClawHub 安装的技能 |
 | `personalAgentsSkillsDir` / `personal_agents_skills_dir` | `~/.agents/skills` | 用户级技能 |
-| `bundledSkillsDir` | null | 与 PyClaw 二进制一起打包的技能 |
+| `bundledSkillsDir` | null | 与 Unione 二进制一起打包的技能 |
 | `clawhubBaseUrl` | `https://clawhub.ai` | ClawHub API URL |
 | `maxSkillsInPrompt` | 150 | system prompt 最多列多少技能 |
 | `maxSkillsPromptChars` | 18000 | system prompt 技能段最大字符 |
@@ -473,14 +473,14 @@ PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4
 
 | 字段 | 环境变量 |
 |---|---|
-| `redis.host` | `PYCLAW_REDIS_HOST` |
-| `redis.port` | `PYCLAW_REDIS_PORT` |
-| `storage.session_backend` | `PYCLAW_STORAGE_SESSION_BACKEND` |
-| `memory.base_dir` | `PYCLAW_MEMORY_BASE_DIR` |
-| `agent.default_model` | `PYCLAW_AGENT_DEFAULT_MODEL` |
-| `server.host` | `PYCLAW_SERVER_HOST` |
-| `server.port` | `PYCLAW_SERVER_PORT` (或直接 `PORT`) |
-| `affinity.enabled` | `PYCLAW_AFFINITY_ENABLED` |
+| `redis.host` | `UNIONE_REDIS_HOST` |
+| `redis.port` | `UNIONE_REDIS_PORT` |
+| `storage.session_backend` | `UNIONE_STORAGE_SESSION_BACKEND` |
+| `memory.base_dir` | `UNIONE_MEMORY_BASE_DIR` |
+| `agent.default_model` | `UNIONE_AGENT_DEFAULT_MODEL` |
+| `server.host` | `UNIONE_SERVER_HOST` |
+| `server.port` | `UNIONE_SERVER_PORT` (或直接 `PORT`) |
+| `affinity.enabled` | `UNIONE_AFFINITY_ENABLED` |
 
 环境变量值会**覆盖** JSON 文件里的值。生产推荐: 把 secrets (jwtSecret / API key / 数据库密码) 放环境变量, 把行为类配置 (timeouts / quota / 模型列表) 放 JSON。
 
@@ -492,4 +492,4 @@ PyClaw 的招牌特性 — 4 层记忆 (L1 Redis 索引 + L2/L3 SQLite FTS5 + L4
 
 - [部署指南](./deployment.md) — `docker compose up` 一条命令跑起 3 实例集群
 - [架构决策](./architecture-decisions.md) — 配置项背后的设计理由 (D1-D26)
-- [`configs/pyclaw.example.json`](../../configs/pyclaw.example.json) — 完整可执行示例
+- [`configs/unione.example.json`](../../configs/unione.example.json) — 完整可执行示例
