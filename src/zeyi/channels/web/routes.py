@@ -192,6 +192,7 @@ async def get_messages(
             "content": e.content,
             "timestamp": e.timestamp,
             "tool_calls": e.tool_calls,
+            "metadata": e.metadata,
         }
         for e in page
     ]

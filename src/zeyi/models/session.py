@@ -57,6 +57,7 @@ class MessageEntry(SessionEntryBase):
     tool_calls: list[dict[str, Any]] | None = None
     tool_call_id: str | None = None
     partial: bool = False
+    metadata: dict[str, Any] | None = None
 
 
 class CompactionEntry(SessionEntryBase):

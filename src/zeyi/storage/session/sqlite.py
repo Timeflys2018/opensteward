@@ -48,6 +48,7 @@ _SCHEMA_SQL = [
         tool_calls_json TEXT,
         tool_call_id TEXT,
         partial INTEGER DEFAULT 0,
+        metadata_json TEXT,
         sort_order INTEGER NOT NULL,
         PRIMARY KEY (session_id, entry_id),
         FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
@@ -67,6 +68,11 @@ _SCHEMA_SQL = [
 ]
 
 
+_MIGRATION_SQL = [
+    "ALTER TABLE session_entries ADD COLUMN metadata_json TEXT",
+]
+
+
 class SqliteSessionStore:
     def __init__(self, db_path: Path) -> None:
         self._path = Path(db_path)
@@ -76,6 +82,11 @@ class SqliteSessionStore:
         self._conn.execute("PRAGMA foreign_keys=ON")
         for stmt in _SCHEMA_SQL:
             self._conn.execute(stmt)
+        for stmt in _MIGRATION_SQL:
+            try:
+                self._conn.execute(stmt)
+            except Exception:
+                pass
 
     async def load(self, session_id: str) -> SessionTree | None:
         def _load_sync() -> SessionTree | None:
@@ -103,7 +114,7 @@ class SqliteSessionStore:
 
             entry_cursor = self._conn.execute(
                 "SELECT entry_id, parent_id, timestamp, role, content_json, "
-                "tool_calls_json, tool_call_id, partial, sort_order "
+                "tool_calls_json, tool_call_id, partial, metadata_json, sort_order "
                 "FROM session_entries WHERE session_id = ? ORDER BY sort_order",
                 (session_id,),
             )
@@ -111,6 +122,7 @@ class SqliteSessionStore:
                 entry_id = erow[0]
                 content = json.loads(erow[4])
                 tool_calls = json.loads(erow[5]) if erow[5] else None
+                metadata = json.loads(erow[8]) if erow[8] else None
 
                 entry = MessageEntry(
                     id=entry_id,
@@ -121,6 +133,7 @@ class SqliteSessionStore:
                     tool_calls=tool_calls,
                     tool_call_id=erow[6],
                     partial=bool(erow[7]),
+                    metadata=metadata,
                 )
                 entries[entry_id] = entry
                 order.append(entry_id)
@@ -173,17 +186,19 @@ class SqliteSessionStore:
 
             content_json = json.dumps(entry.content, ensure_ascii=False)
             tool_calls_json = json.dumps(entry.tool_calls) if entry.tool_calls else None
+            metadata_json = json.dumps(entry.metadata, ensure_ascii=False) if entry.metadata else None
 
             self._conn.execute(
                 "INSERT INTO session_entries "
                 "(session_id, entry_id, parent_id, timestamp, role, content_json, "
-                "tool_calls_json, tool_call_id, partial, sort_order) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "tool_calls_json, tool_call_id, partial, metadata_json, sort_order) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(session_id, entry_id) DO UPDATE SET "
                 "parent_id=excluded.parent_id, timestamp=excluded.timestamp, "
                 "role=excluded.role, content_json=excluded.content_json, "
                 "tool_calls_json=excluded.tool_calls_json, "
                 "tool_call_id=excluded.tool_call_id, partial=excluded.partial, "
+                "metadata_json=excluded.metadata_json, "
                 "sort_order=excluded.sort_order",
                 (
                     session_id,
@@ -195,6 +210,7 @@ class SqliteSessionStore:
                     tool_calls_json,
                     getattr(entry, "tool_call_id", None),
                     1 if getattr(entry, "partial", False) else 0,
+                    metadata_json,
                     next_order,
                 ),
             )

@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useSessionStore } from '../stores/session'
 import { useChatStore } from '../stores/chat'
-import type { ContentBlock, Conversation, Message, ToolCallInfo, WSState } from '../types'
+import type { ContentBlock, Conversation, Message, MessageMetadata, ToolCallInfo, WSState } from '../types'
 
 interface SessionListResponse {
   id: string
@@ -24,6 +24,7 @@ interface MessageHistoryEntry {
   id?: string
   timestamp?: string
   tool_calls?: RawToolCall[] | null
+  metadata?: Record<string, unknown> | null
 }
 
 function normalizeContent(raw: unknown): string | ContentBlock[] {
@@ -93,12 +94,21 @@ export function useSessionLoader(token: string | null, wsState: WSState) {
                   status: 'done' as const,
                 }))
               : undefined
+          const rawMeta = e.metadata as Record<string, unknown> | null | undefined
+          const metadata: MessageMetadata | undefined = rawMeta?.usage
+            ? {
+                usage: rawMeta.usage as MessageMetadata['usage'],
+                model: (rawMeta.model as string | undefined) ?? undefined,
+                durationMs: (rawMeta.durationMs as number | undefined) ?? undefined,
+              }
+            : undefined
           return {
             id: e.id ?? `msg_${Math.random().toString(36).slice(2)}`,
             role: e.role === 'user' ? 'user' : 'assistant',
             content: normalizeContent(e.content),
             timestamp: e.timestamp ? new Date(e.timestamp).getTime() : Date.now(),
             toolCalls,
+            metadata,
           }
         })
         const local = useChatStore.getState().messagesByConv[convId] ?? []

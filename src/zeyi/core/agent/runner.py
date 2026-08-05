@@ -615,6 +615,14 @@ async def run_agent_stream(
                     timestamp=now_iso(),
                     role="assistant",
                     content=response.text,
+                    metadata={
+                        "usage": {
+                            "input": response.usage.input_tokens,
+                            "output": response.usage.output_tokens,
+                            "cache_creation": response.usage.cache_creation_input_tokens,
+                            "cache_read": response.usage.cache_read_input_tokens,
+                        },
+                    },
                 )
                 await _append(deps, tree, assistant_entry)
                 await deps.hooks.notify_response(
@@ -647,6 +655,14 @@ async def run_agent_stream(
                 role="assistant",
                 content=response.text,
                 tool_calls=response.tool_calls,
+                metadata={
+                    "usage": {
+                        "input": response.usage.input_tokens,
+                        "output": response.usage.output_tokens,
+                        "cache_creation": response.usage.cache_creation_input_tokens,
+                        "cache_read": response.usage.cache_read_input_tokens,
+                    },
+                },
             )
             await _append(deps, tree, assistant_entry)
             await deps.hooks.notify_response(
