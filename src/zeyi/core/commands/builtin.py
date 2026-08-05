@@ -257,18 +257,21 @@ async def cmd_model(args: str, ctx: CommandContext) -> None:
             tree.header.model_override if tree and tree.header.model_override else None
         ) or getattr(ctx.deps.llm, "default_model", "(unknown)")
 
-        lines = [f"🤖 当前模型: `{current}`", ""]
+        lines = [f"## 🤖 当前模型: `{current}`", ""]
         available_with_modalities = list_available_models_with_modalities(ctx.agent_settings)
         if available_with_modalities:
-            lines.append("可用模型:")
+            lines.append("| Provider | 模型 | 输入模态 |")
+            lines.append("| --- | --- | --- |")
             for provider, pairs in sorted(available_with_modalities.items()):
-                lines.append(f"  📦 {provider}")
+                first = True
                 for mid, modalities in pairs:
                     non_text_inputs = sorted(modalities.input - {"text"})
-                    tag = f" ({', '.join(non_text_inputs)})" if non_text_inputs else ""
-                    lines.append(f"    • {mid}{tag}")
+                    tag = ", ".join(non_text_inputs) if non_text_inputs else "text"
+                    provider_cell = f"📦 {provider}" if first else ""
+                    lines.append(f"| {provider_cell} | `{mid}` | {tag} |")
+                    first = False
         else:
-            lines.append("⚠️ 配置中尚未声明可用模型列表 (agent.providers.<name>.models)。")
+            lines.append("⚠️ 配置中尚未声明可用模型列表 (`agent.providers.<name>.models`)。")
         await ctx.reply("\n".join(lines))
         return
 

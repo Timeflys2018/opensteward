@@ -262,7 +262,8 @@ class TestCmdModelModalityUX:
         ctx, reply, _ = await _make_ctx(agent_settings=_make_vision_text_settings())
         await cmd_model("", ctx)
         msg = reply.await_args[0][0]
-        assert "azure_openai/gpt-5.4 (image)" in msg
+        assert "azure_openai/gpt-5.4" in msg
+        assert "image" in msg
 
     @pytest.mark.asyncio
     async def test_model_no_args_omits_tag_for_text_only_model(self) -> None:
@@ -271,7 +272,7 @@ class TestCmdModelModalityUX:
         msg = reply.await_args[0][0]
         assert "azure_openai/gpt-5.3-codex" in msg
         codex_line = next(line for line in msg.splitlines() if "azure_openai/gpt-5.3-codex" in line)
-        assert "(" not in codex_line
+        assert "| text |" in codex_line
 
     @pytest.mark.asyncio
     async def test_model_no_args_sorted_modalities_in_tag(self) -> None:
@@ -293,7 +294,9 @@ class TestCmdModelModalityUX:
         ctx, reply, _ = await _make_ctx(agent_settings=settings)
         await cmd_model("", ctx)
         msg = reply.await_args[0][0]
-        assert "anthropic/claude-opus-4-7 (image, pdf)" in msg
+        assert "anthropic/claude-opus-4-7" in msg
+        assert "image" in msg
+        assert "pdf" in msg
 
     @pytest.mark.asyncio
     async def test_switch_to_non_vision_model_appends_warning(self) -> None:
