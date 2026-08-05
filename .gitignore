@@ -21,9 +21,12 @@ openspec/
 DailyWork/
 .sisyphus/
 .superpowers/
+.omo/run-continuation/
+.omo/ulw-research/
 
 configs/pyclaw.json
 pyclaw.json
+configs/*.bak-*
 web/.vite/
 node_modules/
 logs/
