@@ -635,6 +635,12 @@ def find_config_file() -> Path | None:
 def load_settings() -> Settings:
     config_file = find_config_file()
     if config_file is None:
+        logging.getLogger("pyclaw.settings").info(
+            "No config file found (searched: %s). Using defaults. "
+            "To customize, create a config file or pass config= to AsyncPyClaw(). "
+            "See: https://github.com/Timeflys2018/pyclaw/blob/main/configs/pyclaw.example.json",
+            ", ".join(CONFIG_SEARCH_PATHS),
+        )
         return Settings()
     data = json.loads(config_file.read_text(encoding="utf-8"))
     return Settings.model_validate(data)
