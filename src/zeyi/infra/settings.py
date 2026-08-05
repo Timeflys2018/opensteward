@@ -354,7 +354,11 @@ class WebSettings(BaseSettings):
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:5173"], alias="corsOrigins"
     )
-    users: list[WebUserConfig] = Field(default_factory=list)
+    users: list[WebUserConfig] = Field(
+        default_factory=lambda: [
+            WebUserConfig(id="admin", password="changeme", role="admin", tier_default="yolo")
+        ]
+    )
 
     model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
 
