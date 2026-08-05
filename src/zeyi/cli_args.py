@@ -17,6 +17,7 @@ def parse_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
     `zeyi --port X` → port=X, cmd=None → starts webui on port X.
     """
     parser = argparse.ArgumentParser(prog="zeyi", description="Zeyi AI Agent — start web UI")
+    parser.add_argument("-V", "--version", action="store_true", help="Show version and exit")
     sub = parser.add_subparsers(dest="cmd")
 
     p_webui = sub.add_parser("webui", help="Start web server + UI (default behavior)")
@@ -26,4 +27,10 @@ def parse_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("-p", "--port", type=int, default=None)
     parser.add_argument("--host", default=None)
 
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if getattr(args, "version", False):
+        from importlib.metadata import version
+
+        print(f"zeyi {version('zeyi')}")
+        raise SystemExit(0)
+    return args
