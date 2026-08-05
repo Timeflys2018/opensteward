@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import signal
 from pathlib import Path
 from typing import Any
@@ -381,6 +382,7 @@ def register_tier2_builtin_tools(
     web_fetch_settings: Any,
     *,
     mcp_manager: Any = None,
+    office_read_settings: Any = None,
 ) -> None:
     if getattr(builtin_tool_settings, "web_fetch_enabled", True):
         from pyclaw.core.agent.tools.web_fetch import WebFetchTool
@@ -401,3 +403,17 @@ def register_tier2_builtin_tools(
         from pyclaw.core.agent.tools.fetch_mcp_resource import FetchMcpResourceTool
 
         registry.register(FetchMcpResourceTool(mcp_manager))
+    if (
+        getattr(builtin_tool_settings, "office_read_enabled", False)
+        and office_read_settings is not None
+    ):
+        try:
+            from pyclaw.core.agent.tools.office_read import OfficeReadTool
+
+            registry.register(OfficeReadTool(office_read_settings, resolver))
+        except ImportError:
+            logging.getLogger(__name__).warning(
+                "office_read_enabled is true but markitdown is not installed. "
+                "Install with: pip install 'pyclaw[office]'. "
+                "Skipping office_read tool registration."
+            )

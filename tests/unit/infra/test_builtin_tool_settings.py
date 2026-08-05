@@ -1,5 +1,6 @@
 from pyclaw.infra.settings import (
     BuiltinToolSettings,
+    OfficeReadSettings,
     Settings,
     SkillSettings,
     WebFetchSettings,
@@ -19,6 +20,9 @@ class TestBuiltinToolSettingsDefaults:
     def test_fetch_mcp_resource_enabled_default_false(self):
         assert BuiltinToolSettings().fetch_mcp_resource_enabled is False
 
+    def test_office_read_enabled_default_false(self):
+        assert BuiltinToolSettings().office_read_enabled is False
+
 
 class TestBuiltinToolSettingsAlias:
     def test_camel_case_alias_parsing(self):
@@ -28,12 +32,14 @@ class TestBuiltinToolSettingsAlias:
                 "grepEnabled": False,
                 "globEnabled": False,
                 "fetchMcpResourceEnabled": True,
+                "officeReadEnabled": True,
             }
         )
         assert s.web_fetch_enabled is False
         assert s.grep_enabled is False
         assert s.glob_enabled is False
         assert s.fetch_mcp_resource_enabled is True
+        assert s.office_read_enabled is True
 
     def test_snake_case_also_accepted(self):
         s = BuiltinToolSettings.model_validate(
@@ -41,6 +47,43 @@ class TestBuiltinToolSettingsAlias:
         )
         assert s.web_fetch_enabled is False
         assert s.fetch_mcp_resource_enabled is True
+
+    def test_office_read_snake_case_accepted(self):
+        s = BuiltinToolSettings.model_validate(
+            {"office_read_enabled": True}
+        )
+        assert s.office_read_enabled is True
+
+
+class TestOfficeReadSettingsDefaults:
+    def test_default_max_chars(self):
+        assert OfficeReadSettings().max_chars == 200_000
+
+    def test_default_allowed_extensions(self):
+        assert OfficeReadSettings().allowed_extensions == [".docx", ".xlsx", ".pptx"]
+
+
+class TestOfficeReadSettingsAlias:
+    def test_camel_case_alias_parsing(self):
+        s = OfficeReadSettings.model_validate(
+            {
+                "maxChars": 50_000,
+                "allowedExtensions": [".docx"],
+            }
+        )
+        assert s.max_chars == 50_000
+        assert s.allowed_extensions == [".docx"]
+
+
+class TestOfficeReadSettingsValidation:
+    def test_max_chars_must_be_positive(self):
+        import pytest
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError):
+            OfficeReadSettings(max_chars=0)
+        with pytest.raises(ValidationError):
+            OfficeReadSettings(max_chars=-1)
 
 
 class TestWebFetchSettingsDefaults:
@@ -123,11 +166,18 @@ class TestSettingsRootMounting:
         assert isinstance(s.builtin_tools, BuiltinToolSettings)
         assert s.builtin_tools.web_fetch_enabled is True
         assert s.builtin_tools.fetch_mcp_resource_enabled is False
+        assert s.builtin_tools.office_read_enabled is False
 
     def test_default_settings_includes_web_fetch(self):
         s = Settings()
         assert isinstance(s.web_fetch, WebFetchSettings)
         assert s.web_fetch.allowed_schemes == ["https"]
+
+    def test_default_settings_includes_office_read(self):
+        s = Settings()
+        assert isinstance(s.office_read, OfficeReadSettings)
+        assert s.office_read.max_chars == 200_000
+        assert s.office_read.allowed_extensions == [".docx", ".xlsx", ".pptx"]
 
     def test_root_alias_builtin_tools_camel_case(self):
         s = Settings.model_validate(
@@ -135,10 +185,14 @@ class TestSettingsRootMounting:
                 "builtinTools": {
                     "webFetchEnabled": False,
                     "fetchMcpResourceEnabled": True,
+                    "officeReadEnabled": True,
                 },
                 "webFetch": {"timeoutSeconds": 10.0},
+                "officeRead": {"maxChars": 50_000},
             }
         )
         assert s.builtin_tools.web_fetch_enabled is False
         assert s.builtin_tools.fetch_mcp_resource_enabled is True
+        assert s.builtin_tools.office_read_enabled is True
         assert s.web_fetch.timeout_seconds == 10.0
+        assert s.office_read.max_chars == 50_000
