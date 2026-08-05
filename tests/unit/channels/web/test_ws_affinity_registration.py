@@ -31,7 +31,7 @@ class TestWsEndpointSourceContract:
     def test_websocket_endpoint_imports_and_uses_force_claim(self) -> None:
         import inspect
 
-        import unione.channels.web.websocket as ws_module
+        import zeyi.channels.web.websocket as ws_module
 
         source = inspect.getsource(ws_module.websocket_endpoint)
 
@@ -44,7 +44,7 @@ class TestWsEndpointSourceContract:
     def test_force_claim_failure_is_caught(self) -> None:
         import inspect
 
-        import unione.channels.web.websocket as ws_module
+        import zeyi.channels.web.websocket as ws_module
 
         source = inspect.getsource(ws_module.websocket_endpoint)
         force_claim_idx = source.find("force_claim")

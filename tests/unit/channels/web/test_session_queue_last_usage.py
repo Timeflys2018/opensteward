@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.channels.web.chat import SessionQueue
+from zeyi.channels.web.chat import SessionQueue
 
 
 def test_last_usage_unset_returns_none() -> None:

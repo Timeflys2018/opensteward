@@ -20,17 +20,17 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.llm import LLMClient, LLMError, LLMStreamChunk
-from unione.core.agent.runner import (
+from zeyi.core.agent.llm import LLMClient, LLMError, LLMStreamChunk
+from zeyi.core.agent.runner import (
     AgentRunnerDeps,
     RunRequest,
     run_agent_stream,
 )
-from unione.core.agent.runtime_util import AgentAbortedError, AgentTimeoutError
-from unione.core.agent.tools.registry import ToolRegistry
-from unione.core.context_engine import DefaultContextEngine
-from unione.core.hooks import HookRegistry
-from unione.models import (
+from zeyi.core.agent.runtime_util import AgentAbortedError, AgentTimeoutError
+from zeyi.core.agent.tools.registry import ToolRegistry
+from zeyi.core.context_engine import DefaultContextEngine
+from zeyi.core.hooks import HookRegistry
+from zeyi.models import (
     AgentRunConfig,
     CompactionConfig,
     ErrorEvent,
@@ -38,7 +38,7 @@ from unione.models import (
     SessionHeader,
     SessionTree,
 )
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 def _make_deps(llm: LLMClient, store: InMemorySessionStore) -> AgentRunnerDeps:
@@ -376,7 +376,7 @@ async def test_persist_helper_exception_does_not_block_error_event(tmp_path, cap
     deps = _make_deps(_AbortMidStreamLLM(abort_event), store)
 
     events: list[Any] = []
-    with caplog.at_level(logging.WARNING, logger="unione.core.agent.runner"):
+    with caplog.at_level(logging.WARNING, logger="zeyi.core.agent.runner"):
         async for evt in run_agent_stream(
             _request("ses-redis-down"),
             deps,

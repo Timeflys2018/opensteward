@@ -1,10 +1,10 @@
 # Upstream OpenClaw Compaction Subsystem — Audit Reference
 
-Source: `github.com/openclaw/openclaw` HEAD `388019f5b6` (synced at `~/CascadeProjects/selfLearning/openclaw`). This document is the reference for Unione's `harden-agent-core` change.
+Source: `github.com/openclaw/openclaw` HEAD `388019f5b6` (synced at `~/CascadeProjects/selfLearning/openclaw`). This document is the reference for Zeyi's `harden-agent-core` change.
 
 ## Scope
 
-Upstream has ~22 files dedicated to compaction across `src/agents/pi-embedded-runner/` and `src/agents/`. Unione currently has a single `compaction.py` file with a naive cut-point + LLM-summary implementation. This document lists every upstream concept that Unione should evaluate.
+Upstream has ~22 files dedicated to compaction across `src/agents/pi-embedded-runner/` and `src/agents/`. Zeyi currently has a single `compaction.py` file with a naive cut-point + LLM-summary implementation. This document lists every upstream concept that Zeyi should evaluate.
 
 ## Lifecycle Overview
 
@@ -134,18 +134,18 @@ Beyond messages, compaction needs:
 - Trigger metadata: "budget" | "overflow" | "manual", force, attempt, maxAttempts
 - External AbortSignal
 
-## What Does NOT Translate to Unione
+## What Does NOT Translate to Zeyi
 
 | Upstream Feature | Why It Doesn't Translate |
 |------------------|--------------------------|
-| pi-coding-agent DAG session (entries with parentId) | Unione uses flat message list in Redis/file |
+| pi-coding-agent DAG session (entries with parentId) | Zeyi uses flat message list in Redis/file |
 | CommandLane global/session queueing | Replaced by Redis distributed lock scoping |
-| `session.compact()` / `session.abortCompaction()` | Unione must implement LLM summarization + abort itself |
-| Agent harness delegation | Unione doesn't have agent harnesses |
+| `session.compact()` / `session.abortCompaction()` | Zeyi must implement LLM summarization + abort itself |
+| Agent harness delegation | Zeyi doesn't have agent harnesses |
 | MCP/LSP tool runtimes during compaction | Compaction doesn't need live tools |
-| Successor transcript (file-based) | Unione: equivalent is Redis key rotation / entry pruning |
+| Successor transcript (file-based) | Zeyi: equivalent is Redis key rotation / entry pruning |
 
-## Portable Concepts (Unione Should Adopt)
+## Portable Concepts (Zeyi Should Adopt)
 
 Prioritized for `harden-agent-core` implementation:
 

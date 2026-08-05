@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.core.agent.tools.memorize import MemorizeTool, _derive_session_key
-from unione.core.agent.tools.registry import ToolContext
-from unione.models import MessageEntry, now_iso
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.core.agent.tools.memorize import MemorizeTool, _derive_session_key
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.models import MessageEntry, now_iso
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 async def _build_session_with_tool_use(

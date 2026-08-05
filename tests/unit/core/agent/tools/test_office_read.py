@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from unione.core.agent.tools.office_read import OfficeReadTool
-from unione.core.agent.tools.registry import ToolContext
-from unione.core.agent.tools.workspace import WorkspaceResolver
-from unione.infra.settings import OfficeReadSettings
-from unione.models import WorkspaceConfig
+from zeyi.core.agent.tools.office_read import OfficeReadTool
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.core.agent.tools.workspace import WorkspaceResolver
+from zeyi.infra.settings import OfficeReadSettings
+from zeyi.models import WorkspaceConfig
 
 
 def _ctx(tmp_path: Path) -> ToolContext:

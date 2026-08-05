@@ -4,7 +4,7 @@ Spec anchor: spec.md "Per-user tier default as the third precedence layer"
 
 Precedence (highest to lowest):
 1. Per-message override (msg.tier_override)
-2. Per-sessionKey override (Redis unione:feishu:tier:{sessionKey})
+2. Per-sessionKey override (Redis zeyi:feishu:tier:{sessionKey})
 3. Per-user UserProfile.tier_default
 4. Channel deployment default (settings.default_permission_tier)
 
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from unione.auth.tier_resolution import resolve_effective_tier
+from zeyi.auth.tier_resolution import resolve_effective_tier
 
 
 class TestPrecedenceLayer1MessageWins:

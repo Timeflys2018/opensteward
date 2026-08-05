@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from unione.core.commands.builtin import register_builtin_commands
-from unione.core.commands.registry import CommandRegistry
-from unione.core.commands.spec import ALL_CHANNELS
-from unione.core.commands.steering import cmd_btw, cmd_steer
+from zeyi.core.commands.builtin import register_builtin_commands
+from zeyi.core.commands.registry import CommandRegistry
+from zeyi.core.commands.spec import ALL_CHANNELS
+from zeyi.core.commands.steering import cmd_btw, cmd_steer
 
 
 def test_steer_registered_with_steering_category():

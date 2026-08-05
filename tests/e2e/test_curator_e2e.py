@@ -10,34 +10,34 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.curator import (
+from zeyi.core.curator import (
     CURATOR_CYCLE_LOCK_KEY,
     CURATOR_LAST_RUN_KEY,
     CURATOR_LOCK_KEY,
     create_curator_loop,
 )
-from unione.infra.settings import CuratorSettings
-from unione.infra.task_manager import TaskManager
-from unione.storage.lock.redis import RedisLockManager
-from unione.storage.memory.base import MemoryEntry
-from unione.storage.memory.composite import CompositeMemoryStore
-from unione.storage.memory.redis_index import RedisL1Index
-from unione.storage.memory.sqlite import SqliteMemoryBackend
+from zeyi.infra.settings import CuratorSettings
+from zeyi.infra.task_manager import TaskManager
+from zeyi.storage.lock.redis import RedisLockManager
+from zeyi.storage.memory.base import MemoryEntry
+from zeyi.storage.memory.composite import CompositeMemoryStore
+from zeyi.storage.memory.redis_index import RedisL1Index
+from zeyi.storage.memory.sqlite import SqliteMemoryBackend
 
 # ---------------------------------------------------------------------------
 # Skip guard
 # ---------------------------------------------------------------------------
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("UNIONE_TEST_REDIS_HOST"),
-    reason="UNIONE_TEST_REDIS_HOST not set — skipping curator E2E",
+    not os.environ.get("ZEYI_TEST_REDIS_HOST"),
+    reason="ZEYI_TEST_REDIS_HOST not set — skipping curator E2E",
 )
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
 
-KEY_PREFIX = "unione_test_curator:"
+KEY_PREFIX = "zeyi_test_curator:"
 SESSION_KEY = "test_curator_session"
 
 
@@ -45,9 +45,9 @@ SESSION_KEY = "test_curator_session"
 async def redis_client():
     import redis.asyncio as aioredis
 
-    host = os.environ.get("UNIONE_TEST_REDIS_HOST", "localhost")
-    port = int(os.environ.get("UNIONE_TEST_REDIS_PORT", "6379"))
-    password = os.environ.get("UNIONE_TEST_REDIS_PASSWORD") or None
+    host = os.environ.get("ZEYI_TEST_REDIS_HOST", "localhost")
+    port = int(os.environ.get("ZEYI_TEST_REDIS_PORT", "6379"))
+    password = os.environ.get("ZEYI_TEST_REDIS_PASSWORD") or None
     client = aioredis.Redis(host=host, port=port, password=password, decode_responses=True)
     try:
         await client.ping()
@@ -59,7 +59,7 @@ async def redis_client():
     await client.delete(
         CURATOR_LOCK_KEY,
         CURATOR_LAST_RUN_KEY,
-        f"unione:{CURATOR_CYCLE_LOCK_KEY}",
+        f"zeyi:{CURATOR_CYCLE_LOCK_KEY}",
     )
     # Cleanup L1 keys with our test prefix
     keys = await client.keys(f"{KEY_PREFIX}*")
@@ -102,7 +102,7 @@ def short_settings():
 
 @pytest.fixture
 def lock_manager(redis_client):
-    return RedisLockManager(redis_client, key_prefix="unione:")
+    return RedisLockManager(redis_client, key_prefix="zeyi:")
 
 
 @pytest.fixture
@@ -187,7 +187,7 @@ async def test_curator_loop_archives_expired_entries(
     # 6. Verify: procedure is archived in DB
     import apsw
 
-    from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+    from zeyi.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
     db_name = SESSION_KEY.replace(":", "_") + ".db"
     db_path = tmp_path / db_name
@@ -243,7 +243,7 @@ async def test_forget_via_composite_store(tmp_path: Path, redis_client, l1_index
     # 6. Verify: raw SQL shows status='archived' and archive_reason matches
     import apsw
 
-    from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+    from zeyi.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
     db_name = SESSION_KEY.replace(":", "_") + ".db"
     db_path = tmp_path / db_name
@@ -301,7 +301,7 @@ async def test_curator_preserves_fresh_entries(
     # 4. Verify: procedure still active
     import apsw
 
-    from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+    from zeyi.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
     db_name = SESSION_KEY.replace(":", "_") + ".db"
     db_path = tmp_path / db_name
@@ -356,7 +356,7 @@ async def test_curator_lock_prevents_concurrent_execution(
 
     import apsw
 
-    from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+    from zeyi.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
     db_name = SESSION_KEY.replace(":", "_") + ".db"
     db_path = tmp_path / db_name

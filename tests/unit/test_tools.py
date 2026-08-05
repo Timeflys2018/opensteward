@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from unione.tools import FunctionTool, _infer_schema, tool
+from zeyi.tools import FunctionTool, _infer_schema, tool
 
 
 class TestSchemaInference:
@@ -149,7 +149,7 @@ def read_tool_class(t: FunctionTool) -> str:
 
 
 def _mock_context() -> Any:
-    from unione.core.agent.tools.registry import ToolContext
+    from zeyi.core.agent.tools.registry import ToolContext
     from pathlib import Path
 
     return ToolContext(

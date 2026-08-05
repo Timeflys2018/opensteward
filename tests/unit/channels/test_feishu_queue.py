@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from unione.channels.feishu.queue import FeishuQueueRegistry
-from unione.infra.task_manager import TaskManager
+from zeyi.channels.feishu.queue import FeishuQueueRegistry
+from zeyi.infra.task_manager import TaskManager
 
 
 @pytest.fixture

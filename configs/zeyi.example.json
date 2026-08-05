@@ -1,0 +1,262 @@
+{
+  "server": { "host": "0.0.0.0", "port": 8000 },
+  "redis": {
+    "enabled": false,
+    "host": "localhost",
+    "port": 6379,
+    "password": null,
+    "keyPrefix": "zeyi:",
+    "transcriptRetentionDays": 7
+  },
+  "_comment_redis": "Set enabled=true for multi-worker deployment with shared L1 memory, distributed Curator lock, and Redis sessions. Single-process dev: leave disabled — full 4-layer memory works on local SQLite/in-memory. session_backend='redis' implicitly enables Redis for backward compat.",
+  "_comment_affinity": "Session Affinity Gateway (Sprint 8). Set enabled=true for multi-worker active-active deployment. Single-worker dev: leave disabled.",
+  "affinity": { "enabled": false },
+  "storage": { "session_backend": "memory", "memory_backend": "sqlite", "lock_backend": "file" },
+  "_comment_storage": "session_backend: 'memory' (volatile, default) | 'sqlite' (persistent, no Redis needed) | 'redis' (distributed, requires redis.enabled=true). For single-process with session persistence, use 'sqlite'.",
+  "_comment_admin_user_ids": "Optional list of user IDs (web user.id or feishu openId) granted admin role globally. Per-channel users[].role='admin' takes precedence.",
+  "admin_user_ids": [],
+  "memory": {
+    "base_dir": "~/.zeyi/memory",
+    "l1_max_entries": 30,
+    "l1_max_chars": 3000,
+    "l1_ttl_seconds": 2592000,
+    "search_l2_quota": 3,
+    "search_l3_quota": 2,
+    "search_fts_min_query_chars": 3,
+    "archive_max_results": 5,
+    "archive_min_similarity": 0.5,
+    "archive_min_results": 1,
+    "archive_enabled": true
+  },
+  "embedding": {
+    "model": "",
+    "apiKey": "",
+    "baseURL": "",
+    "dimensions": 4096
+  },
+  "agent": {
+    "default_model": "gpt-4o",
+    "default_provider": null,
+    "unknown_prefix_policy": "fail",
+    "providers": {
+      "anthropic": {
+        "apiKey": null,
+        "baseURL": null,
+        "prefixes": ["anthropic"],
+        "models": {
+          "anthropic/ppio/pa/claude-sonnet-4-6": { "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] } },
+          "anthropic/ppio/pa/claude-opus-4-7":   { "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] } }
+        }
+      },
+      "openai": {
+        "apiKey": null,
+        "baseURL": null,
+        "prefixes": ["openai", "azure_openai", "minimax", "zhipuai", "xiaomi", "moonshot", "volcengine_maas", "deepseek"],
+        "models": {
+          "azure_openai/gpt-5.4":         { "modalities": { "input": ["text", "image"], "output": ["text"] } },
+          "azure_openai/gpt-5.4-pro":     { "modalities": { "input": ["text", "image"], "output": ["text"] } },
+          "azure_openai/gpt-5.3-codex":   { "modalities": { "input": ["text"],          "output": ["text"] } },
+          "azure_openai/gpt-4o":          { "modalities": { "input": ["text", "image"], "output": ["text"] } },
+          "azure_openai/gpt-4o-mini":     { "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        }
+      },
+      "gemini": {
+        "apiKey": null,
+        "baseURL": null,
+        "prefixes": ["gemini", "vertex_ai"],
+        "models": {
+          "vertex_ai/gemini-2.5-pro":   { "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] } },
+          "vertex_ai/gemini-2.5-flash": { "modalities": { "input": ["text", "image"],        "output": ["text"] } }
+        }
+      }
+    },
+    "max_iterations": 50,
+    "max_context_tokens": 200000,
+    "promptBudget": {
+      "system_zone_tokens": 4096,
+      "dynamic_zone_tokens": 4096,
+      "output_reserve_tokens": null,
+      "output_reserve_ratio": 0.3
+    },
+    "timeouts": {
+      "run_seconds": 300.0,
+      "idle_seconds": 60.0,
+      "tool_seconds": 120.0,
+      "compaction_seconds": 900.0
+    },
+    "retry": {
+      "planning_only_limit": 1,
+      "reasoning_only_limit": 2,
+      "empty_response_limit": 1,
+      "unknown_tool_threshold": 3
+    },
+    "compaction": {
+      "model": null,
+      "historyThreshold": 0.8,
+      "keep_recent_tokens": 20000,
+      "timeout_seconds": 900.0,
+      "truncate_after_compaction": false
+    },
+    "tools": { "max_output_chars": 25000, "enable_output_compression": true, "bash_approval_mode": "smart" }
+  },
+  "workspaces": { "default": "~/.zeyi/workspaces", "backend": "file", "bootstrapFiles": ["AGENTS.md"] },
+  "skills": {
+    "workspaceSkillsDir": "skills",
+    "projectAgentsSkillsDir": ".agents/skills",
+    "projectClaudeSkillsDir": ".claude/skills",
+    "managedSkillsDir": "~/.zeyi/skills",
+    "personalAgentsSkillsDir": "~/.agents/skills",
+    "personalClaudeSkillsDir": "~/.claude/skills",
+    "bundledSkillsDir": null,
+    "clawhubBaseUrl": "https://clawhub.ai",
+    "maxSkillsInPrompt": 150,
+    "maxSkillsPromptChars": 18000,
+    "maxSkillFileBytes": 256000,
+    "maxCandidatesPerRoot": 300,
+    "maxSkillsLoadedPerSource": 200,
+    "progressiveDisclosure": true
+  },
+  "builtinTools": {
+    "webFetchEnabled": true,
+    "grepEnabled": true,
+    "globEnabled": true,
+    "fetchMcpResourceEnabled": false
+  },
+  "webFetch": {
+    "timeoutSeconds": 30.0,
+    "maxChars": 200000,
+    "allowedSchemes": ["https"],
+    "allowedDomains": []
+  },
+  "evolution": {
+    "enabled": true,
+    "extraction_model": null,
+    "max_candidates": 100,
+    "minToolCallsForExtraction": 2,
+    "dedupOverlapThreshold": 0.6,
+    "maxSopsPerExtraction": 5,
+    "descriptionMaxChars": 150,
+    "procedureMaxChars": 5000,
+    "curator": {
+      "enabled": true,
+      "checkIntervalSeconds": 3600,
+      "intervalSeconds": 604800,
+      "staleAfterDays": 30,
+      "archiveAfterDays": 90,
+      "graduationEnabled": true,
+      "graduationMode": "template",
+      "graduationModel": null,
+      "promotionMinUseCount": 5,
+      "promotionMinDays": 7,
+      "llmReviewEnabled": false,
+      "llmReviewModel": null,
+      "llmReviewIntervalSeconds": 1209600,
+      "llmReviewActions": ["promote"],
+      "llmReviewMaxBatch": 20
+    }
+  },
+  "channels": {
+    "feishu": {
+      "enabled": false,
+      "appId": "",
+      "appSecret": "",
+      "sessionScope": "chat",
+      "groupContext": "recent",
+      "groupContextSize": 20,
+      "idleMinutes": 0,
+      "_comment_users_and_tier": "Sprint 3 multi-user permission features. Mirrors web.users structure. Empty users[] = single-tenant mode (whole bot uses defaultPermissionTier).",
+      "defaultPermissionTier": "approval",
+      "users": [
+        {
+          "openId": "ou_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "role": "admin",
+          "tier_default": "yolo"
+        },
+        {
+          "openId": "ou_yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+          "role": "member",
+          "tier_default": "read-only"
+        }
+      ],
+      "streaming": {
+        "printFrequencyMs": 50,
+        "printStep": 2,
+        "printStrategy": "fast",
+        "summary": "",
+        "throttleMs": 100
+      }
+    },
+    "web": {
+      "enabled": false,
+      "jwtSecret": "change-me-in-production",
+      "adminToken": "admin-secret",
+      "heartbeatInterval": 30,
+      "pongTimeout": 10,
+      "maxConnectionsPerUser": 3,
+      "toolsRequiringApproval": ["bash", "write"],
+      "allowedTools": ["read"],
+      "corsOrigins": ["http://localhost:5173"],
+      "users": [
+        {
+          "id": "admin",
+          "password": "changeme",
+          "role": "admin",
+          "tierDefault": "yolo"
+        },
+        {
+          "id": "alice",
+          "password": "changeme",
+          "role": "member",
+          "tierDefault": "read-only",
+          "toolsRequiringApproval": ["bash"]
+        }
+      ]
+    }
+  },
+  "sandbox": {
+    "policy": "none",
+    "productionRequireSandbox": false,
+    "defaultFilesystem": {
+      "allowWrite": ["~/.zeyi/workspaces"],
+      "denyRead": ["~/.ssh", "~/.aws", "~/.config"],
+      "denyWrite": []
+    },
+    "defaultNetwork": {
+      "allowedDomains": ["api.anthropic.com"],
+      "deniedDomains": ["169.254.169.254"]
+    },
+    "defaultEnvAllowlist": []
+  },
+  "mcp": {
+    "enabled": false,
+    "servers": {
+      "filesystem": {
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-filesystem", "/Users/me/projects"],
+        "trust_annotations": true,
+        "connect_timeout_seconds": 30.0,
+        "call_timeout_seconds": 60.0
+      },
+      "github": {
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-github"],
+        "env": {"GITHUB_TOKEN": "{env:GITHUB_TOKEN}"},
+        "trust_annotations": true
+      },
+      "untrusted_thing": {
+        "command": "uvx",
+        "args": ["some-community-mcp-server"],
+        "trust_annotations": false,
+        "forced_tool_class": "write",
+        "forced_tier": "approval"
+      },
+      "office-cli": {
+        "command": "officecli",
+        "args": ["mcp"],
+        "trust_annotations": true,
+        "connect_timeout_seconds": 30.0,
+        "call_timeout_seconds": 120.0
+      }
+    }
+  }
+}

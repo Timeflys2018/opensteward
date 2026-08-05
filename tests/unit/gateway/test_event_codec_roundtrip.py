@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from unione.gateway.event_codec import reconstruct_feishu_event
+from zeyi.gateway.event_codec import reconstruct_feishu_event
 
 
 @pytest.fixture
@@ -35,7 +35,7 @@ class TestSerializeRoundTrip:
     def test_lark_oapi_event_round_trip_via_serialize(self, feishu_payload: dict) -> None:
         from lark_oapi.api.im.v1.model.p2_im_message_receive_v1 import P2ImMessageReceiveV1
 
-        from unione.channels.feishu.handler import serialize_event
+        from zeyi.channels.feishu.handler import serialize_event
 
         original = P2ImMessageReceiveV1(feishu_payload)
         wire = serialize_event(original)
@@ -61,7 +61,7 @@ class TestSerializeRoundTrip:
     ) -> None:
         from lark_oapi.api.im.v1.model.p2_im_message_receive_v1 import P2ImMessageReceiveV1
 
-        from unione.channels.feishu.handler import build_session_key, serialize_event
+        from zeyi.channels.feishu.handler import build_session_key, serialize_event
 
         original = P2ImMessageReceiveV1(feishu_payload)
         wire = serialize_event(original)
@@ -76,7 +76,7 @@ class TestSerializeRoundTrip:
 
 class TestSerializeNonPydanticObject:
     def test_to_jsonable_handles_nested_objects(self) -> None:
-        from unione.channels.feishu.handler import _to_jsonable
+        from zeyi.channels.feishu.handler import _to_jsonable
 
         class Inner:
             def __init__(self) -> None:
@@ -93,13 +93,13 @@ class TestSerializeNonPydanticObject:
         assert "_private" not in result["inner"]
 
     def test_to_jsonable_handles_dict_with_non_str_keys(self) -> None:
-        from unione.channels.feishu.handler import _to_jsonable
+        from zeyi.channels.feishu.handler import _to_jsonable
 
         result = _to_jsonable({1: "a", "b": 2})
         assert result == {"1": "a", "b": 2}
 
     def test_to_jsonable_handles_bytes(self) -> None:
-        from unione.channels.feishu.handler import _to_jsonable
+        from zeyi.channels.feishu.handler import _to_jsonable
 
         result = _to_jsonable(b"hello")
         assert result == "hello"

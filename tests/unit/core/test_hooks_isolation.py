@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from unione.core.hooks import (
+from zeyi.core.hooks import (
     HookRegistry,
     PromptBuildContext,
     PromptBuildResult,
@@ -24,7 +24,7 @@ from unione.core.hooks import (
 )
 
 if TYPE_CHECKING:
-    from unione.core.agent.run_control import RunControl
+    from zeyi.core.agent.run_control import RunControl
 
 
 def _make_ctx() -> PromptBuildContext:

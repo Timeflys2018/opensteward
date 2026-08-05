@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.core.agent.approval_gate import _is_read_command, _is_bash_smart_override, _PerCallEval
+from zeyi.core.agent.approval_gate import _is_read_command, _is_bash_smart_override, _PerCallEval
 
 
 class TestIsReadCommand:

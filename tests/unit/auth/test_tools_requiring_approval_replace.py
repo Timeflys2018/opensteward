@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import pytest
 
-from unione.auth.profile import UserProfile
-from unione.auth.tools_requiring_approval import resolve_tools_requiring_approval
+from zeyi.auth.profile import UserProfile
+from zeyi.auth.tools_requiring_approval import resolve_tools_requiring_approval
 
 
 class TestUserOverrideReplacesChannelDefault:

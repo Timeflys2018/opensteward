@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.core.curator_state import CuratorStateStore
+from zeyi.core.curator_state import CuratorStateStore
 
 
 class TestCuratorStateStoreWrites:
@@ -28,7 +28,7 @@ class TestCuratorStateStoreWrites:
 
         redis.set.assert_awaited_once()
         args = redis.set.await_args.args
-        assert args[0] == "unione:curator:last_run_at"
+        assert args[0] == "zeyi:curator:last_run_at"
         float(args[1])
 
     @pytest.mark.asyncio
@@ -40,7 +40,7 @@ class TestCuratorStateStoreWrites:
 
         redis.set.assert_awaited_once()
         args = redis.set.await_args.args
-        assert args[0] == "unione:curator:llm_review_last_run_at"
+        assert args[0] == "zeyi:curator:llm_review_last_run_at"
         value = args[1]
         assert isinstance(value, str)
         parsed = int(value)
@@ -59,7 +59,7 @@ class TestCuratorStateStoreReads:
         result = await store.get_last_scan_at()
 
         assert result is None
-        redis.get.assert_awaited_once_with("unione:curator:last_run_at")
+        redis.get.assert_awaited_once_with("zeyi:curator:last_run_at")
 
     @pytest.mark.asyncio
     async def test_get_last_scan_at_parses_float_string(self) -> None:
@@ -90,7 +90,7 @@ class TestCuratorStateStoreReads:
         result = await store.get_last_review_at()
 
         assert result is None
-        redis.get.assert_awaited_once_with("unione:curator:llm_review_last_run_at")
+        redis.get.assert_awaited_once_with("zeyi:curator:llm_review_last_run_at")
 
     @pytest.mark.asyncio
     async def test_get_last_review_at_parses_int_string(self) -> None:
@@ -159,5 +159,5 @@ class TestCuratorStateStoreAPI:
         """Legacy top-level constants remain re-exportable; but this class
         owns the canonical value internally so external modules cannot write
         via these specific attribute paths."""
-        assert CuratorStateStore._LAST_RUN_KEY == "unione:curator:last_run_at"
-        assert CuratorStateStore._LLM_REVIEW_KEY == "unione:curator:llm_review_last_run_at"
+        assert CuratorStateStore._LAST_RUN_KEY == "zeyi:curator:last_run_at"
+        assert CuratorStateStore._LLM_REVIEW_KEY == "zeyi:curator:llm_review_last_run_at"

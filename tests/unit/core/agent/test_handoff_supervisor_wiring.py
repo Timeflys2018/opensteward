@@ -7,17 +7,17 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.handoff_store import PendingHandoffStore
-from unione.core.agent.handoff_supervisor import HandoffSupervisor
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.handoff_store import PendingHandoffStore
+from zeyi.core.agent.handoff_supervisor import HandoffSupervisor
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.core.agent.subagent.executor import SubAgentExecutor
-from unione.core.agent.subagent.tool import SubAgentTool
-from unione.infra.settings import SubAgentSettings
-from unione.models import TextBlock, ToolResult
+from zeyi.core.agent.subagent.executor import SubAgentExecutor
+from zeyi.core.agent.subagent.tool import SubAgentTool
+from zeyi.infra.settings import SubAgentSettings
+from zeyi.models import TextBlock, ToolResult
 
 
 class _ScriptedExecutorReturn:
@@ -27,7 +27,7 @@ class _ScriptedExecutorReturn:
     async def run(
         self, manifest, task: str, parent_ctx, *, call_id: str = ""
     ):
-        from unione.core.agent.subagent.executor import SubAgentRunResult
+        from zeyi.core.agent.subagent.executor import SubAgentRunResult
 
         return SubAgentRunResult(
             tool_result=ToolResult(
@@ -84,7 +84,7 @@ def _sub_agent_call(*, call_id: str, agent_name: str, task: str) -> dict[str, An
 
 
 def _make_subagent_tool(metadata: dict | None) -> SubAgentTool:
-    from unione.core.agent.subagent import AgentManifest
+    from zeyi.core.agent.subagent import AgentManifest
 
     manifest = AgentManifest.model_validate(
         {"name": "reviewer", "description": "Reviews code"}
@@ -105,7 +105,7 @@ class TestRunBucketHonorsHandoffExtras:
     ) -> None:
         captured_extras: dict[str, Any] = {}
 
-        from unione.core.agent.subagent.executor import SubAgentRunResult
+        from zeyi.core.agent.subagent.executor import SubAgentRunResult
 
         class _CapturingExecutor:
             async def run(self, manifest, task, parent_ctx, *, call_id=""):
@@ -124,7 +124,7 @@ class TestRunBucketHonorsHandoffExtras:
                     model_used="m",
                 )
 
-        from unione.core.agent.subagent import AgentManifest
+        from zeyi.core.agent.subagent import AgentManifest
 
         manifest = AgentManifest.model_validate(
             {"name": "reviewer", "description": "Reviews code"}
@@ -168,9 +168,9 @@ class TestSpawnAuditCarriesChainFields:
     ) -> None:
         import logging
 
-        from unione.core.agent.subagent import AgentManifest
+        from zeyi.core.agent.subagent import AgentManifest
 
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         manifest = AgentManifest.model_validate(
             {"name": "reviewer", "description": "Reviews code"}
         )
@@ -201,7 +201,7 @@ class TestSpawnAuditCarriesChainFields:
         events = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "unione.audit.subagent"
+            if r.name == "zeyi.audit.subagent"
         ]
         spawn_events = [e for e in events if e.get("event") == "subagent_invocation"]
         assert len(spawn_events) >= 1
@@ -219,9 +219,9 @@ class TestSpawnAuditOmitsChainFieldsWhenAbsent:
     ) -> None:
         import logging
 
-        from unione.core.agent.subagent import AgentManifest
+        from zeyi.core.agent.subagent import AgentManifest
 
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         manifest = AgentManifest.model_validate(
             {"name": "reviewer", "description": "Reviews code"}
         )
@@ -244,7 +244,7 @@ class TestSpawnAuditOmitsChainFieldsWhenAbsent:
         events = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "unione.audit.subagent"
+            if r.name == "zeyi.audit.subagent"
         ]
         spawn_events = [e for e in events if e.get("event") == "subagent_invocation"]
         assert len(spawn_events) >= 1

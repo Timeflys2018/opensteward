@@ -1,13 +1,13 @@
-"""Sprint 3 Phase 3 — sandbox state resolver + UNIONE_SANDBOX_OVERRIDE (4-slot F9)."""
+"""Sprint 3 Phase 3 — sandbox state resolver + ZEYI_SANDBOX_OVERRIDE (4-slot F9)."""
 from __future__ import annotations
 
 from unittest.mock import patch
 
 import pytest
 
-from unione.infra.settings import SandboxSettings
-from unione.sandbox.no_sandbox import NoSandboxPolicy
-from unione.sandbox.state import (
+from zeyi.infra.settings import SandboxSettings
+from zeyi.sandbox.no_sandbox import NoSandboxPolicy
+from zeyi.sandbox.state import (
     OVERRIDE_ENV_VAR,
     SandboxStartupError,
     health_advisory,
@@ -26,12 +26,12 @@ class TestPolicyNone:
 
 class TestPolicySrt:
     def test_srt_available_returns_srt_policy(self) -> None:
-        from unione.sandbox.srt import SrtPolicy
+        from zeyi.sandbox.srt import SrtPolicy
 
         with patch(
-            "unione.sandbox.srt.shutil.which",
+            "zeyi.sandbox.srt.shutil.which",
             return_value="/opt/homebrew/bin/srt",
-        ), patch("unione.sandbox.state._detect_srt_version", return_value="1.0.0"):
+        ), patch("zeyi.sandbox.state._detect_srt_version", return_value="1.0.0"):
             state = resolve_sandbox_state(SandboxSettings(policy="srt"))
 
         assert isinstance(state.policy, SrtPolicy)
@@ -40,7 +40,7 @@ class TestPolicySrt:
         assert state.warning is None
 
     def test_srt_missing_with_require_false_falls_back(self) -> None:
-        with patch("unione.sandbox.srt.shutil.which", return_value=None):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=None):
             state = resolve_sandbox_state(
                 SandboxSettings(policy="srt", productionRequireSandbox=False)
             )
@@ -49,7 +49,7 @@ class TestPolicySrt:
         assert state.warning is not None and "srt not found" in state.warning
 
     def test_srt_missing_with_require_true_raises(self) -> None:
-        with patch("unione.sandbox.srt.shutil.which", return_value=None):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=None):
             with pytest.raises(SandboxStartupError):
                 resolve_sandbox_state(
                     SandboxSettings(policy="srt", productionRequireSandbox=True)
@@ -62,7 +62,7 @@ class TestPyclawSandboxOverrideEnv:
     def test_disable_overrides_srt_policy(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv(OVERRIDE_ENV_VAR, "disable")
         with patch(
-            "unione.sandbox.srt.shutil.which",
+            "zeyi.sandbox.srt.shutil.which",
             return_value="/opt/homebrew/bin/srt",
         ):
             state = resolve_sandbox_state(SandboxSettings(policy="srt"))
@@ -71,13 +71,13 @@ class TestPyclawSandboxOverrideEnv:
         assert state.backend == "none"
         assert state.override_active is True
         assert state.warning is not None
-        assert "UNIONE_SANDBOX_OVERRIDE" in state.warning
+        assert "ZEYI_SANDBOX_OVERRIDE" in state.warning
 
     def test_disable_overrides_production_require(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv(OVERRIDE_ENV_VAR, "disable")
-        with patch("unione.sandbox.srt.shutil.which", return_value=None):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=None):
             state = resolve_sandbox_state(
                 SandboxSettings(policy="srt", productionRequireSandbox=True)
             )

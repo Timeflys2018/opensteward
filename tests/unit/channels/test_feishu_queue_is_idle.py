@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from unione.channels.feishu.queue import FeishuQueueRegistry
-from unione.core.agent.run_control import RunControl
-from unione.infra.task_manager import TaskManager
+from zeyi.channels.feishu.queue import FeishuQueueRegistry
+from zeyi.core.agent.run_control import RunControl
+from zeyi.infra.task_manager import TaskManager
 
 
 @pytest.fixture

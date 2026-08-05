@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from unione.models import (
+from zeyi.models import (
     CompactionEntry,
     MessageEntry,
     SessionHeader,

@@ -1,10 +1,10 @@
 # 上游 OpenClaw Compaction 子系统 — 审计参考
 
-来源: `github.com/openclaw/openclaw` HEAD `388019f5b6`（已同步到 `~/CascadeProjects/selfLearning/openclaw`）。本文档作为 Unione `harden-agent-core` change 的参考基线。
+来源: `github.com/openclaw/openclaw` HEAD `388019f5b6`（已同步到 `~/CascadeProjects/selfLearning/openclaw`）。本文档作为 Zeyi `harden-agent-core` change 的参考基线。
 
 ## 范围
 
-上游在 `src/agents/pi-embedded-runner/` 和 `src/agents/` 下有约 22 个专门处理 compaction 的文件。Unione 当前只有一个 `compaction.py`，实现是朴素的"切点 + LLM 总结"。本文档列出所有应当被 Unione 评估的上游概念。
+上游在 `src/agents/pi-embedded-runner/` 和 `src/agents/` 下有约 22 个专门处理 compaction 的文件。Zeyi 当前只有一个 `compaction.py`，实现是朴素的"切点 + LLM 总结"。本文档列出所有应当被 Zeyi 评估的上游概念。
 
 ## 生命周期概览
 
@@ -108,18 +108,18 @@ Hook 异常被捕获记录，不会中止 compaction。
 
 需要 `postCompactionForce: true` 才真正运行。
 
-## 哪些不会直接迁移到 Unione
+## 哪些不会直接迁移到 Zeyi
 
 | 上游特性 | 为什么不迁移 |
 |---------|-------------|
-| pi-coding-agent DAG session (带 parentId) | Unione 用 Redis/文件的扁平消息列表 |
+| pi-coding-agent DAG session (带 parentId) | Zeyi 用 Redis/文件的扁平消息列表 |
 | CommandLane 全局/会话队列 | 改为 Redis 分布式锁的作用域 |
-| `session.compact()` / `session.abortCompaction()` | Unione 必须自己实现 LLM 总结 + abort |
-| Agent harness 委托 | Unione 没有 agent harness |
+| `session.compact()` / `session.abortCompaction()` | Zeyi 必须自己实现 LLM 总结 + abort |
+| Agent harness 委托 | Zeyi 没有 agent harness |
 | MCP/LSP 工具运行时 | compaction 不需要实时工具 |
-| Successor transcript (文件式) | Unione: 等价物是 Redis key 轮转 / entry 剪枝 |
+| Successor transcript (文件式) | Zeyi: 等价物是 Redis key 轮转 / entry 剪枝 |
 
-## 可移植概念 (Unione 应采纳)
+## 可移植概念 (Zeyi 应采纳)
 
 按 `harden-agent-core` 实施优先级排序:
 

@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from unione.models import Done, ErrorEvent, TextChunk, ToolCallEnd, ToolCallStart
+from zeyi.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from zeyi.models import Done, ErrorEvent, TextChunk, ToolCallEnd, ToolCallStart
 
 
 def _make_request(
@@ -74,7 +74,7 @@ async def test_s2_streaming_order(agent_deps: AgentRunnerDeps, workspace: Path) 
 @pytest.mark.e2e
 @pytest.mark.asyncio
 async def test_s3_bash_tool_call(agent_deps: AgentRunnerDeps, workspace: Path) -> None:
-    req = _make_request("Run the bash command: echo UNIONE_BASH_OK and show me the output.")
+    req = _make_request("Run the bash command: echo ZEYI_BASH_OK and show me the output.")
     events = await _collect(req, agent_deps, workspace)
 
     errors = [e for e in events if isinstance(e, ErrorEvent)]
@@ -93,8 +93,8 @@ async def test_s3_bash_tool_call(agent_deps: AgentRunnerDeps, workspace: Path) -
     all_tool_output = " ".join(
         block.text for e in ends for block in e.result.content if hasattr(block, "text")
     )
-    assert "UNIONE_BASH_OK" in all_tool_output, (
-        f"expected UNIONE_BASH_OK in tool output, got: {all_tool_output[:200]}"
+    assert "ZEYI_BASH_OK" in all_tool_output, (
+        f"expected ZEYI_BASH_OK in tool output, got: {all_tool_output[:200]}"
     )
 
     assert any(isinstance(e, Done) for e in events), "expected Done event after tool call"
@@ -104,7 +104,7 @@ async def test_s3_bash_tool_call(agent_deps: AgentRunnerDeps, workspace: Path) -
 @pytest.mark.asyncio
 async def test_s4_file_read_write(agent_deps: AgentRunnerDeps, workspace: Path) -> None:
     req = _make_request(
-        "Create a file named greeting.txt containing exactly: Hello from Unione\n"
+        "Create a file named greeting.txt containing exactly: Hello from Zeyi\n"
         "Then read it back and confirm the content."
     )
     events = await _collect(req, agent_deps, workspace)
@@ -121,7 +121,7 @@ async def test_s4_file_read_write(agent_deps: AgentRunnerDeps, workspace: Path) 
     greeting = workspace / "greeting.txt"
     assert greeting.exists(), f"greeting.txt was not created in {workspace}"
     content = greeting.read_text(encoding="utf-8")
-    assert "Hello from Unione" in content, f"unexpected file content: {content!r}"
+    assert "Hello from Zeyi" in content, f"unexpected file content: {content!r}"
 
     assert any(isinstance(e, Done) for e in events)
 
@@ -162,7 +162,7 @@ async def test_s5_multi_tool_multi_turn(agent_deps: AgentRunnerDeps, workspace: 
 @pytest.mark.asyncio
 async def test_s6_session_persistence(agent_deps: AgentRunnerDeps, workspace: Path) -> None:
     session_id = secrets.token_hex(8)
-    keyword = "UNIONE_SECRET_" + secrets.token_hex(4).upper()
+    keyword = "ZEYI_SECRET_" + secrets.token_hex(4).upper()
 
     req1 = _make_request(
         f"Remember this secret keyword: {keyword}. Just acknowledge you have it.",

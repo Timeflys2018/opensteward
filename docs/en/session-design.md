@@ -1,6 +1,6 @@
 # Session System Design
 
-> This document captures the complete design of Unione's session system, including the OpenClaw comparison analysis, key decisions, and implementation path.
+> This document captures the complete design of Zeyi's session system, including the OpenClaw comparison analysis, key decisions, and implementation path.
 
 ## 1. Root Problem
 
@@ -32,9 +32,9 @@ sessionKey  "agent:main:telegram:direct:ou_xxx"
 
 `/new` only rotates the sessionId; sessionKey stays the same. Old conversation is archived.
 
-## 3. Unione's Adaptation
+## 3. Zeyi's Adaptation
 
-Unione adopts the same layering with Python-native formatting:
+Zeyi adopts the same layering with Python-native formatting:
 
 ### 3.1 SessionKey Format
 
@@ -72,15 +72,15 @@ Example: feishu:cli_xxx:ou_abc:s:a1b2c3d4
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │  Per-Session (keyed by sessionId, sliding TTL)                      │
-│  unione:session:{<sessionId>}:header    STRING  SessionHeader JSON  │
-│  unione:session:{<sessionId>}:entries   HASH    message content     │
-│  unione:session:{<sessionId>}:order     LIST    message order       │
-│  unione:session:{<sessionId>}:leaf      STRING  current leaf        │
+│  zeyi:session:{<sessionId>}:header    STRING  SessionHeader JSON  │
+│  zeyi:session:{<sessionId>}:entries   HASH    message content     │
+│  zeyi:session:{<sessionId>}:order     LIST    message order       │
+│  zeyi:session:{<sessionId>}:leaf      STRING  current leaf        │
 │  session-lock:{<sessionId>}             STRING  write lock (30s)    │
 ├─────────────────────────────────────────────────────────────────────┤
 │  Per-SessionKey (keyed by sessionKey, NO TTL, permanent)            │
-│  unione:skey:{<sessionKey>}:current     STRING  active sessionId   │
-│  unione:skey:{<sessionKey>}:history     ZSET    all sessionIds     │
+│  zeyi:skey:{<sessionKey>}:current     STRING  active sessionId   │
+│  zeyi:skey:{<sessionKey>}:history     ZSET    all sessionIds     │
 │                                                 score = created ms  │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -210,7 +210,7 @@ Default off (`idle_minutes = 0`), consistent with OpenClaw.
 
 ## 7. OpenClaw Comparison
 
-| Dimension | OpenClaw | Unione |
+| Dimension | OpenClaw | Zeyi |
 |---|---|---|
 | Routing key format | `agent:main:telegram:direct:ou_xxx` | `feishu:cli_xxx:ou_abc` |
 | Storage container format | UUID | `{sessionKey}:s:{8hex}` |

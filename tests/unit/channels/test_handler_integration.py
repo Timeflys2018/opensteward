@@ -6,15 +6,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from unione.channels.feishu.dedup import FeishuDedup
-from unione.channels.feishu.handler import FeishuContext, handle_feishu_message
-from unione.channels.feishu.queue import FeishuQueueRegistry
-from unione.channels.session_router import SessionRouter
-from unione.infra.settings import FeishuSettings, Settings
-from unione.infra.task_manager import TaskManager
-from unione.models import Done
-from unione.storage.session.base import InMemorySessionStore
-from unione.storage.workspace.file import FileWorkspaceStore
+from zeyi.channels.feishu.dedup import FeishuDedup
+from zeyi.channels.feishu.handler import FeishuContext, handle_feishu_message
+from zeyi.channels.feishu.queue import FeishuQueueRegistry
+from zeyi.channels.session_router import SessionRouter
+from zeyi.infra.settings import FeishuSettings, Settings
+from zeyi.infra.task_manager import TaskManager
+from zeyi.models import Done
+from zeyi.storage.session.base import InMemorySessionStore
+from zeyi.storage.workspace.file import FileWorkspaceStore
 
 
 def _make_text_event(
@@ -43,16 +43,16 @@ def _make_ctx(store: InMemorySessionStore, tmp_path: Path) -> FeishuContext:
     feishu_client.reply_text = AsyncMock(return_value=None)
     feishu_client._client = MagicMock()
 
-    from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-    from unione.core.agent.runner import AgentRunnerDeps
-    from unione.core.agent.tools.registry import ToolRegistry
-    from unione.core.commands.builtin import register_builtin_commands
-    from unione.core.commands.registry import (
+    from zeyi.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+    from zeyi.core.agent.runner import AgentRunnerDeps
+    from zeyi.core.agent.tools.registry import ToolRegistry
+    from zeyi.core.commands.builtin import register_builtin_commands
+    from zeyi.core.commands.registry import (
         get_default_registry,
         reset_default_registry,
     )
-    from unione.core.hooks import HookRegistry
-    from unione.models import AgentRunConfig
+    from zeyi.core.hooks import HookRegistry
+    from zeyi.models import AgentRunConfig
 
     reset_default_registry()
     register_builtin_commands(get_default_registry())
@@ -197,7 +197,7 @@ async def test_handle_feishu_message_updates_last_interaction(tmp_path: Path) ->
         await coro
 
     with patch.object(ctx.queue_registry, "enqueue", side_effect=_run_immediately):
-        with patch("unione.channels.feishu.handler._dispatch_and_reply", new_callable=AsyncMock):
+        with patch("zeyi.channels.feishu.handler._dispatch_and_reply", new_callable=AsyncMock):
             await handle_feishu_message(event, ctx)
 
     current_sid = await store.get_current_session_id("feishu:cli_x:ou_test")
@@ -212,8 +212,8 @@ async def test_dispatch_and_reply_fallback_on_card_failure(tmp_path: Path) -> No
     store = InMemorySessionStore()
     ctx = _make_ctx(store, tmp_path)
 
-    from unione.channels.base import InboundMessage
-    from unione.channels.feishu.handler import _dispatch_and_reply
+    from zeyi.channels.base import InboundMessage
+    from zeyi.channels.feishu.handler import _dispatch_and_reply
 
     sid, _ = await ctx.session_router.resolve_or_create("feishu:cli_x:ou_test", "ws")
     inbound = InboundMessage(
@@ -226,8 +226,8 @@ async def test_dispatch_and_reply_fallback_on_card_failure(tmp_path: Path) -> No
     async def _mock_stream(*args, **kwargs):
         yield Done(final_message="fallback response", usage={})
 
-    with patch("unione.channels.feishu.handler.dispatch_message", side_effect=_mock_stream):
-        with patch("unione.channels.feishu.streaming.FeishuStreamingCard") as mock_card_cls:
+    with patch("zeyi.channels.feishu.handler.dispatch_message", side_effect=_mock_stream):
+        with patch("zeyi.channels.feishu.streaming.FeishuStreamingCard") as mock_card_cls:
             mock_card = MagicMock()
             mock_card.start = AsyncMock(side_effect=RuntimeError("card unavailable"))
             mock_card_cls.return_value = mock_card
@@ -272,11 +272,11 @@ async def test_cmd_new_with_args_rotates_and_enqueues_followup(tmp_path: Path) -
 
 
 def _make_ctx_with_workspace_store(store: InMemorySessionStore, tmp_path: Path) -> FeishuContext:
-    from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-    from unione.core.agent.runner import AgentRunnerDeps
-    from unione.core.agent.tools.registry import ToolRegistry
-    from unione.core.hooks import HookRegistry
-    from unione.models import AgentRunConfig
+    from zeyi.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+    from zeyi.core.agent.runner import AgentRunnerDeps
+    from zeyi.core.agent.tools.registry import ToolRegistry
+    from zeyi.core.hooks import HookRegistry
+    from zeyi.models import AgentRunConfig
 
     class _OneShotLLM(LLMClient):
         def __init__(self) -> None:
@@ -345,7 +345,7 @@ async def test_channel_skips_bootstrap_when_deps_has_workspace_store(tmp_path: P
 
     with patch.object(ctx.queue_registry, "enqueue", side_effect=_run_immediately):
         with patch(
-            "unione.channels.feishu.handler._dispatch_and_reply",
+            "zeyi.channels.feishu.handler._dispatch_and_reply",
             side_effect=_capture_dispatch_and_reply,
         ):
             await handle_feishu_message(event, ctx)
@@ -374,7 +374,7 @@ async def test_channel_no_longer_passes_bootstrap_via_extra_system(tmp_path: Pat
 
     with patch.object(ctx.queue_registry, "enqueue", side_effect=_run_immediately):
         with patch(
-            "unione.channels.feishu.handler._dispatch_and_reply",
+            "zeyi.channels.feishu.handler._dispatch_and_reply",
             side_effect=_capture_dispatch_and_reply,
         ):
             await handle_feishu_message(event, ctx)
@@ -389,11 +389,11 @@ async def test_workspace_base_comes_from_context_not_hardcoded(tmp_path: Path) -
     custom_base = tmp_path / "custom_workspace"
     custom_base.mkdir()
 
-    from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-    from unione.core.agent.runner import AgentRunnerDeps
-    from unione.core.agent.tools.registry import ToolRegistry
-    from unione.core.hooks import HookRegistry
-    from unione.models import AgentRunConfig
+    from zeyi.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+    from zeyi.core.agent.runner import AgentRunnerDeps
+    from zeyi.core.agent.tools.registry import ToolRegistry
+    from zeyi.core.hooks import HookRegistry
+    from zeyi.models import AgentRunConfig
 
     class _OneShotLLM(LLMClient):
         def __init__(self) -> None:
@@ -449,7 +449,7 @@ async def test_workspace_base_comes_from_context_not_hardcoded(tmp_path: Path) -
         await coro
 
     with patch.object(ctx.queue_registry, "enqueue", side_effect=_run_immediately):
-        with patch("unione.channels.feishu.handler._dispatch_and_reply", side_effect=_capture):
+        with patch("zeyi.channels.feishu.handler._dispatch_and_reply", side_effect=_capture):
             await handle_feishu_message(event, ctx)
 
     assert len(workspace_paths_seen) == 1
@@ -496,7 +496,7 @@ def _make_pure_image_event(
 
 @pytest.mark.asyncio
 async def test_handle_post_with_one_image_attaches(tmp_path: Path) -> None:
-    from unione.models import ImageBlock as _ImageBlock
+    from zeyi.models import ImageBlock as _ImageBlock
 
     store = InMemorySessionStore()
     ctx = _make_ctx(store, tmp_path)
@@ -520,11 +520,11 @@ async def test_handle_post_with_one_image_attaches(tmp_path: Path) -> None:
         await coro
 
     with patch(
-        "unione.channels.feishu.handler.feishu_image_to_block", side_effect=fake_image_to_block
+        "zeyi.channels.feishu.handler.feishu_image_to_block", side_effect=fake_image_to_block
     ):
         with patch.object(ctx.queue_registry, "enqueue", side_effect=_run_immediately):
             with patch(
-                "unione.channels.feishu.handler._dispatch_and_reply", side_effect=fake_dispatch
+                "zeyi.channels.feishu.handler._dispatch_and_reply", side_effect=fake_dispatch
             ):
                 await handle_feishu_message(event, ctx)
 
@@ -538,7 +538,7 @@ async def test_handle_post_with_one_image_attaches(tmp_path: Path) -> None:
 async def test_handle_seven_images_truncated_to_five_with_warning(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from unione.models import ImageBlock as _ImageBlock
+    from zeyi.models import ImageBlock as _ImageBlock
 
     store = InMemorySessionStore()
     ctx = _make_ctx(store, tmp_path)
@@ -559,13 +559,13 @@ async def test_handle_seven_images_truncated_to_five_with_warning(
 
     import logging
 
-    with caplog.at_level(logging.WARNING, logger="unione.channels.feishu.handler"):
+    with caplog.at_level(logging.WARNING, logger="zeyi.channels.feishu.handler"):
         with patch(
-            "unione.channels.feishu.handler.feishu_image_to_block", side_effect=fake_image_to_block
+            "zeyi.channels.feishu.handler.feishu_image_to_block", side_effect=fake_image_to_block
         ):
             with patch.object(ctx.queue_registry, "enqueue", side_effect=_run_immediately):
                 with patch(
-                    "unione.channels.feishu.handler._dispatch_and_reply", side_effect=fake_dispatch
+                    "zeyi.channels.feishu.handler._dispatch_and_reply", side_effect=fake_dispatch
                 ):
                     await handle_feishu_message(event, ctx)
 
@@ -576,7 +576,7 @@ async def test_handle_seven_images_truncated_to_five_with_warning(
 
 @pytest.mark.asyncio
 async def test_handle_pure_image_no_text_forces_empty_string(tmp_path: Path) -> None:
-    from unione.models import ImageBlock as _ImageBlock
+    from zeyi.models import ImageBlock as _ImageBlock
 
     store = InMemorySessionStore()
     ctx = _make_ctx(store, tmp_path)
@@ -594,11 +594,11 @@ async def test_handle_pure_image_no_text_forces_empty_string(tmp_path: Path) -> 
         await coro
 
     with patch(
-        "unione.channels.feishu.handler.feishu_image_to_block", side_effect=fake_image_to_block
+        "zeyi.channels.feishu.handler.feishu_image_to_block", side_effect=fake_image_to_block
     ):
         with patch.object(ctx.queue_registry, "enqueue", side_effect=_run_immediately):
             with patch(
-                "unione.channels.feishu.handler._dispatch_and_reply", side_effect=fake_dispatch
+                "zeyi.channels.feishu.handler._dispatch_and_reply", side_effect=fake_dispatch
             ):
                 await handle_feishu_message(event, ctx)
 

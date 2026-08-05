@@ -5,8 +5,8 @@ from textwrap import dedent
 
 import pytest
 
-from unione.core.agent.subagent import AgentManifest, SubAgentRegistry
-from unione.infra.settings import SubAgentSettings
+from zeyi.core.agent.subagent import AgentManifest, SubAgentRegistry
+from zeyi.infra.settings import SubAgentSettings
 
 
 def _write(path: Path, body: str) -> None:
@@ -20,7 +20,7 @@ def _settings_for(tmp_path: Path) -> SubAgentSettings:
         project_subagents_dir=".agents/agents",
         project_claude_subagents_dir=".claude/agents",
         personal_subagents_dir=str(tmp_path / "personal" / ".agents" / "agents"),
-        managed_subagents_dir=str(tmp_path / "managed" / ".unione" / "agents"),
+        managed_subagents_dir=str(tmp_path / "managed" / ".zeyi" / "agents"),
     )
 
 
@@ -64,7 +64,7 @@ class TestSingleLayer:
         ws = tmp_path / "ws"
         ws.mkdir()
         _write(
-            tmp_path / "managed" / ".unione" / "agents" / "librarian.md",
+            tmp_path / "managed" / ".zeyi" / "agents" / "librarian.md",
             """\
             ---
             name: librarian
@@ -82,7 +82,7 @@ class TestPriorityMerge:
     def test_workspace_overrides_managed(self, tmp_path: Path) -> None:
         ws = tmp_path / "ws"
         _write(
-            tmp_path / "managed" / ".unione" / "agents" / "oracle.md",
+            tmp_path / "managed" / ".zeyi" / "agents" / "oracle.md",
             """\
             ---
             name: oracle
@@ -118,7 +118,7 @@ class TestPriorityMerge:
             """,
         )
         _write(
-            tmp_path / "managed" / ".unione" / "agents" / "oracle.md",
+            tmp_path / "managed" / ".zeyi" / "agents" / "oracle.md",
             """\
             ---
             name: oracle
@@ -222,7 +222,7 @@ class TestListBySource:
     def test_groups_by_source_label(self, tmp_path: Path) -> None:
         ws = tmp_path / "ws"
         _write(
-            tmp_path / "managed" / ".unione" / "agents" / "oracle.md",
+            tmp_path / "managed" / ".zeyi" / "agents" / "oracle.md",
             """\
             ---
             name: oracle
@@ -253,7 +253,7 @@ class TestFixtureOracle:
         assert fixture.is_file(), f"missing test fixture: {fixture}"
 
         ws = tmp_path / "ws"
-        managed = tmp_path / "managed" / ".unione" / "agents"
+        managed = tmp_path / "managed" / ".zeyi" / "agents"
         managed.mkdir(parents=True)
         (managed / "oracle.md").write_text(fixture.read_text(encoding="utf-8"))
 

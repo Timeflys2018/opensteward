@@ -4,29 +4,29 @@ import time
 from pathlib import Path
 from typing import Any
 
-from unione.core.agent.factory import create_agent_runner_deps
-from unione.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
-from unione.core.agent.hooks.working_memory_hook import WorkingMemoryHook
-from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-from unione.core.agent.runner import (
+from zeyi.core.agent.factory import create_agent_runner_deps
+from zeyi.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
+from zeyi.core.agent.hooks.working_memory_hook import WorkingMemoryHook
+from zeyi.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+from zeyi.core.agent.runner import (
     AgentRunnerDeps,
     RunRequest,
     run_agent_stream,
 )
-from unione.core.agent.system_prompt import PromptInputs, build_frozen_prefix
-from unione.core.agent.tools.memorize import MemorizeTool
-from unione.core.agent.tools.registry import ToolContext
-from unione.core.agent.tools.update_working_memory import UpdateWorkingMemoryTool
-from unione.core.context_engine import DefaultContextEngine
-from unione.infra.settings import Settings
-from unione.models import (
+from zeyi.core.agent.system_prompt import PromptInputs, build_frozen_prefix
+from zeyi.core.agent.tools.memorize import MemorizeTool
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.core.agent.tools.update_working_memory import UpdateWorkingMemoryTool
+from zeyi.core.context_engine import DefaultContextEngine
+from zeyi.infra.settings import Settings
+from zeyi.models import (
     Done,
     ErrorEvent,
     MessageEntry,
     now_iso,
 )
-from unione.storage.memory.base import ArchiveEntry, MemoryEntry
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.storage.memory.base import ArchiveEntry, MemoryEntry
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 class _FakeRedis:
@@ -193,7 +193,7 @@ async def test_update_working_memory_appears_in_prompt() -> None:
     session_id = "feishu:cli:ou_alpha:s:abc"
     await tool.execute({"key": "current_goal", "value": "deploy v2"}, _ctx(session_id))
 
-    from unione.core.hooks import PromptBuildContext
+    from zeyi.core.hooks import PromptBuildContext
 
     ctx = PromptBuildContext(session_id=session_id, workspace_id="default", agent_id="main")
     result = await hook.before_prompt_build(ctx)
@@ -215,7 +215,7 @@ async def test_new_session_starts_with_empty_working_memory() -> None:
 
     await tool.execute({"key": "note", "value": "session A data"}, _ctx(session_a))
 
-    from unione.core.hooks import PromptBuildContext
+    from zeyi.core.hooks import PromptBuildContext
 
     ctx_b = PromptBuildContext(session_id=session_b, workspace_id="default", agent_id="main")
     result_b = await hook.before_prompt_build(ctx_b)
@@ -267,7 +267,7 @@ async def test_agent_runs_normally_without_memory_store() -> None:
 async def test_bootstrap_appears_in_frozen_prefix_not_system_addition() -> None:
     import tempfile
 
-    from unione.storage.workspace.file import FileWorkspaceStore
+    from zeyi.storage.workspace.file import FileWorkspaceStore
 
     with tempfile.TemporaryDirectory() as tmpdir:
         workspace_store = FileWorkspaceStore(base_dir=Path(tmpdir))
@@ -353,7 +353,7 @@ async def test_l4_archive_search_results_appear_in_system_prompt_addition() -> N
 
 
 async def test_archive_session_fires_on_rotate() -> None:
-    from unione.core.memory_archive import archive_session_background
+    from zeyi.core.memory_archive import archive_session_background
 
     store = InMemorySessionStore()
     memory_store = _FakeMemoryStore()

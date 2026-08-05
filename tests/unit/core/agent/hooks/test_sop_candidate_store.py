@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from unione.core.agent.hooks.sop_candidate_store import InMemorySopCandidateStore
+from zeyi.core.agent.hooks.sop_candidate_store import InMemorySopCandidateStore
 
 
 @pytest.fixture

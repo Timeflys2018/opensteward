@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.tools.grep import GrepTool
-from unione.core.agent.tools.registry import ToolContext
-from unione.core.agent.tools.workspace import WorkspaceResolver
-from unione.models import WorkspaceConfig
+from zeyi.core.agent.tools.grep import GrepTool
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.core.agent.tools.workspace import WorkspaceResolver
+from zeyi.models import WorkspaceConfig
 
 
 def _resolver(tmp_path: Path) -> WorkspaceResolver:

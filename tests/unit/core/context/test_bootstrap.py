@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import pytest
 
-from unione.core.context.bootstrap import BOOTSTRAP_FILE_WARN_BYTES, load_bootstrap_context
-from unione.storage.workspace.file import FileWorkspaceStore
+from zeyi.core.context.bootstrap import BOOTSTRAP_FILE_WARN_BYTES, load_bootstrap_context
+from zeyi.storage.workspace.file import FileWorkspaceStore
 
 
 @pytest.fixture
@@ -60,7 +60,7 @@ async def test_custom_filenames(store: FileWorkspaceStore) -> None:
 async def test_warning_logged_for_large_content(store: FileWorkspaceStore) -> None:
     large_content = "x" * (BOOTSTRAP_FILE_WARN_BYTES + 100)
     await store.put_file("ws-1", "AGENTS.md", large_content)
-    with patch("unione.core.context.bootstrap.logger") as mock_logger:
+    with patch("zeyi.core.context.bootstrap.logger") as mock_logger:
         result = await load_bootstrap_context("ws-1", store, ["AGENTS.md"])
     mock_logger.warning.assert_called_once()
     assert result == large_content

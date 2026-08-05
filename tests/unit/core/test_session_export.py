@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 
-from unione.core.session_export import render_session_json, render_session_markdown
-from unione.models import (
+from zeyi.core.session_export import render_session_json, render_session_markdown
+from zeyi.models import (
     CompactionEntry,
     CustomEntry,
     MessageEntry,
@@ -13,7 +13,7 @@ from unione.models import (
     generate_entry_id,
     now_iso,
 )
-from unione.models.agent import ImageBlock, TextBlock
+from zeyi.models.agent import ImageBlock, TextBlock
 
 
 def _new_tree() -> SessionTree:

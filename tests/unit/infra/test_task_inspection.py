@@ -6,8 +6,8 @@ import asyncio
 
 import pytest
 
-from unione.infra.task_inspection import describe, list_all, list_for_owner
-from unione.infra.task_manager import TaskManager
+from zeyi.infra.task_inspection import describe, list_all, list_for_owner
+from zeyi.infra.task_manager import TaskManager
 
 
 @pytest.fixture

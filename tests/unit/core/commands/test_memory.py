@@ -8,10 +8,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.core.commands.context import CommandContext
-from unione.core.commands.memory import cmd_memory
-from unione.infra.settings import Settings
-from unione.storage.memory.base import MemoryEntry
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.memory import cmd_memory
+from zeyi.infra.settings import Settings
+from zeyi.storage.memory.base import MemoryEntry
 
 
 def _entry(eid: str, layer: str = "L2", content: str = "hello") -> MemoryEntry:

@@ -9,13 +9,13 @@ import mcp.types as mcp_types
 import pytest
 from mcp.shared.exceptions import McpError
 
-from unione.integrations.mcp.adapter import (
+from zeyi.integrations.mcp.adapter import (
     MCPToolAdapter,
     _convert_content_block,
     _derive_tool_class,
 )
-from unione.integrations.mcp.errors import MCPServerDeadError
-from unione.integrations.mcp.settings import McpServerConfig
+from zeyi.integrations.mcp.errors import MCPServerDeadError
+from zeyi.integrations.mcp.settings import McpServerConfig
 
 
 def _make_remote_tool(name="read_file", read_only=None) -> mcp_types.Tool:

@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     _dispatch_single,
     execute_tool_calls,
 )
-from unione.integrations.mcp.errors import MCPServerDeadError
-from unione.models import TextBlock, ToolResult
+from zeyi.integrations.mcp.errors import MCPServerDeadError
+from zeyi.models import TextBlock, ToolResult
 
 
 @dataclass

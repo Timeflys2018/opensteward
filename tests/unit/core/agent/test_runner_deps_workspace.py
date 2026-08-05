@@ -2,17 +2,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from unione.core.agent.factory import create_agent_runner_deps
-from unione.core.agent.runner import AgentRunnerDeps
-from unione.core.context_engine import DefaultContextEngine
-from unione.infra.settings import Settings
-from unione.storage.session.base import InMemorySessionStore
-from unione.storage.workspace.file import FileWorkspaceStore
+from zeyi.core.agent.factory import create_agent_runner_deps
+from zeyi.core.agent.runner import AgentRunnerDeps
+from zeyi.core.context_engine import DefaultContextEngine
+from zeyi.infra.settings import Settings
+from zeyi.storage.session.base import InMemorySessionStore
+from zeyi.storage.workspace.file import FileWorkspaceStore
 
 
 def test_agent_runner_deps_workspace_store_default_none() -> None:
-    from unione.core.agent.llm import LLMClient
-    from unione.core.agent.tools.registry import ToolRegistry
+    from zeyi.core.agent.llm import LLMClient
+    from zeyi.core.agent.tools.registry import ToolRegistry
 
     deps = AgentRunnerDeps(
         llm=LLMClient(default_model="fake"),

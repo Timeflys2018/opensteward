@@ -1,13 +1,13 @@
 # 多用户部署
 
-Sprint 3 把 Unione 的隔离模型从「个人/小团队」（D26）升级为**可配置的多用
-户 + 角色 + 沙箱隔离**。本文是把 Unione 当作共享服务运行的运维手册。
+Sprint 3 把 Zeyi 的隔离模型从「个人/小团队」（D26）升级为**可配置的多用
+户 + 角色 + 沙箱隔离**。本文是把 Zeyi 当作共享服务运行的运维手册。
 
 ## 核心概念
 
 | 概念 | 控制什么 | 存储位置 |
 |---|---|---|
-| **Role**（`admin` / `member`） | 是否能跑 `/admin user set/list/show` 和 `/admin sandbox check` | Redis 实时（`unione:userprofile:{channel}:{user_id}`）+ JSON 兜底 |
+| **Role**（`admin` / `member`） | 是否能跑 `/admin user set/list/show` 和 `/admin sandbox check` | Redis 实时（`zeyi:userprofile:{channel}:{user_id}`）+ JSON 兜底 |
 | **`tier_default`** | 4 层 tier resolution 链中的「per-user」层（per-message > sessionKey > **user** > deployment） | 同上 |
 | **`tools_requiring_approval`** | 设值时 **REPLACE**（替换，不是 union）渠道默认；`[]` 表示「啥都不审批」 | 同上 |
 | **`env_allowlist`** | BashTool 子进程额外允许的 env 变量（受硬编码 deny floor 约束） | 同上 |
@@ -19,8 +19,8 @@ Web 的 `alice` 和飞书的 `ou_alice` 是**两个独立的 profile**，存在�
 key 与 JSON 数组下：
 
 ```
-unione:userprofile:web:alice
-unione:userprofile:feishu:ou_a1b2c3
+zeyi:userprofile:web:alice
+zeyi:userprofile:feishu:ou_a1b2c3
 ```
 
 跨渠道身份映射（「这个飞书用户其实就是 Web 的 alice」）属于 Sprint 3.x 议

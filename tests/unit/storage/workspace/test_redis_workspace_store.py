@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.storage.workspace.redis import RedisWorkspaceStore
+from zeyi.storage.workspace.redis import RedisWorkspaceStore
 
 
 def _make_store(data: dict | None = None) -> tuple[RedisWorkspaceStore, MagicMock]:

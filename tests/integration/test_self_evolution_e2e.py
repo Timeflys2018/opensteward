@@ -16,17 +16,17 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.core.agent.hooks.sop_tracker_hook import SopCandidateTracker
-from unione.core.hooks import (
+from zeyi.core.agent.hooks.sop_tracker_hook import SopCandidateTracker
+from zeyi.core.hooks import (
     CompactionContext,
     PromptBuildContext,
     ResponseObservation,
 )
-from unione.core.sop_extraction import extract_sop_background
-from unione.infra.settings import EvolutionSettings
-from unione.models import CompactResult, MessageEntry, SessionHeader, SessionTree
-from unione.storage.memory.base import MemoryEntry
-from unione.storage.memory.sqlite import SqliteMemoryBackend
+from zeyi.core.sop_extraction import extract_sop_background
+from zeyi.infra.settings import EvolutionSettings
+from zeyi.models import CompactResult, MessageEntry, SessionHeader, SessionTree
+from zeyi.storage.memory.base import MemoryEntry
+from zeyi.storage.memory.sqlite import SqliteMemoryBackend
 
 # ============================================================================
 # Fixtures
@@ -212,7 +212,7 @@ class TestSelfEvolutionE2E:
                 )
             )
 
-        assert await fake_redis.hlen(f"unione:sop_candidates:{session_id}") == 5
+        assert await fake_redis.hlen(f"zeyi:sop_candidates:{session_id}") == 5
 
         # 2. Build session tree matching the candidate turn_ids
         turns = [(f"call_{i}", f"Deploy iteration {i}", "bash") for i in range(5)]
@@ -250,7 +250,7 @@ class TestSelfEvolutionE2E:
         assert len(results) >= 1
         assert any(r.type == "auto_sop" for r in results)
         # Cleanup happened — candidates deleted is the "already processed" signal
-        assert await fake_redis.hlen(f"unione:sop_candidates:{session_id}") == 0
+        assert await fake_redis.hlen(f"zeyi:sop_candidates:{session_id}") == 0
 
     @pytest.mark.asyncio
     async def test_two_similar_sessions_second_finds_first_sop(
@@ -395,7 +395,7 @@ class TestSelfEvolutionE2E:
         )
 
         # No candidates written
-        assert await fake_redis.hlen("unione:sop_candidates:user1:s:disabled") == 0
+        assert await fake_redis.hlen("zeyi:sop_candidates:user1:s:disabled") == 0
 
     @pytest.mark.asyncio
     async def test_compaction_trigger_spawns_extraction(
@@ -410,7 +410,7 @@ class TestSelfEvolutionE2E:
         # Pre-populate candidates
         for i in range(3):
             await fake_redis.hset(
-                f"unione:sop_candidates:{session_id}",
+                f"zeyi:sop_candidates:{session_id}",
                 f"c_{i}",
                 json.dumps({"turn_id": f"c_{i}", "timestamp": time.time()}),
             )

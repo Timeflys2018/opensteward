@@ -5,8 +5,8 @@ from textwrap import dedent
 
 import pytest
 
-from unione.skills.models import SkillParseError
-from unione.skills.parser import parse_skill_file
+from zeyi.skills.models import SkillParseError
+from zeyi.skills.parser import parse_skill_file
 
 # ---------------------------------------------------------------------------
 # Helpers

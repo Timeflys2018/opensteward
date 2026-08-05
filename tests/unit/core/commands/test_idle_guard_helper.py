@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.core.commands._helpers import idle_guard_check
-from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
+from zeyi.core.commands._helpers import idle_guard_check
+from zeyi.core.commands.spec import ALL_CHANNELS, CommandSpec
 
 
 class _FakeQueue:

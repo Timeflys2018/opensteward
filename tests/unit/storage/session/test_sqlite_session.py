@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from unione.models import MessageEntry, SessionEntry, SessionHeader, SessionTree
-from unione.storage.session.sqlite import SqliteSessionStore
+from zeyi.models import MessageEntry, SessionEntry, SessionHeader, SessionTree
+from zeyi.storage.session.sqlite import SqliteSessionStore
 
 
 @pytest.fixture

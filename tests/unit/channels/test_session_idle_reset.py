@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from unione.channels.session_router import SessionRouter
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.channels.session_router import SessionRouter
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 @pytest.fixture

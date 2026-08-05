@@ -5,12 +5,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.feishu.handler import FeishuContext, handle_stop_feishu
-from unione.channels.feishu.queue import FeishuQueueRegistry
-from unione.channels.session_router import SessionRouter
-from unione.infra.settings import FeishuSettings, Settings
-from unione.infra.task_manager import TaskManager
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.channels.feishu.handler import FeishuContext, handle_stop_feishu
+from zeyi.channels.feishu.queue import FeishuQueueRegistry
+from zeyi.channels.session_router import SessionRouter
+from zeyi.infra.settings import FeishuSettings, Settings
+from zeyi.infra.task_manager import TaskManager
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 def _make_ctx(queue_registry: FeishuQueueRegistry) -> FeishuContext:

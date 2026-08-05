@@ -10,20 +10,20 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from unione.channels.web.chat import (
+from zeyi.channels.web.chat import (
     SessionQueue,
     _run_chat,
     enqueue_chat,
 )
-from unione.channels.web.protocol import (
+from zeyi.channels.web.protocol import (
     SERVER_CHAT_DONE,
     SERVER_CHAT_QUEUED,
     ChatSendMessage,
 )
-from unione.channels.web.websocket import ConnectionState
-from unione.infra.settings import WebSettings
-from unione.infra.task_manager import TaskManager
-from unione.models.agent import ErrorEvent
+from zeyi.channels.web.websocket import ConnectionState
+from zeyi.infra.settings import WebSettings
+from zeyi.infra.task_manager import TaskManager
+from zeyi.models.agent import ErrorEvent
 
 
 def _setup_state(
@@ -71,8 +71,8 @@ async def test_stop_bypass_aborts_inflight_run_within_200ms() -> None:
     )
 
     with (
-        patch("unione.channels.web.chat._get_session_queue", return_value=sq),
-        patch("unione.channels.web.chat.run_agent_stream", side_effect=long_running_stream),
+        patch("zeyi.channels.web.chat._get_session_queue", return_value=sq),
+        patch("zeyi.channels.web.chat.run_agent_stream", side_effect=long_running_stream),
     ):
         run_task = asyncio.create_task(_run_chat(state, long_msg, settings))
         await asyncio.sleep(0.1)
@@ -134,7 +134,7 @@ async def test_stop_with_no_active_run_replies_friendly() -> None:
         content="/stop",
         attachments=[],
     )
-    with patch("unione.channels.web.chat._get_session_queue", return_value=sq):
+    with patch("zeyi.channels.web.chat._get_session_queue", return_value=sq):
         await enqueue_chat(state, stop_msg, settings)
 
     sent_payloads = [c[0][0] for c in mock_ws.send_json.call_args_list]

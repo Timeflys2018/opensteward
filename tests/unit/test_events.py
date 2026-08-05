@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unione.events import (
+from zeyi.events import (
     AgentEvent,
     Done,
     ErrorEvent,
@@ -12,7 +12,7 @@ from unione.events import (
     ToolCallEnd,
     ToolCallStart,
 )
-from unione.models.agent import (
+from zeyi.models.agent import (
     Done as ModelDone,
     ErrorEvent as ModelErrorEvent,
     TextChunk as ModelTextChunk,

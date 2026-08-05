@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import pytest
 
-from unione.core.agent.tools.output_compressor import (
+from zeyi.core.agent.tools.output_compressor import (
     BUILTIN_RULES,
     CompressionRule,
     CompressionStats,
     apply_strategies,
     compress_tool_result,
 )
-from unione.models import TextBlock, ToolResult
+from zeyi.models import TextBlock, ToolResult
 
 
 def _make_result(text: str, tool_call_id: str = "tc_1") -> ToolResult:

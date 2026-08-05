@@ -5,12 +5,12 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from unione.core.agent.tools.registry import ToolRegistry
-from unione.core.hooks import HookRegistry
-from unione.infra.settings import ModelEntry, ModelModalities, ProviderSettings
-from unione.models import AgentRunConfig, Done, ErrorEvent, ImageBlock
+from zeyi.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+from zeyi.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from zeyi.core.agent.tools.registry import ToolRegistry
+from zeyi.core.hooks import HookRegistry
+from zeyi.infra.settings import ModelEntry, ModelModalities, ProviderSettings
+from zeyi.models import AgentRunConfig, Done, ErrorEvent, ImageBlock
 
 
 class _CaptureLLM(LLMClient):

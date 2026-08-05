@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unione.infra.settings import Settings
+from zeyi.infra.settings import Settings
 
 
 def test_admin_user_ids_default_empty() -> None:

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.gateway.affinity import AffinityRegistry
+from zeyi.gateway.affinity import AffinityRegistry
 
 
 def _make_redis() -> AsyncMock:
@@ -41,7 +41,7 @@ class TestClaim:
         redis.set.return_value = True
         reg = AffinityRegistry(redis, worker_id="w1", ttl_seconds=300)
         assert await reg.claim("sess1") is True
-        redis.set.assert_called_once_with("unione:affinity:sess1", "w1", nx=True, ex=300)
+        redis.set.assert_called_once_with("zeyi:affinity:sess1", "w1", nx=True, ex=300)
 
     @pytest.mark.asyncio
     async def test_fails_when_key_exists_for_other(self) -> None:
@@ -57,7 +57,7 @@ class TestRenew:
         redis = _make_redis()
         reg = AffinityRegistry(redis, worker_id="w1", ttl_seconds=300)
         await reg.renew("sess1")
-        redis.expire.assert_called_once_with("unione:affinity:sess1", 300)
+        redis.expire.assert_called_once_with("zeyi:affinity:sess1", 300)
 
 
 class TestRelease:
@@ -70,7 +70,7 @@ class TestRelease:
         assert result is True
         args = redis.eval.call_args[0]
         assert args[1] == 1
-        assert args[2] == "unione:affinity:sess1"
+        assert args[2] == "zeyi:affinity:sess1"
         assert args[3] == "w1"
 
     @pytest.mark.asyncio
@@ -87,7 +87,7 @@ class TestForceClaim:
         redis = _make_redis()
         reg = AffinityRegistry(redis, worker_id="w1", ttl_seconds=300)
         await reg.force_claim("sess1")
-        redis.set.assert_called_once_with("unione:affinity:sess1", "w1", ex=300)
+        redis.set.assert_called_once_with("zeyi:affinity:sess1", "w1", ex=300)
 
 
 class TestIsMine:

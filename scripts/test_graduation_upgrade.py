@@ -9,9 +9,9 @@ Usage:
 """
 from pathlib import Path
 
-from unione.core.skill_graduation import graduate_single_sop
+from zeyi.core.skill_graduation import graduate_single_sop
 
-WORKSPACE_BASE = Path.home() / ".unione" / "workspaces"
+WORKSPACE_BASE = Path.home() / ".zeyi" / "workspaces"
 
 # Improved SOP content (name\ndescription\nprocedure format)
 IMPROVED_SOP = """debug-pytest

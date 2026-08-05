@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the Unione architecture infographic via gpt-image-2.
+"""Generate the Zeyi architecture infographic via gpt-image-2.
 
 Maintenance tool for producing the project's architecture infographic
-(docs/assets/unione-infographic.png). Reads gateway credentials from
-configs/unione.json; calls the mify gateway's gpt-image-2 endpoint.
+(docs/assets/zeyi-infographic.png). Reads gateway credentials from
+configs/zeyi.json; calls the mify gateway's gpt-image-2 endpoint.
 
 Follows OpenAI cookbook best practices for dense-text infographics:
     - Structured prompt: Scene / Subject / Important details / Use case / Constraints
@@ -29,8 +29,8 @@ from urllib import request as _req
 from urllib.error import HTTPError, URLError
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "unione.json"
-DEFAULT_OUTPUT = PROJECT_ROOT / "docs" / "assets" / "unione-infographic.png"
+DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "zeyi.json"
+DEFAULT_OUTPUT = PROJECT_ROOT / "docs" / "assets" / "zeyi-infographic.png"
 MODEL_ID = "azure_openai/gpt-image-2"
 SIZE = "1024x1536"
 
@@ -46,14 +46,14 @@ decorative clutter, no stock photography.
 
 Subject:
 A single-page architecture infographic for an open-source AI agent
-framework called Unione. The page contains a header, five numbered
+framework called Zeyi. The page contains a header, five numbered
 sections, and a footer band, in this top-to-bottom order.
 
 Important details:
 
 (A) HEADER -- top 12% of canvas, full width, navy text on cream.
     Headline (centered, very large bold sans-serif, two lines):
-        "Unione"
+        "Zeyi"
         "团队级 AI Agent · 4 层记忆 · 存算分离"
     Sub-headline directly below, smaller italic:
         "Production-grade Python AI agent with persistent memory,
@@ -111,18 +111,18 @@ Important details:
         "26"    caption "条架构决策 D1-D26"
         "MIT"   caption "开源协议 · 可商用"
 
-(F) SECTION 5 -- "UNIONE × KNOWME" -- bottom band, full width.
-    Numbered badge "5" + section title "UNIONE × KNOWME (姊妹篇)"
+(F) SECTION 5 -- "ZEYI × KNOWME" -- bottom band, full width.
+    Numbered badge "5" + section title "ZEYI × KNOWME (姊妹篇)"
     Two side-by-side rounded boxes connected by a horizontal MCP
     protocol bridge with two arrows pointing in opposite directions:
-        Left box (amber tint) labeled "Unione" subtitled "Agent Runtime"
+        Left box (amber tint) labeled "Zeyi" subtitled "Agent Runtime"
         Bridge (navy) with text label "MCP" centered on it,
             upper arrow pointing RIGHT labeled "查询 query",
             lower arrow pointing LEFT labeled "返回 knowledge"
         Right box (teal tint) labeled "KnowMe" subtitled "Knowledge Vault"
 
 (G) FOOTER -- bottom 6% of canvas, navy band with cream text.
-    Centered text: "github.com/Timeflys2018/unione  ·  公众号 Time留痕"
+    Centered text: "github.com/Timeflys2018/zeyi  ·  公众号 Time留痕"
 
 Use case:
 A single-page editorial technical infographic poster intended to live at
@@ -149,7 +149,7 @@ Constraints:
 
 
 def load_gateway_config(config_path: Path) -> tuple[str, str]:
-    """Read mify gateway baseURL + apiKey from unione.json.
+    """Read mify gateway baseURL + apiKey from zeyi.json.
 
     Uses agent.providers.openai which points at /v1/, the same root
     /v1/images/generations sits under.
@@ -214,7 +214,7 @@ def generate(
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Generate Unione architecture infographic via "
+        description="Generate Zeyi architecture infographic via "
         "gpt-image-2 (single-shot, structured prompt).",
     )
     p.add_argument("--config", type=Path, default=DEFAULT_CONFIG)

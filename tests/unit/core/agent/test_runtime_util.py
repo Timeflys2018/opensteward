@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from unione.core.agent.compaction import compact_with_safety_timeout
-from unione.core.agent.runtime_util import (
+from zeyi.core.agent.compaction import compact_with_safety_timeout
+from zeyi.core.agent.runtime_util import (
     AgentAbortedError,
     AgentTimeoutError,
     iterate_with_deadline,

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.core.agent.compaction.dedup import (
+from zeyi.core.agent.compaction.dedup import (
     dedupe_duplicate_user_messages,
     normalize_for_dedup,
 )

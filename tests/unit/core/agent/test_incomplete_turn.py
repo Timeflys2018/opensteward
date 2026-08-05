@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.core.agent.incomplete_turn import (
+from zeyi.core.agent.incomplete_turn import (
     classify_turn,
     extract_thinking,
     retry_message_for,

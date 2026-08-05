@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.subagent.registry import SubAgentRegistry
-from unione.infra.settings import SubAgentSettings
+from zeyi.core.agent.subagent.registry import SubAgentRegistry
+from zeyi.infra.settings import SubAgentSettings
 
 
 def _write_manifest(
@@ -46,7 +46,7 @@ class TestRegistryCanHandoffToTypoWarning:
             can_handoff_to=["reviwer"],
         )
         _write_manifest(workspace / "agents" / "reviewer.md", name="reviewer")
-        caplog.set_level(logging.WARNING, logger="unione.core.agent.subagent.registry")
+        caplog.set_level(logging.WARNING, logger="zeyi.core.agent.subagent.registry")
         registry = SubAgentRegistry(_settings(workspace), workspace)
         assert {m.name for m in registry.list_all()} == {"coder", "reviewer"}
         warnings = [r.message for r in caplog.records if r.levelno == logging.WARNING]
@@ -66,7 +66,7 @@ class TestRegistryCanHandoffToTypoWarning:
             can_handoff_to=["reviewer"],
         )
         _write_manifest(workspace / "agents" / "reviewer.md", name="reviewer")
-        caplog.set_level(logging.WARNING, logger="unione.core.agent.subagent.registry")
+        caplog.set_level(logging.WARNING, logger="zeyi.core.agent.subagent.registry")
         SubAgentRegistry(_settings(workspace), workspace)
         warnings = [r.message for r in caplog.records if r.levelno == logging.WARNING]
         assert not any(
@@ -82,7 +82,7 @@ class TestRegistryCanHandoffToTypoWarning:
             can_handoff_to=["totally-unknown-agent"],
         )
         _write_manifest(workspace / "agents" / "reviewer.md", name="reviewer")
-        caplog.set_level(logging.WARNING, logger="unione.core.agent.subagent.registry")
+        caplog.set_level(logging.WARNING, logger="zeyi.core.agent.subagent.registry")
         SubAgentRegistry(_settings(workspace), workspace)
         warnings = [r.message for r in caplog.records if r.levelno == logging.WARNING]
         matching = [w for w in warnings if "totally-unknown-agent" in w]

@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.context_engine import DefaultContextEngine
-from unione.storage.workspace.file import FileWorkspaceStore
+from zeyi.core.context_engine import DefaultContextEngine
+from zeyi.storage.workspace.file import FileWorkspaceStore
 
 
 @pytest.fixture

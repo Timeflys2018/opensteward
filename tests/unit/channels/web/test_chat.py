@@ -8,13 +8,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.web.chat import (
+from zeyi.channels.web.chat import (
     SessionQueue,
     enqueue_chat,
     handle_abort,
     handle_tool_approve,
 )
-from unione.channels.web.protocol import (
+from zeyi.channels.web.protocol import (
     SERVER_CHAT_DELTA,
     SERVER_CHAT_DONE,
     SERVER_CHAT_QUEUED,
@@ -25,10 +25,10 @@ from unione.channels.web.protocol import (
     ChatSendMessage,
     ToolApproveMessage,
 )
-from unione.channels.web.websocket import ConnectionState
-from unione.infra.settings import WebSettings
-from unione.infra.task_manager import TaskManager
-from unione.models.agent import (
+from zeyi.channels.web.websocket import ConnectionState
+from zeyi.infra.settings import WebSettings
+from zeyi.infra.task_manager import TaskManager
+from zeyi.models.agent import (
     Done,
     TextBlock,
     TextChunk,
@@ -149,7 +149,7 @@ def _make_mock_ws(workspace_base: Path | None = None) -> AsyncMock:
 class TestEnqueueChat:
     @pytest.fixture(autouse=True)
     def _inject_task_manager(self) -> None:
-        from unione.channels.web import chat as chat_mod
+        from zeyi.channels.web import chat as chat_mod
 
         chat_mod._session_queue.reset()
         chat_mod._session_queue.set_task_manager(TaskManager())
@@ -254,7 +254,7 @@ class TestHandleAbort:
         mock_ws = AsyncMock()
         state = ConnectionState(ws=mock_ws, ws_session_id="s1", user_id="u1", authenticated=True)
 
-        from unione.channels.web.chat import _session_queue
+        from zeyi.channels.web.chat import _session_queue
 
         abort_ev = _session_queue.get_abort_event("c1")
         assert not abort_ev.is_set()
@@ -274,7 +274,7 @@ class TestHandleToolApprove:
             ToolApproveMessage(conversation_id="c1", tool_call_id="tc1", approved=True),
         )
 
-        from unione.channels.web.chat import _session_queue
+        from zeyi.channels.web.chat import _session_queue
 
         decision = _session_queue.get_approval_decision("c1", "tc1")
         assert decision is True
@@ -295,8 +295,8 @@ def _patch_agent_stream(events: list[Any], gate: asyncio.Event | None = None):
     @contextmanager
     def _combined():
         with (
-            patch("unione.channels.web.chat.run_agent_stream", side_effect=_fake_stream),
-            patch("unione.channels.web.chat._get_runner_deps", return_value=fake_deps),
+            patch("zeyi.channels.web.chat.run_agent_stream", side_effect=_fake_stream),
+            patch("zeyi.channels.web.chat._get_runner_deps", return_value=fake_deps),
         ):
             yield
 

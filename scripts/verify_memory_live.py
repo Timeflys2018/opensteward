@@ -1,13 +1,13 @@
 """
 Live data-plane verification for Change 3b + 3c (memory integration).
 
-Run this alongside a live unione server while testing via Feishu/Web.
+Run this alongside a live zeyi server while testing via Feishu/Web.
 It continuously inspects Redis (L1 index, working memory, archive task markers)
 and SQLite (L2/L3 facts/procedures, L4 archives) for every session.
 
 Usage:
-    # Terminal 1: start unione server (with real Redis + Feishu enabled)
-    .venv/bin/uvicorn unione.app:create_app --factory --port 8000
+    # Terminal 1: start zeyi server (with real Redis + Feishu enabled)
+    .venv/bin/uvicorn zeyi.app:create_app --factory --port 8000
 
     # Terminal 2: run this watcher
     .venv/bin/python scripts/verify_memory_live.py
@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import redis.asyncio as aioredis
 
-from unione.infra.settings import load_settings
+from zeyi.infra.settings import load_settings
 
 
 GREEN = "\033[92m"
@@ -234,7 +234,7 @@ def render_snapshot(snap: Snapshot, config_summary: dict[str, Any]) -> str:
     lines: list[str] = []
     lines.append(bold(cyan("━" * 80)))
     lines.append(
-        bold(cyan(f"  unione memory live verify  |  {time.strftime('%H:%M:%S')}"))
+        bold(cyan(f"  zeyi memory live verify  |  {time.strftime('%H:%M:%S')}"))
     )
     lines.append(bold(cyan("━" * 80)))
 
@@ -392,7 +392,7 @@ async def run_once(session_filter: str | None, check_id: str | None) -> int:
         client, prefix = await build_redis_client()
     except Exception as exc:
         print(red(f"✗ Redis connection failed: {exc}"))
-        print(dim("Hint: check configs/unione.json redis section"))
+        print(dim("Hint: check configs/zeyi.json redis section"))
         return 2
 
     config = build_config_summary()
@@ -463,7 +463,7 @@ async def run_watch(interval: float, session_filter: str | None) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Live Redis + SQLite data-plane verification for unione memory.",
+        description="Live Redis + SQLite data-plane verification for zeyi memory.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:

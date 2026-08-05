@@ -9,8 +9,8 @@ from unittest.mock import AsyncMock, MagicMock
 import apsw
 import pytest
 
-from unione.core.curator import CuratorReport, _scan_single_db, run_curator_scan
-from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+from zeyi.core.curator import CuratorReport, _scan_single_db, run_curator_scan
+from zeyi.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
 
 def _create_test_db(path: Path, entries: list[dict]) -> None:
@@ -175,7 +175,7 @@ class TestCuratorLoopBehavior:
         import asyncio
         from unittest.mock import patch
 
-        from unione.core.curator import CycleReport, create_curator_loop
+        from zeyi.core.curator import CycleReport, create_curator_loop
 
         redis_client = AsyncMock()
         redis_client.get = AsyncMock(return_value="0")
@@ -189,7 +189,7 @@ class TestCuratorLoopBehavior:
         lock_manager = AsyncMock()
         task_manager = MagicMock()
 
-        with patch("unione.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
+        with patch("zeyi.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
             mock_cycle.return_value = CycleReport(acquired=False)
 
             task = asyncio.create_task(
@@ -217,7 +217,7 @@ class TestCuratorLoopBehavior:
         import asyncio
         from unittest.mock import patch
 
-        from unione.core.curator import CURATOR_LAST_RUN_KEY, create_curator_loop
+        from zeyi.core.curator import CURATOR_LAST_RUN_KEY, create_curator_loop
 
         redis_client = AsyncMock()
         redis_client.get = AsyncMock(return_value=None)
@@ -228,7 +228,7 @@ class TestCuratorLoopBehavior:
         settings.interval_seconds = 3600
         settings.archive_after_days = 90
 
-        with patch("unione.core.curator.run_curator_cycle", new_callable=AsyncMock):
+        with patch("zeyi.core.curator.run_curator_cycle", new_callable=AsyncMock):
             task = asyncio.create_task(
                 create_curator_loop(
                     settings=settings,
@@ -255,7 +255,7 @@ class TestCuratorLoopBehavior:
         import asyncio
         from unittest.mock import patch
 
-        from unione.core.curator import create_curator_loop
+        from zeyi.core.curator import create_curator_loop
 
         redis_client = AsyncMock()
         recent_ts = str(time.time())
@@ -267,7 +267,7 @@ class TestCuratorLoopBehavior:
         settings.interval_seconds = 3600
         settings.archive_after_days = 90
 
-        with patch("unione.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
+        with patch("zeyi.core.curator.run_curator_cycle", new_callable=AsyncMock) as mock_cycle:
             task = asyncio.create_task(
                 create_curator_loop(
                     settings=settings,

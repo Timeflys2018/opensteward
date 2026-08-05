@@ -22,7 +22,7 @@ identically to Sprint 2.0.1.
    srt --version   # → 1.0.0
    ```
 
-2. Enable in `unione.json`:
+2. Enable in `zeyi.json`:
 
    ```json
    {
@@ -30,7 +30,7 @@ identically to Sprint 2.0.1.
        "policy": "srt",
        "productionRequireSandbox": false,
        "defaultFilesystem": {
-         "allowWrite": ["~/.unione/workspaces"],
+         "allowWrite": ["~/.zeyi/workspaces"],
          "denyRead": ["~/.ssh", "~/.aws", "~/.config"],
          "denyWrite": []
        },
@@ -43,7 +43,7 @@ identically to Sprint 2.0.1.
    }
    ```
 
-3. Restart Unione and verify:
+3. Restart Zeyi and verify:
 
    ```bash
    curl -s localhost:8000/health | jq .sandbox
@@ -54,11 +54,11 @@ identically to Sprint 2.0.1.
 
 ## Required `srt` Schema (1.0.0+)
 
-Unione generates `srt-settings.json` per call with all required fields. Note:
+Zeyi generates `srt-settings.json` per call with all required fields. Note:
 
 - `network.allowedDomains` MUST list specific domains. The pattern `["*"]` is
   rejected by `srt`.
-- `network.deniedDomains` MUST be present (Unione defaults
+- `network.deniedDomains` MUST be present (Zeyi defaults
   `["169.254.169.254"]` for cloud-metadata IMDS protection).
 - `filesystem.{allowWrite, denyRead, denyWrite}` MUST all be present (use `[]`
   for empty).
@@ -97,7 +97,7 @@ admin (or compromised admin token) accidentally exposing secrets via
 
 Always-stripped names include:
 
-- `ANTHROPIC_API_KEY`, `ANTHROPIC_*`, `UNIONE_*`, `LITELLM_*` (Unione / model
+- `ANTHROPIC_API_KEY`, `ANTHROPIC_*`, `ZEYI_*`, `LITELLM_*` (Zeyi / model
   credentials)
 - `OPENAI_API_KEY`
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` (AWS;
@@ -142,7 +142,7 @@ Operators can always force the value:
 
 When `sandbox.enabled=true` but `srt` is missing, the server is marked
 `failed` in `/health.mcp` (and `/admin sandbox check`) without blocking the
-Unione main process. Other servers stay reachable.
+Zeyi main process. Other servers stay reachable.
 
 ## In-Process Tools Bypass Sandbox (Sprint 4')
 
@@ -152,7 +152,7 @@ subprocess spawn, so `srt` does not wrap them. This is intentional:
 
 - Sandboxing is for write-class subprocesses (`bash`, MCP stdio servers) where
   arbitrary code can run with arbitrary side effects. Pure read operations
-  written in Unione's own Python don't need that boundary.
+  written in Zeyi's own Python don't need that boundary.
 - Under `tier=read-only`, `bash` is auto-denied. If `grep` were sandboxed
   under the same wrapper, a read-only research session would have no way to
   search code. The whole point of read-only tier is "safe exploration"; the
@@ -170,7 +170,7 @@ not srt:
 | Network egress | srt `allowedDomains` / `deniedDomains` | `web_fetch.allowedSchemes` / `allowedDomains` (in-tool) |
 | Tier enforcement | runner `tool_class` lookup | runner `tool_class` lookup (same path) |
 
-If you need OS-level egress controls for `web_fetch`, run Unione inside a
+If you need OS-level egress controls for `web_fetch`, run Zeyi inside a
 NetworkPolicy / egress proxy. The IMDS-protect default
 (`169.254.169.254` denylist) lives in the host process's network setup, not in
 `web_fetch`. See [builtin-tools.md](./builtin-tools.md) for the full per-tool
@@ -178,14 +178,14 @@ contract.
 
 ## Sprint 2 → Sprint 3 Migration
 
-If you upgraded from Sprint 2.0.1 with no `sandbox` block in `unione.json`:
+If you upgraded from Sprint 2.0.1 with no `sandbox` block in `zeyi.json`:
 
 1. **Nothing breaks.** Default `sandbox.policy="none"` keeps Sprint 2.0.1
    behavior byte-identical.
 2. **Per-server MCP defaults** changed:
    - `command="npx" / "uvx"` configurations: still no sandbox (auto-exempt).
-     Unione startup logs INFO with the rationale.
-   - `command="<local-binary-path>"` configurations: Unione startup logs a
+     Zeyi startup logs INFO with the rationale.
+   - `command="<local-binary-path>"` configurations: Zeyi startup logs a
      WARNING because `sandbox.enabled` defaulted to `true`. Either install
      `srt` or set `sandbox: { enabled: false }` explicitly to opt out.
 3. **To upgrade**: install `srt`, set `sandbox.policy="srt"`, restart.
@@ -197,10 +197,10 @@ If `srt` is mandatory (`productionRequireSandbox=true`) but ops needs to start
 the server without it (e.g. npm install failed mid-rollout):
 
 ```bash
-UNIONE_SANDBOX_OVERRIDE=disable .venv/bin/uvicorn unione.app:app
+ZEYI_SANDBOX_OVERRIDE=disable .venv/bin/uvicorn zeyi.app:app
 ```
 
-Unione logs a CRITICAL warning and `/health.sandbox.warning` carries the
+Zeyi logs a CRITICAL warning and `/health.sandbox.warning` carries the
 override notice for visibility. **Do not** leave this in production startup
 scripts.
 
@@ -219,7 +219,7 @@ Every tool decision under sandbox emits an audit line including
 `sandbox_backend`. Grep an example with:
 
 ```bash
-journalctl -u unione | grep tool_approval_decision | jq 'select(.sandbox_backend == "srt")'
+journalctl -u zeyi | grep tool_approval_decision | jq 'select(.sandbox_backend == "srt")'
 ```
 
 ## Sub-Agent Sandbox Sharing

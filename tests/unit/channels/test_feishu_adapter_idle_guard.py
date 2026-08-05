@@ -6,13 +6,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.feishu.command_adapter import FeishuCommandAdapter
-from unione.channels.feishu.handler import FeishuContext
-from unione.channels.session_router import SessionRouter
-from unione.core.commands.registry import CommandRegistry
-from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
-from unione.infra.settings import FeishuSettings, Settings
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.channels.feishu.command_adapter import FeishuCommandAdapter
+from zeyi.channels.feishu.handler import FeishuContext
+from zeyi.channels.session_router import SessionRouter
+from zeyi.core.commands.registry import CommandRegistry
+from zeyi.core.commands.spec import ALL_CHANNELS, CommandSpec
+from zeyi.infra.settings import FeishuSettings, Settings
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 def _make_event(open_id: str = "ou_abc") -> Any:

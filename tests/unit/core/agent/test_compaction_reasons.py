@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.core.agent.compaction.reasons import (
+from zeyi.core.agent.compaction.reasons import (
     ALL_REASON_CODES,
     classify_compaction_reason,
 )

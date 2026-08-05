@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from unione.sandbox.no_sandbox import NoSandboxPolicy
+from zeyi.sandbox.no_sandbox import NoSandboxPolicy
 
 
 @pytest.fixture

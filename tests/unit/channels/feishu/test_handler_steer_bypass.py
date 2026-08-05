@@ -4,11 +4,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.channels.feishu.handler import (
+from zeyi.channels.feishu.handler import (
     handle_btw_feishu,
     handle_steer_feishu,
 )
-from unione.core.agent.run_control import RunControl
+from zeyi.core.agent.run_control import RunControl
 
 
 def _sync_ctx(rc: RunControl | None):

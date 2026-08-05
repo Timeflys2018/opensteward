@@ -1,7 +1,7 @@
 # E2E Tests
 
-End-to-end tests that exercise Unione against a real LLM API. These tests are
-**auto-skipped** when `UNIONE_LLM_API_KEY` is unset (see
+End-to-end tests that exercise Zeyi against a real LLM API. These tests are
+**auto-skipped** when `ZEYI_LLM_API_KEY` is unset (see
 [`conftest.py`](./conftest.py)) and never run as part of the default
 `pytest tests/` invocation in CI.
 
@@ -9,20 +9,20 @@ End-to-end tests that exercise Unione against a real LLM API. These tests are
 
 | Variable | Required | Notes |
 |---|---|---|
-| `UNIONE_LLM_API_KEY` | Yes | Provider API key. Tests skip when unset. |
-| `UNIONE_LLM_MODEL` | No | Defaults to `anthropic/ppio/pa/claude-sonnet-4-6`. |
-| `UNIONE_LLM_API_BASE` | No | Override for OpenAI-compatible proxies. |
+| `ZEYI_LLM_API_KEY` | Yes | Provider API key. Tests skip when unset. |
+| `ZEYI_LLM_MODEL` | No | Defaults to `anthropic/ppio/pa/claude-sonnet-4-6`. |
+| `ZEYI_LLM_API_BASE` | No | Override for OpenAI-compatible proxies. |
 
 ## Run
 
 ```bash
-UNIONE_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/ -v
+ZEYI_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/ -v
 ```
 
 To run only sub-agent e2e tests:
 
 ```bash
-UNIONE_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/test_subagent_real_llm.py -v
+ZEYI_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/test_subagent_real_llm.py -v
 ```
 
 ## Test Suites

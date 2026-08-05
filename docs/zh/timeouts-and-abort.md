@@ -1,6 +1,6 @@
 # 超时与 Abort
 
-Unione 强制执行多层超时以约束 Agent 运行时间，并通过 `asyncio.Event` abort 信号支持协作式取消。
+Zeyi 强制执行多层超时以约束 Agent 运行时间，并通过 `asyncio.Event` abort 信号支持协作式取消。
 
 ## 三层超时
 

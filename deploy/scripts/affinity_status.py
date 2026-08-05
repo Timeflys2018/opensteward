@@ -1,10 +1,10 @@
-"""Print current unione:affinity:* keys + worker ZSET state."""
+"""Print current zeyi:affinity:* keys + worker ZSET state."""
 from __future__ import annotations
 
 import asyncio
 
-from unione.infra.redis import close_client, get_client
-from unione.infra.settings import load_settings
+from zeyi.infra.redis import close_client, get_client
+from zeyi.infra.settings import load_settings
 
 
 async def main() -> None:
@@ -14,7 +14,7 @@ async def main() -> None:
         cursor = 0
         keys = []
         while True:
-            cursor, batch = await client.scan(cursor=cursor, count=100, match="unione:affinity:*")
+            cursor, batch = await client.scan(cursor=cursor, count=100, match="zeyi:affinity:*")
             for k in batch:
                 k_str = k.decode() if isinstance(k, bytes) else k
                 v = await client.get(k)
@@ -24,13 +24,13 @@ async def main() -> None:
             if cursor == 0:
                 break
 
-        print(f"unione:affinity:* ({len(keys)} keys):")
+        print(f"zeyi:affinity:* ({len(keys)} keys):")
         for k, v, ttl in keys:
             print(f"  {k}")
             print(f"    -> {v[-25:]}  TTL={ttl}s")
 
-        workers = await client.zrange("unione:workers", 0, -1, withscores=True)
-        print(f"\nunione:workers ZSET ({len(workers)} members):")
+        workers = await client.zrange("zeyi:workers", 0, -1, withscores=True)
+        print(f"\nzeyi:workers ZSET ({len(workers)} members):")
         for member, _score in workers:
             m_str = member.decode() if isinstance(member, bytes) else member
             print(f"  {m_str}")

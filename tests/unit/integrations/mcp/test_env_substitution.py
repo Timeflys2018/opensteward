@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from unione.integrations.mcp.settings import _substitute_env_placeholder
+from zeyi.integrations.mcp.settings import _substitute_env_placeholder
 
 
 class TestEnvSubstitution:

@@ -17,13 +17,13 @@ from typing import Any
 
 import pytest
 
-from unione.channels.feishu.streaming import (
+from zeyi.channels.feishu.streaming import (
     SUBAGENTS_STATUS_ELEMENT_ID,
     FeishuStreamingCard,
     StreamingConfig,
     render_subagents_markdown,
 )
-from unione.models.agent import SubagentProgressBatch, SubagentProgressItem
+from zeyi.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 
 def _item(

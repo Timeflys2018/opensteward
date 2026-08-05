@@ -12,9 +12,9 @@ from unittest.mock import AsyncMock
 import pytest
 import redis.exceptions
 
-from unione.infra.task_manager import TaskManager
-from unione.storage.lock.mutex import DistributedMutex
-from unione.storage.lock.redis import LockAcquireError, LockLostError, RedisLockManager
+from zeyi.infra.task_manager import TaskManager
+from zeyi.storage.lock.mutex import DistributedMutex
+from zeyi.storage.lock.redis import LockAcquireError, LockLostError, RedisLockManager
 
 
 def _mock_lock_manager(*, token: str = "tok_abc123") -> AsyncMock:
@@ -141,7 +141,7 @@ class TestDistributedMutexAcquireRelease:
         tm: TaskManager,
     ) -> None:
         mgr = _mock_lock_manager()
-        mgr.acquire.side_effect = LockAcquireError("unione:my:lock")
+        mgr.acquire.side_effect = LockAcquireError("zeyi:my:lock")
 
         mutex = DistributedMutex(mgr, "my:lock", task_manager=tm)
         with pytest.raises(LockAcquireError):

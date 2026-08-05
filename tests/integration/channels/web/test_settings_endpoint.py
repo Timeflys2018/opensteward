@@ -6,8 +6,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from unione.channels.web.routes import web_router
-from unione.infra.settings import Settings, WebSettings
+from zeyi.channels.web.routes import web_router
+from zeyi.infra.settings import Settings, WebSettings
 
 
 def _make_app(*, web_settings: WebSettings | None = None) -> FastAPI:

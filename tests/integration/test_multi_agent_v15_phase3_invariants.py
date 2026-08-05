@@ -6,20 +6,20 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.handoff_match import lcs_overlap, order_merged_chains
-from unione.core.agent.handoff_store import (
+from zeyi.core.agent.handoff_match import lcs_overlap, order_merged_chains
+from zeyi.core.agent.handoff_store import (
     HandoffRequestEntry,
     PendingHandoffStore,
     composite_subkey,
 )
-from unione.core.agent.handoff_supervisor import HandoffSupervisor
-from unione.core.agent.subagent.manifest import AgentManifest
-from unione.core.agent.system_prompt import (
+from zeyi.core.agent.handoff_supervisor import HandoffSupervisor
+from zeyi.core.agent.subagent.manifest import AgentManifest
+from zeyi.core.agent.system_prompt import (
     PromptInputs,
     subagent_advisory_section,
 )
-from unione.core.agent.tools.request_handoff import RequestHandoffTool
-from unione.models import TextBlock, ToolResult
+from zeyi.core.agent.tools.request_handoff import RequestHandoffTool
+from zeyi.models import TextBlock, ToolResult
 
 
 def _handoff_metadata(
@@ -70,7 +70,7 @@ def _sub_agent_call(
 
 class TestV1Invariant3MemoryToolsBlocked:
     def test_blocked_memory_tools_set_unchanged(self) -> None:
-        from unione.core.agent.subagent.executor import _BLOCKED_MEMORY_TOOLS
+        from zeyi.core.agent.subagent.executor import _BLOCKED_MEMORY_TOOLS
 
         assert _BLOCKED_MEMORY_TOOLS == frozenset(
             {"memorize", "forget", "update_working_memory"}
@@ -79,7 +79,7 @@ class TestV1Invariant3MemoryToolsBlocked:
 
 class TestV1Invariant4Depth1Preserved:
     def test_max_depth_default_is_1(self) -> None:
-        from unione.infra.settings import SubAgentSettings
+        from zeyi.infra.settings import SubAgentSettings
 
         assert SubAgentSettings().max_depth == 1
 
@@ -88,7 +88,7 @@ class TestV1Invariant8LicenseClean:
     def test_no_bundled_persona_files_in_src(self) -> None:
         import pathlib
 
-        src = pathlib.Path("src/unione")
+        src = pathlib.Path("src/zeyi")
         bundled = list(src.rglob("**/agents/*.md"))
         assert bundled == [], (
             f"Phase 3 must not bundle persona files; found: {bundled}"
@@ -100,7 +100,7 @@ class TestPhase3InvariantChainConsistency:
     async def test_chain_audit_events_share_chain_id_with_monotonic_hops(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         supervisor = HandoffSupervisor(
             store=PendingHandoffStore(), max_handoff_chain_length=10
         )
@@ -124,7 +124,7 @@ class TestPhase3InvariantChainConsistency:
         events = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "unione.audit.subagent"
+            if r.name == "zeyi.audit.subagent"
         ]
         started = [e for e in events if e.get("event") == "handoff_chain_started"]
         assert len(started) == 3
@@ -136,7 +136,7 @@ class TestPhase3InvariantHopBoundedByCap:
     async def test_hop_at_or_above_cap_emits_terminated(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         supervisor = HandoffSupervisor(
             store=PendingHandoffStore(), max_handoff_chain_length=2
         )
@@ -161,7 +161,7 @@ class TestPhase3InvariantHopBoundedByCap:
         events = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "unione.audit.subagent"
+            if r.name == "zeyi.audit.subagent"
         ]
         terminated = [
             e for e in events if e.get("event") == "subagent_handoff_chain_terminated"
@@ -192,7 +192,7 @@ class TestPhase3InvariantSubAgentOnlyRequestHandoff:
     ) -> None:
         import asyncio
 
-        from unione.core.agent.tools.registry import (
+        from zeyi.core.agent.tools.registry import (
             ToolContext,
             ToolRegistry,
             execute_tool_calls,
@@ -445,8 +445,8 @@ class TestPhase3InvariantFirstAttemptWins:
         import tempfile
         from pathlib import Path
 
-        from unione.core.agent.tools.registry import ToolContext
-        from unione.core.agent.tools.request_handoff import RequestHandoffTool
+        from zeyi.core.agent.tools.registry import ToolContext
+        from zeyi.core.agent.tools.request_handoff import RequestHandoffTool
 
         class _FakeRegistry:
             def list_all(self):

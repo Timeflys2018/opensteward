@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from unione.app import create_app
+from zeyi.app import create_app
 
 
 @pytest.fixture(autouse=True)

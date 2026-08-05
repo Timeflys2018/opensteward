@@ -11,9 +11,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.auth.profile import UserProfile
-from unione.auth.profile_store import RedisJsonStore
-from unione.core.commands.admin import cmd_admin
+from zeyi.auth.profile import UserProfile
+from zeyi.auth.profile_store import RedisJsonStore
+from zeyi.core.commands.admin import cmd_admin
 
 
 def _make_ctx(
@@ -115,7 +115,7 @@ class TestLastAdminProtection:
         )
 
         async def _scan_iter(match: str = "", count: int | None = None):
-            yield b"unione:userprofile:web:alice"
+            yield b"zeyi:userprofile:web:alice"
 
         redis.scan_iter = _scan_iter
         store = RedisJsonStore(redis_client=redis, json_source={})
@@ -150,8 +150,8 @@ class TestLastAdminProtection:
         )
 
         async def _scan_iter(match: str = "", count: int | None = None):
-            yield b"unione:userprofile:web:alice"
-            yield b"unione:userprofile:web:bob"
+            yield b"zeyi:userprofile:web:alice"
+            yield b"zeyi:userprofile:web:bob"
 
         redis.scan_iter = _scan_iter
 
@@ -194,13 +194,13 @@ class TestSandboxCheck:
     async def test_sandbox_check_includes_backend_and_servers(
         self, admin_store: RedisJsonStore
     ) -> None:
-        from unione.integrations.mcp.settings import (
+        from zeyi.integrations.mcp.settings import (
             McpServerConfig,
             McpSandboxConfig,
             McpSettings,
         )
-        from unione.sandbox.state import SandboxState
-        from unione.sandbox.no_sandbox import NoSandboxPolicy
+        from zeyi.sandbox.state import SandboxState
+        from zeyi.sandbox.no_sandbox import NoSandboxPolicy
 
         ctx = _make_ctx(user_profile_store=admin_store)
         ctx.settings.mcp = McpSettings(
@@ -241,7 +241,7 @@ class TestSandboxCheck:
     async def test_sandbox_check_warns_npx_misconfig(
         self, admin_store: RedisJsonStore
     ) -> None:
-        from unione.integrations.mcp.settings import (
+        from zeyi.integrations.mcp.settings import (
             McpServerConfig,
             McpSandboxConfig,
             McpSettings,

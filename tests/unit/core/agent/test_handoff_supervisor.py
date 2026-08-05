@@ -6,15 +6,15 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.handoff_store import (
+from zeyi.core.agent.handoff_store import (
     HandoffRequestEntry,
     PendingHandoffStore,
 )
-from unione.core.agent.handoff_supervisor import (
+from zeyi.core.agent.handoff_supervisor import (
     HandoffDispatchExtras,
     HandoffSupervisor,
 )
-from unione.models import TextBlock, ToolResult
+from zeyi.models import TextBlock, ToolResult
 
 
 def _handoff_metadata(
@@ -125,7 +125,7 @@ class TestInsertFromToolResults:
     async def test_emits_handoff_chain_started_event(
         self, supervisor: HandoffSupervisor, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         await supervisor.insert_from_tool_results(
             session_id="s1",
             results=[_tool_result_with_handoff(handoff=_handoff_metadata())],
@@ -133,7 +133,7 @@ class TestInsertFromToolResults:
         events = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "unione.audit.subagent"
+            if r.name == "zeyi.audit.subagent"
         ]
         assert any(e.get("event") == "handoff_chain_started" for e in events)
         started = next(e for e in events if e.get("event") == "handoff_chain_started")
@@ -282,7 +282,7 @@ class TestExpiry:
         supervisor: HandoffSupervisor,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         await supervisor.insert_from_tool_results(
             session_id="s1",
             results=[_tool_result_with_handoff(handoff=_handoff_metadata())],
@@ -294,7 +294,7 @@ class TestExpiry:
         events = [
             json.loads(r.message)
             for r in caplog.records
-            if r.name == "unione.audit.subagent"
+            if r.name == "zeyi.audit.subagent"
         ]
         assert any(e.get("event") == "handoff_request_expired" for e in events)
 

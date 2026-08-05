@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from unione.core.curator_state_inmemory import InMemoryCuratorStateStore
+from zeyi.core.curator_state_inmemory import InMemoryCuratorStateStore
 
 
 @pytest.fixture

@@ -1,11 +1,11 @@
 # Sub-Agents
 
-Unione's sub-agent system lets the main agent delegate self-contained tasks to
+Zeyi's sub-agent system lets the main agent delegate self-contained tasks to
 specialized personas with isolated context windows, dedicated models, and tool
 whitelists. Each persona is a single Markdown file with YAML frontmatter; no
 plugin install, no class authoring, no rebuild.
 
-> **Status**: Sub-agent infrastructure shipped 2026-05-18. Unione bundles
+> **Status**: Sub-agent infrastructure shipped 2026-05-18. Zeyi bundles
 > **zero** persona files (license-clean MIT distribution); users author or
 > import their own personas.
 
@@ -17,7 +17,7 @@ plugin install, no class authoring, no rebuild.
    <workspace>/agents/<name>.md          ← project-local, highest priority
    <workspace>/.agents/agents/<name>.md  ← project (cross-ecosystem standard)
    <workspace>/.claude/agents/<name>.md  ← project (Claude Code compat)
-   ~/.unione/agents/<name>.md          ← managed (Unione user-shared)
+   ~/.zeyi/agents/<name>.md          ← managed (Zeyi user-shared)
    ~/.agents/agents/<name>.md            ← personal cross-ecosystem fallback
    ```
 
@@ -26,19 +26,19 @@ plugin install, no class authoring, no rebuild.
    | Layer | Path | Web channel (multi-user) | Feishu channel | CLI / library |
    |---|---|:---:|:---:|:---:|
    | 1 personal | `~/.agents/agents/` | ✅ shared across users | ✅ shared across chats | ✅ |
-   | 2 managed | `~/.unione/agents/` | ✅ shared across users (recommended) | ✅ shared across chats (recommended) | ✅ |
+   | 2 managed | `~/.zeyi/agents/` | ✅ shared across users (recommended) | ✅ shared across chats (recommended) | ✅ |
    | 3 .claude | `<ws>/.claude/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
    | 4 .agents | `<ws>/.agents/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
    | 5 workspace | `<ws>/agents/` | ✅ per-user override (highest) | ✅ per-chat override (highest) | ✅ project-local (highest) |
 
    `<ws>` is set by the entrypoint:
-   - **Web channel**: `~/.unione/workspaces/web_<user_id>/` (D26 multi-tenant isolation — project-root `<repo>/agents/` is NOT visible).
-   - **Feishu channel**: `~/.unione/workspaces/feishu_<chat_id>/`.
+   - **Web channel**: `~/.zeyi/workspaces/web_<user_id>/` (D26 multi-tenant isolation — project-root `<repo>/agents/` is NOT visible).
+   - **Feishu channel**: `~/.zeyi/workspaces/feishu_<chat_id>/`.
    - **CLI / library**: caller-supplied `workspace_path`, often the project root, in which case `<repo>/agents/` hits layer 5 directly.
 
    **Team deployment recommendation** (Web channel multi-user):
-   - Team-shared manifests → `~/.unione/agents/` (visible to every user).
-   - Per-user override → `~/.unione/workspaces/web_<user>/agents/` (only owner sees it; same-name override wins over the shared layer).
+   - Team-shared manifests → `~/.zeyi/agents/` (visible to every user).
+   - Per-user override → `~/.zeyi/workspaces/web_<user>/agents/` (only owner sees it; same-name override wins over the shared layer).
 
    **Solo dev recommendation** (CLI / library):
    - Just use project-root `<repo>/agents/`. `workspace_path` defaults to the project root, which hits layer 5.
@@ -54,7 +54,7 @@ plugin install, no class authoring, no rebuild.
    step-by-step, then return findings to the main agent.
    ```
 
-3. Restart Unione. The main agent now has a `sub_agent` tool. Invoke from
+3. Restart Zeyi. The main agent now has a `sub_agent` tool. Invoke from
    chat: `please consult the oracle about X`.
 
 4. Inspect what's installed:
@@ -86,7 +86,7 @@ shape: a Markdown file with YAML frontmatter defines the persona.
 
 ## Manifest Schema
 
-Unione's `AgentManifest` is a strict subset of the cross-agent SKILL.md /
+Zeyi's `AgentManifest` is a strict subset of the cross-agent SKILL.md /
 agent-frontmatter standard. Required fields:
 
 - `name: str` — lowercase letters/digits/hyphens, 1–64 chars, **must equal**
@@ -98,7 +98,7 @@ agent-frontmatter standard. Required fields:
 Optional fields:
 
 - `model: str | null` — provider/model id (e.g., `anthropic/claude-opus-4-7`).
-  Overrides `subagent.model_routing` in `unione.json`.
+  Overrides `subagent.model_routing` in `zeyi.json`.
 - `allowed_tools: list[str]` — whitelist of tool names; if unset, sub-agent
   inherits all parent-accessible tools (minus the always-blocked memory
   tools — see below).
@@ -109,7 +109,7 @@ Optional fields:
 
 The `extra = "ignore"` Pydantic config means cross-ecosystem fields like
 `mode`, `disable-model-invocation`, `paths`, `hooks` parse silently. The
-subset that Unione actually honors is the list above; everything else is
+subset that Zeyi actually honors is the list above; everything else is
 documented but not enforced.
 
 ### Example: Read-Only Code Reviewer
@@ -191,13 +191,13 @@ Sprint 3's `SrtPolicy` (macOS Seatbelt / Linux bwrap+seccomp) wraps every
 `sandbox.policy = "srt"`, every sub-agent's `bash` invocation goes through
 the same `srt` wrapper. See [sandbox guide](./sandbox.md).
 
-If `production_require_sandbox = true` in `unione.json`, `NoSandboxPolicy`
+If `production_require_sandbox = true` in `zeyi.json`, `NoSandboxPolicy`
 refuses to load — meaning sub-agents inherit the same hard floor as the main
 agent.
 
 ## Configuration
 
-Top-level `subagent` block in `unione.json` (all fields optional):
+Top-level `subagent` block in `zeyi.json` (all fields optional):
 
 ```json
 {
@@ -207,7 +207,7 @@ Top-level `subagent` block in `unione.json` (all fields optional):
     "projectSubagentsDir": ".agents/agents",
     "projectClaudeSubagentsDir": ".claude/agents",
     "personalSubagentsDir": "~/.agents/agents",
-    "managedSubagentsDir": "~/.unione/agents",
+    "managedSubagentsDir": "~/.zeyi/agents",
     "modelRouting": {
       "oracle": "anthropic/claude-opus-4-7",
       "explore": "anthropic/claude-haiku-4-5"
@@ -241,13 +241,13 @@ in-flight registry mutation.
 
 ## License Note (Critical)
 
-Unione is MIT-licensed. Unione bundles **zero persona files** in any
+Zeyi is MIT-licensed. Zeyi bundles **zero persona files** in any
 distribution. Where do personas come from?
 
 1. **Author your own** — most common, fastest path.
 2. **Import from MIT-licensed sources** — `obra/superpowers` is a curated
    collection of MIT-licensed agent skills/personas; drop the relevant
-   `.md` files into `~/.unione/agents/`.
+   `.md` files into `~/.zeyi/agents/`.
 3. **Hand-write following individual non-commercial allowances** — some
    source-available agent collections (e.g., OhMyOpenAgent under Sustainable
    Use License v1.0) permit individual non-commercial use; you may
@@ -255,8 +255,8 @@ distribution. Where do personas come from?
    their files.
 
 The driving constraint: OhMyOpenAgent's Sustainable Use License v1.0
-prohibits derivative-to-compete distribution. Unione's "infrastructure
-only, zero bundled personas" stance keeps Unione cleanly MIT-shippable.
+prohibits derivative-to-compete distribution. Zeyi's "infrastructure
+only, zero bundled personas" stance keeps Zeyi cleanly MIT-shippable.
 
 ## Forward-Compat Path (A → B)
 
@@ -269,7 +269,7 @@ extends to a unified plugin system by:
 
 The 5-LOC tax in this change (public `register()` API + `source` parameter
 + `subagent_depth` field) buys zero-rework option B when the plugin trigger
-fires (≥3 third-party plugin requests OR Unione user count ≥ 10k). See
+fires (≥3 third-party plugin requests OR Zeyi user count ≥ 10k). See
 [ROADMAP](../../DailyWork/planning/ROADMAP.md) (private).
 
 ## Troubleshooting
@@ -280,7 +280,7 @@ fires (≥3 third-party plugin requests OR Unione user count ≥ 10k). See
   must have `name: oracle`, not `Oracle` or `oracles`.
 - Check the file ends with `.md`.
 - Check it's at the directory's top level, not nested in a subdirectory.
-- Run `/agents reload` (or restart Unione).
+- Run `/agents reload` (or restart Zeyi).
 - Inspect logs for `subagent.discovery.parse_error` warnings.
 
 **Sub-agent timeout truncates output**: 
@@ -304,14 +304,14 @@ run under `approval` or `yolo`.
 **Cross-ecosystem field silently ignored** (`disable-model-invocation`,
 `mode`, `paths`, `hooks`):
 
-Unione's `extra = "ignore"` Pydantic config drops unknown fields. The
-honor list is documented above. If you need Unione to honor a new field,
+Zeyi's `extra = "ignore"` Pydantic config drops unknown fields. The
+honor list is documented above. If you need Zeyi to honor a new field,
 file an issue — implementation is usually a one-line addition to
 `AgentManifest`.
 
 ## Audit Log Schema
 
-Every sub-agent spawn emits a JSON line on the `unione.audit.subagent`
+Every sub-agent spawn emits a JSON line on the `zeyi.audit.subagent`
 logger:
 
 ```json
@@ -335,7 +335,7 @@ logger:
 
 Tool calls inside the sub-agent loop carry the four enrichment fields
 (`subagent_name`, `subagent_source`, `parent_session_id`, `subagent_depth`)
-on the existing `unione.audit.tool_approval` channel, alongside Sprint 1/3
+on the existing `zeyi.audit.tool_approval` channel, alongside Sprint 1/3
 fields (`tier`, `decision`, `tier_source`, `forced_server`, `user_id`,
 `role`, `sandbox_backend`).
 
@@ -422,12 +422,12 @@ to compress them into a single message.
 | `concat` | Joins results with `\n\n---\n\n` separator. Cannot fail. |
 | `merge_json` | Parses each result as JSON; merges as JSON array. Falls back to `concat` + emits `fallback_reason` audit field on parse failure. |
 | `vote` | Returns the most common result (ties resolved by first occurrence). |
-| `first_success` | Returns the first non-error result. Errors detected via Unione-controlled prefixes only (`[Sub-agent failed:`, `[Sub-agent timed out at`, `[Sub-agent aborted by parent]`). If all fail, returns aggregated errors with `\n---ALL FAILED---\n` separator. |
+| `first_success` | Returns the first non-error result. Errors detected via Zeyi-controlled prefixes only (`[Sub-agent failed:`, `[Sub-agent timed out at`, `[Sub-agent aborted by parent]`). If all fail, returns aggregated errors with `\n---ALL FAILED---\n` separator. |
 
 **Visibility**: parent agent only. Sub-agents calling `reduce_subagent_results`
 get `error_result(call_id, "reduce_subagent_results is parent-agent-only; sub-agents return raw results")`.
 
-**Audit**: every reducer call emits `unione.audit.subagent.subagent_batch_reduced`
+**Audit**: every reducer call emits `zeyi.audit.subagent.subagent_batch_reduced`
 event with `strategy_used`, `n_inputs`, optional `fallback_reason`.
 
 ## V1.5 Phase 3: Cross-Agent Handoff

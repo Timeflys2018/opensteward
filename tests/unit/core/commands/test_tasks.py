@@ -8,10 +8,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.core.commands.context import CommandContext
-from unione.core.commands.tasks import cmd_tasks
-from unione.infra.settings import Settings
-from unione.infra.task_manager import TaskManager
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.tasks import cmd_tasks
+from zeyi.infra.settings import Settings
+from zeyi.infra.task_manager import TaskManager
 
 
 @pytest.fixture

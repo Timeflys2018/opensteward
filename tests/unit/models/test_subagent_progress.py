@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from unione.models.agent import (
+from zeyi.models.agent import (
     AgentEvent,
     SubagentProgressBatch,
     SubagentProgressItem,

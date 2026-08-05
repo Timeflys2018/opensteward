@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import AsyncMock
 
-from unione.core.agent.tools.registry import ToolContext
-from unione.core.agent.tools.update_working_memory import UpdateWorkingMemoryTool
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.core.agent.tools.update_working_memory import UpdateWorkingMemoryTool
 
 
 def _ctx(session_id: str = "sess1") -> ToolContext:
@@ -17,9 +17,9 @@ def _make_redis(hash_data: dict | None = None, order_data: list | None = None):
     ttls: dict[str, int] = {}
 
     if hash_data:
-        store["unione:wm:sess1"] = dict(hash_data)
+        store["zeyi:wm:sess1"] = dict(hash_data)
     if order_data:
-        lists["unione:wm:sess1:order"] = list(order_data)
+        lists["zeyi:wm:sess1:order"] = list(order_data)
 
     redis = AsyncMock()
 
@@ -70,8 +70,8 @@ class TestUpdateWorkingMemoryTool:
 
         assert not result.is_error
         assert "stored 'user_name'" in result.content[0].text
-        assert redis._store["unione:wm:sess1"]["user_name"] == "Alice"
-        assert "user_name" in redis._lists["unione:wm:sess1:order"]
+        assert redis._store["zeyi:wm:sess1"]["user_name"] == "Alice"
+        assert "user_name" in redis._lists["zeyi:wm:sess1:order"]
 
     async def test_fifo_eviction_when_total_chars_exceeds_max(self) -> None:
         redis = _make_redis()
@@ -81,7 +81,7 @@ class TestUpdateWorkingMemoryTool:
         await tool.execute({"_call_id": "c2", "key": "bbb", "value": "222"}, _ctx())
         await tool.execute({"_call_id": "c3", "key": "ccc", "value": "333"}, _ctx())
 
-        data = redis._store["unione:wm:sess1"]
+        data = redis._store["zeyi:wm:sess1"]
         total = sum(len(k) + len(v) for k, v in data.items())
         assert total <= 15
         assert "aaa" not in data
@@ -91,8 +91,8 @@ class TestUpdateWorkingMemoryTool:
         tool = UpdateWorkingMemoryTool(redis, ttl_seconds=604800)
         await tool.execute({"_call_id": "c1", "key": "k", "value": "v"}, _ctx())
 
-        redis.expire.assert_any_call("unione:wm:sess1", 604800)
-        redis.expire.assert_any_call("unione:wm:sess1:order", 604800)
+        redis.expire.assert_any_call("zeyi:wm:sess1", 604800)
+        redis.expire.assert_any_call("zeyi:wm:sess1:order", 604800)
 
     async def test_invalid_args_missing_key_returns_error(self) -> None:
         redis = _make_redis()
@@ -108,7 +108,7 @@ class TestUpdateWorkingMemoryTool:
         result = await tool.execute({"_call_id": "c1", "key": "flag", "value": ""}, _ctx())
 
         assert not result.is_error
-        assert redis._store["unione:wm:sess1"]["flag"] == ""
+        assert redis._store["zeyi:wm:sess1"]["flag"] == ""
 
     async def test_update_existing_key_does_not_duplicate_in_order(self) -> None:
         redis = _make_redis()
@@ -116,8 +116,8 @@ class TestUpdateWorkingMemoryTool:
         await tool.execute({"_call_id": "c1", "key": "x", "value": "1"}, _ctx())
         await tool.execute({"_call_id": "c2", "key": "x", "value": "2"}, _ctx())
 
-        assert redis._lists["unione:wm:sess1:order"].count("x") == 1
-        assert redis._store["unione:wm:sess1"]["x"] == "2"
+        assert redis._lists["zeyi:wm:sess1:order"].count("x") == 1
+        assert redis._store["zeyi:wm:sess1"]["x"] == "2"
 
     async def test_redis_error_returns_error_result(self) -> None:
         redis = AsyncMock()

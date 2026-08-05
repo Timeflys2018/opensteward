@@ -6,17 +6,17 @@ from datetime import UTC, datetime
 
 import pytest
 
-from unione.infra.audit_logger import AuditLogger
+from zeyi.infra.audit_logger import AuditLogger
 
 
 @pytest.fixture
 def captured(caplog: pytest.LogCaptureFixture) -> pytest.LogCaptureFixture:
-    caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
+    caplog.set_level(logging.INFO, logger="zeyi.audit.tool_approval")
     return caplog
 
 
 def _last_record(captured: pytest.LogCaptureFixture) -> dict:
-    records = [r for r in captured.records if r.name == "unione.audit.tool_approval"]
+    records = [r for r in captured.records if r.name == "zeyi.audit.tool_approval"]
     assert records, "no audit log lines were emitted"
     return json.loads(records[-1].message)
 
@@ -154,7 +154,7 @@ class TestAuditLoggerOutput:
             decision="approve",
             decided_by="user_1",
         )
-        record = next(r for r in captured.records if r.name == "unione.audit.tool_approval")
+        record = next(r for r in captured.records if r.name == "zeyi.audit.tool_approval")
         assert record.levelno == logging.INFO
 
     def test_message_is_valid_json(self, captured: pytest.LogCaptureFixture) -> None:
@@ -168,7 +168,7 @@ class TestAuditLoggerOutput:
             decision="approve",
             decided_by="user_1",
         )
-        record = next(r for r in captured.records if r.name == "unione.audit.tool_approval")
+        record = next(r for r in captured.records if r.name == "zeyi.audit.tool_approval")
         parsed = json.loads(record.message)
         assert parsed["event"] == "tool_approval_decision"
 
@@ -188,7 +188,7 @@ class TestAuditLoggerOutput:
         assert record["decided_at"] == "2026-05-16T10:30:45Z"
 
     def test_uses_injected_logger(self, captured: pytest.LogCaptureFixture) -> None:
-        custom = logging.getLogger("unione.audit.tool_approval.test_inject")
+        custom = logging.getLogger("zeyi.audit.tool_approval.test_inject")
         captured.set_level(logging.INFO, logger=custom.name)
         AuditLogger(logger=custom).log_decision(
             conv_id="c", session_id="s", channel="web",
@@ -212,7 +212,7 @@ class TestTierChangeEvent:
         records = [
             json.loads(r.message)
             for r in captured.records
-            if r.name == "unione.audit.tool_approval"
+            if r.name == "zeyi.audit.tool_approval"
         ]
         assert len(records) == 1
         rec = records[0]
@@ -234,7 +234,7 @@ class TestTierChangeEvent:
         records = [
             json.loads(r.message)
             for r in captured.records
-            if r.name == "unione.audit.tool_approval"
+            if r.name == "zeyi.audit.tool_approval"
         ]
         assert len(records) == 1
         rec = records[0]
@@ -247,7 +247,7 @@ class TestTierChangeEvent:
             from_tier="approval", to_tier="yolo",
         )
         record = next(
-            r for r in captured.records if r.name == "unione.audit.tool_approval"
+            r for r in captured.records if r.name == "zeyi.audit.tool_approval"
         )
         assert record.levelno == logging.INFO
 
@@ -324,7 +324,7 @@ class TestSprint3RunnerFallback:
     """T5.2 — _emit_runner_audit try/except TypeError still works for old AuditLogger."""
 
     def test_runner_emit_with_old_signature_audit_logger(self) -> None:
-        from unione.core.agent.runner import _emit_runner_audit
+        from zeyi.core.agent.runner import _emit_runner_audit
 
         captured_kwargs: list[dict] = []
 

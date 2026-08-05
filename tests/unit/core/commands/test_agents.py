@@ -8,15 +8,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.core.agent.subagent import (
+from zeyi.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from unione.core.agent.tools.registry import ToolRegistry
-from unione.core.commands.agents import cmd_agents
-from unione.infra.settings import Settings, SubAgentSettings
+from zeyi.core.agent.tools.registry import ToolRegistry
+from zeyi.core.commands.agents import cmd_agents
+from zeyi.infra.settings import Settings, SubAgentSettings
 
 
 def _write_manifest(

@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from unione.channels.session_router import SessionRouter
-from unione.core.commands.builtin import (
+from zeyi.channels.session_router import SessionRouter
+from zeyi.core.commands.builtin import (
     cmd_extract,
     cmd_help,
     cmd_history,
@@ -17,11 +17,11 @@ from unione.core.commands.builtin import (
     cmd_whoami,
     register_builtin_commands,
 )
-from unione.core.commands.context import CommandContext
-from unione.core.commands.registry import CommandRegistry
-from unione.core.sop_extraction import ExtractionResult
-from unione.infra.settings import Settings
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.registry import CommandRegistry
+from zeyi.core.sop_extraction import ExtractionResult
+from zeyi.infra.settings import Settings
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 def _build_ctx(
@@ -270,7 +270,7 @@ async def test_cmd_extract_success() -> None:
         evolution_settings=MagicMock(enabled=True),
     )
     with patch(
-        "unione.core.sop_extraction.extract_sops_sync",
+        "zeyi.core.sop_extraction.extract_sops_sync",
         new_callable=AsyncMock,
         return_value=success,
     ):
@@ -317,7 +317,7 @@ async def test_cmd_help_contains_d14_format() -> None:
     ctx, reply, _ = _build_ctx(registry=registry)
     await cmd_help("", ctx)
     msg = reply.await_args[0][0]
-    assert "📖 Unione 命令帮助" in msg
+    assert "📖 Zeyi 命令帮助" in msg
     assert "📂 session" in msg
     assert "📂 inspection" in msg
     assert "📂 evolution" in msg
@@ -376,7 +376,7 @@ async def test_register_builtin_includes_all_commands() -> None:
 # /tier — channel-aware behaviour
 # ─────────────────────────────────────────────────────────────────────────────
 
-from unione.core.commands.builtin import cmd_tier
+from zeyi.core.commands.builtin import cmd_tier
 
 
 @pytest.mark.asyncio

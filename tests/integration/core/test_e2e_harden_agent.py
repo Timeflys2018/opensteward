@@ -6,18 +6,18 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.llm import LLMClient, LLMError, LLMStreamChunk, LLMUsage
-from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from unione.core.agent.tools.registry import ToolRegistry
-from unione.core.context_engine import DefaultContextEngine
-from unione.core.hooks import (
+from zeyi.core.agent.llm import LLMClient, LLMError, LLMStreamChunk, LLMUsage
+from zeyi.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from zeyi.core.agent.tools.registry import ToolRegistry
+from zeyi.core.context_engine import DefaultContextEngine
+from zeyi.core.hooks import (
     CompactionContext,
     HookRegistry,
     PromptBuildContext,
     PromptBuildResult,
     ResponseObservation,
 )
-from unione.models import (
+from zeyi.models import (
     AgentRunConfig,
     CompactionConfig,
     CompactResult,
@@ -30,7 +30,7 @@ from unione.models import (
     TimeoutConfig,
     generate_entry_id,
 )
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 class _SlowStreamingLLM(LLMClient):

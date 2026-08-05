@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.feishu.approval_registry import FeishuApprovalRegistry
-from unione.channels.feishu.tool_approval_hook import FeishuToolApprovalHook
-from unione.infra.audit_logger import AuditLogger
-from unione.infra.settings import FeishuSettings
-from unione.infra.task_manager import TaskManager
+from zeyi.channels.feishu.approval_registry import FeishuApprovalRegistry
+from zeyi.channels.feishu.tool_approval_hook import FeishuToolApprovalHook
+from zeyi.infra.audit_logger import AuditLogger
+from zeyi.infra.settings import FeishuSettings
+from zeyi.infra.task_manager import TaskManager
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def audit_logger() -> AuditLogger:
 
 @pytest.fixture
 def captured(caplog: pytest.LogCaptureFixture) -> pytest.LogCaptureFixture:
-    caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
+    caplog.set_level(logging.INFO, logger="zeyi.audit.tool_approval")
     return caplog
 
 
@@ -54,7 +54,7 @@ def task_manager() -> TaskManager:
 
 def _audit_records(captured: pytest.LogCaptureFixture) -> list[dict]:
     return [
-        json.loads(r.message) for r in captured.records if r.name == "unione.audit.tool_approval"
+        json.loads(r.message) for r in captured.records if r.name == "zeyi.audit.tool_approval"
     ]
 
 
@@ -110,7 +110,7 @@ class TestShouldGateUserProfileReplace:
     ) -> None:
         from types import SimpleNamespace
 
-        from unione.auth.profile import UserProfile
+        from zeyi.auth.profile import UserProfile
 
         hook = FeishuToolApprovalHook(
             client=_mock_client(),
@@ -135,7 +135,7 @@ class TestShouldGateUserProfileReplace:
     ) -> None:
         from types import SimpleNamespace
 
-        from unione.auth.profile import UserProfile
+        from zeyi.auth.profile import UserProfile
 
         hook = FeishuToolApprovalHook(
             client=_mock_client(),

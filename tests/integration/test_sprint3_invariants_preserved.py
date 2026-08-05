@@ -27,8 +27,8 @@ import pytest
 
 
 def test_invariant_01_should_gate_signature_sync() -> None:
-    from unione.channels.feishu.tool_approval_hook import FeishuToolApprovalHook
-    from unione.channels.web.tool_approval_hook import WebToolApprovalHook
+    from zeyi.channels.feishu.tool_approval_hook import FeishuToolApprovalHook
+    from zeyi.channels.web.tool_approval_hook import WebToolApprovalHook
 
     web_sig = inspect.signature(WebToolApprovalHook.should_gate)
     feishu_sig = inspect.signature(FeishuToolApprovalHook.should_gate)
@@ -39,7 +39,7 @@ def test_invariant_01_should_gate_signature_sync() -> None:
 
 
 def test_invariant_02_actually_gated_partition_in_runner() -> None:
-    from unione.core.agent.approval_gate import GateOutcome
+    from zeyi.core.agent.approval_gate import GateOutcome
 
     outcome = GateOutcome()
     assert hasattr(outcome, "auto_approved")
@@ -51,7 +51,7 @@ def test_invariant_02_actually_gated_partition_in_runner() -> None:
 
 
 def test_invariant_03_forced_tier_de_escalation_rank_unchanged() -> None:
-    from unione.core.agent.approval_gate import _RANK
+    from zeyi.core.agent.approval_gate import _RANK
 
     assert _RANK["read-only"] > _RANK["approval"] > _RANK["yolo"]
     assert _RANK["read-only"] == 2
@@ -65,7 +65,7 @@ def test_invariant_04_tier_source_literal_preserved() -> None:
     Regression: any rename of this literal breaks audit log queries that
     filter by tier_source. Validate behaviorally instead of grepping source.
     """
-    from unione.core.agent.approval_gate import _PerCallEval
+    from zeyi.core.agent.approval_gate import _PerCallEval
 
     ev = _PerCallEval(
         call={"id": "tc1"},
@@ -80,11 +80,11 @@ def test_invariant_04_tier_source_literal_preserved() -> None:
 
 
 def test_invariant_05_workspace_resolver_path_protection(tmp_path: Path) -> None:
-    from unione.core.agent.tools.workspace import (
+    from zeyi.core.agent.tools.workspace import (
         WorkspaceBoundaryError,
         WorkspaceResolver,
     )
-    from unione.models import WorkspaceConfig
+    from zeyi.models import WorkspaceConfig
 
     resolver = WorkspaceResolver(WorkspaceConfig(default=str(tmp_path)))
     with pytest.raises(WorkspaceBoundaryError):
@@ -93,8 +93,8 @@ def test_invariant_05_workspace_resolver_path_protection(tmp_path: Path) -> None
 
 @pytest.mark.asyncio
 async def test_invariant_06_bash_cwd_is_workspace_path(tmp_path: Path) -> None:
-    from unione.core.agent.tools.builtin import BashTool
-    from unione.core.agent.tools.registry import ToolContext
+    from zeyi.core.agent.tools.builtin import BashTool
+    from zeyi.core.agent.tools.registry import ToolContext
 
     tool = BashTool()
     ctx = ToolContext(
@@ -109,15 +109,15 @@ async def test_invariant_06_bash_cwd_is_workspace_path(tmp_path: Path) -> None:
 
 
 def test_invariant_07_abort_grace_constant() -> None:
-    from unione.core.agent.tools.builtin import BASH_ABORT_GRACE_SECONDS
+    from zeyi.core.agent.tools.builtin import BASH_ABORT_GRACE_SECONDS
 
     assert BASH_ABORT_GRACE_SECONDS == 2.0
 
 
 @pytest.mark.asyncio
 async def test_invariant_08_tool_result_format(tmp_path: Path) -> None:
-    from unione.core.agent.tools.builtin import BashTool
-    from unione.core.agent.tools.registry import ToolContext
+    from zeyi.core.agent.tools.builtin import BashTool
+    from zeyi.core.agent.tools.registry import ToolContext
 
     tool = BashTool()
     ctx = ToolContext(
@@ -136,9 +136,9 @@ async def test_invariant_08_tool_result_format(tmp_path: Path) -> None:
 
 
 def test_invariant_09_sessionkey_tier_store_prefix_unchanged() -> None:
-    from unione.core.commands.tier_store import _KEY_PREFIX
+    from zeyi.core.commands.tier_store import _KEY_PREFIX
 
-    assert _KEY_PREFIX == "unione:feishu:tier"
+    assert _KEY_PREFIX == "zeyi:feishu:tier"
 
 
 def test_invariant_10_workspace_naming_conventions(tmp_path: Path) -> None:
@@ -164,7 +164,7 @@ def test_invariant_11_mcp_uses_stdio_params_not_bashtool() -> None:
     (which would inherit BashTool's env stripping + cwd). Verify by checking
     the actual mcp client manager exports.
     """
-    from unione.integrations.mcp import client_manager
+    from zeyi.integrations.mcp import client_manager
 
     assert hasattr(client_manager, "StdioServerParameters") or any(
         "StdioServerParameters" in str(getattr(client_manager, name, ""))
@@ -173,8 +173,8 @@ def test_invariant_11_mcp_uses_stdio_params_not_bashtool() -> None:
 
 
 def test_invariant_sprint3_phase2_no_sandbox_default() -> None:
-    from unione.core.agent.tools.registry import ToolContext
-    from unione.sandbox.no_sandbox import NoSandboxPolicy
+    from zeyi.core.agent.tools.registry import ToolContext
+    from zeyi.sandbox.no_sandbox import NoSandboxPolicy
 
     ctx = ToolContext(workspace_id="x", workspace_path=Path("/tmp"), session_id="s")
     assert isinstance(ctx.sandbox_policy, NoSandboxPolicy)

@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.core.agent.system_prompt import PromptSection, SystemPromptResult
+from zeyi.core.agent.system_prompt import PromptSection, SystemPromptResult
 
 
 class TestPromptSection:

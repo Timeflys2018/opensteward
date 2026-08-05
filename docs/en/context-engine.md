@@ -19,7 +19,7 @@ maintain()  → transcript maintenance (rewrite entries for safety/efficiency)
 
 Default `LegacyContextEngine` is a no-op pass-through — real logic is in the agent runner's sanitize/validate/limit pipeline. The interface exists for third-party plugins (RAG, custom memory systems).
 
-## Unione's Approach
+## Zeyi's Approach
 
 ### Phase 1: Protocol + DefaultContextEngine
 

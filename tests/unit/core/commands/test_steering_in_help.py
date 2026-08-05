@@ -5,9 +5,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from unione.core.commands.builtin import cmd_help, register_builtin_commands
-from unione.core.commands.context import CommandContext
-from unione.core.commands.registry import CommandRegistry
+from zeyi.core.commands.builtin import cmd_help, register_builtin_commands
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.registry import CommandRegistry
 
 
 @pytest.mark.asyncio

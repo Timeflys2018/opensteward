@@ -1,6 +1,6 @@
 # 内置工具
 
-Unione 出厂带 11 个内置工具(算上默认关闭的可选 `fetch_mcp_resource` 是 12 个)。
+Zeyi 出厂带 11 个内置工具(算上默认关闭的可选 `fetch_mcp_resource` 是 12 个)。
 4 个是 write 类,其余是 read 类。这个分类很重要 —— Sprint 1 的权限 tier 系统用
 `tool_class` 决定 `tier=read-only` 下哪些自动放行、哪些自动拒绝。完整 tier 矩阵
 见 [权限指南](./permissions.md)。
@@ -29,7 +29,7 @@ Unione 出厂带 11 个内置工具(算上默认关闭的可选 `fetch_mcp_resou
 
 ## 为什么加了 3 个新工具(Sprint 4')
 
-Sprint 4' 之前 Unione 没达到行业 Tier 2 基线:有 `bash`/`read`/`write`/`edit` 但
+Sprint 4' 之前 Zeyi 没达到行业 Tier 2 基线:有 `bash`/`read`/`write`/`edit` 但
 没有进程内搜索、没有内置 URL 抓取。这每天造成两个痛点:
 
 - `tier=read-only` 时 agent 没法搜代码(`bash` 被拒、`read` 只能读单文件)——
@@ -38,7 +38,7 @@ Sprint 4' 之前 Unione 没达到行业 Tier 2 基线:有 `bash`/`read`/`write`/
 
 11 家 agent 生态调研([survey §3.1](../../DailyWork/planning/exploration/2026-05-17-agent-ecosystem-preinstall-survey.md)
 —— private)确认 `grep` / `glob` / `web_fetch` 在 11 家里 8-10 家都有。
-Sprint 4' 把 Unione 拉到这条基线。
+Sprint 4' 把 Zeyi 拉到这条基线。
 
 ## 沙箱交互(进程内工具按设计绕开 srt)
 
@@ -62,12 +62,12 @@ Sprint 3 的 [srt 沙箱](./sandbox.md) 包裹 `bash` 和 MCP stdio 子进程。
 | 网络出站 | srt `allowedDomains` / `deniedDomains` | `web_fetch` `allowed_schemes` / `allowed_domains` |
 | Tier 强制 | runner `tool_class` 查询 | runner `tool_class` 查询 |
 
-如果生产环境需要给 `grep`/`glob`/`web_fetch` 加出站控制,在主机层跑 Unione
+如果生产环境需要给 `grep`/`glob`/`web_fetch` 加出站控制,在主机层跑 Zeyi
 进 NetworkPolicy / 出站代理来强制,工具自身不做这事。
 
 ## 配置
 
-`unione.json` 加两个顶层 section:
+`zeyi.json` 加两个顶层 section:
 
 ```jsonc
 {
@@ -206,7 +206,7 @@ agent 看到的失败信号:
 ```
 
 `grep` 和 `glob` 是纯本地读,在 `approval` tier 给它们加门控通常只是噪音,
-Unione 不推荐这么做。
+Zeyi 不推荐这么做。
 
 ## 部署级关停
 
@@ -221,7 +221,7 @@ Unione 不推荐这么做。
 ```
 
 四个 flag 都可以这样关。工具不会注册,system prompt 不会提到它,agent 调用时
-报"工具未知"错误 —— 行为跟 Unione 从未实现过这个工具一样。
+报"工具未知"错误 —— 行为跟 Zeyi 从未实现过这个工具一样。
 
 气隙 / 无出站环境部署:`webFetchEnabled = false`。
 
@@ -237,7 +237,7 @@ schema 见 [permissions.md § Audit log](./permissions.md#audit-log)。
   灵活换 provider / API key。
 - **`todo`** —— `update_working_memory` 已经覆盖会话级临时状态。
 - **`apply_patch` Lark 文法** —— `edit` 已能覆盖同样的用例。
-- **LSP 集成** —— Unione 不是 IDE-embedded,飞书/Web 用户用不上 LSP feedback。
+- **LSP 集成** —— Zeyi 不是 IDE-embedded,飞书/Web 用户用不上 LSP feedback。
 - **Bundled SKILL.md 内容** —— skill 走数据驱动:self-evolution + 新加的
   `.claude/skills/` 跨生态发现路径(见 [skill-hub-compatibility.md](./skill-hub-compatibility.md))。
 
@@ -274,12 +274,12 @@ ToolResult 的 text 进数组。reducer 不感知 `ToolResult.is_error`,
 - `merge_json` —— 把每条结果解析为 JSON 后合并为数组；解析失败回落 `concat`
   并在审计记 `fallback_reason`
 - `vote` —— 返回出现次数最多的结果（并列时取第一个）
-- `first_success` —— 返回第一个非错误结果。错误检测仅靠 Unione 控制的前缀
+- `first_success` —— 返回第一个非错误结果。错误检测仅靠 Zeyi 控制的前缀
   （`[Sub-agent failed:`、`[Sub-agent timed out at`、
   `[Sub-agent aborted by parent]`）。合法以 `Error:` 开头的子代理输出
   **不会**被误判。
 
-**审计**：每次 reducer 调用发出 `unione.audit.subagent.subagent_batch_reduced`
+**审计**：每次 reducer 调用发出 `zeyi.audit.subagent.subagent_batch_reduced`
 事件,含 `strategy_used`、`n_inputs`、可选 `fallback_reason`。
 
 详见：[subagents.md § 并行 Fan-out](./subagents.md#并行-fan-outv15-phase-1)

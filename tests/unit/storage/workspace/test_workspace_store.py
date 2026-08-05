@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from unione.storage.workspace.file import FileWorkspaceStore
+from zeyi.storage.workspace.file import FileWorkspaceStore
 
 
 @pytest.fixture

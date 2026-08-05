@@ -5,8 +5,8 @@ from textwrap import dedent
 
 import pytest
 
-from unione.infra.settings import SkillSettings
-from unione.skills.discovery import discover_skills
+from zeyi.infra.settings import SkillSettings
+from zeyi.skills.discovery import discover_skills
 
 MINIMAL_SKILL_MD = dedent("""\
     ---
@@ -49,7 +49,7 @@ def _settings(
 
 class TestPersonalClaudeDiscovery:
     def test_personal_claude_discovered_by_default(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         personal_claude = tmp_path / "personal_claude"
@@ -63,7 +63,7 @@ class TestPersonalClaudeDiscovery:
         assert result[0].name == "code-review"
 
     def test_project_claude_discovered_by_default(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         proj_claude = ws / ".claude" / "skills"
@@ -78,7 +78,7 @@ class TestPersonalClaudeDiscovery:
 class TestDisableEnvHatch:
     @pytest.mark.parametrize("value", ["1", "true", "yes", "on", "TRUE"])
     def test_truthy_env_skips_both_claude_paths(self, tmp_path, monkeypatch, value):
-        monkeypatch.setenv("UNIONE_DISABLE_CLAUDE_SKILLS", value)
+        monkeypatch.setenv("ZEYI_DISABLE_CLAUDE_SKILLS", value)
         ws = tmp_path / "ws"
         ws.mkdir()
         personal_claude = tmp_path / "personal_claude"
@@ -96,7 +96,7 @@ class TestDisableEnvHatch:
         assert "claude-only-project" not in names
 
     def test_disabled_env_does_not_break_other_paths(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("UNIONE_DISABLE_CLAUDE_SKILLS", "1")
+        monkeypatch.setenv("ZEYI_DISABLE_CLAUDE_SKILLS", "1")
         ws = tmp_path / "ws"
         ws.mkdir()
         ws_skills = ws / "skills"
@@ -117,9 +117,9 @@ class TestDisableEnvHatch:
     @pytest.mark.parametrize("value", ["", "0", "false", "no", "off"])
     def test_falsy_or_unset_env_keeps_claude_paths(self, tmp_path, monkeypatch, value):
         if value == "":
-            monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+            monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         else:
-            monkeypatch.setenv("UNIONE_DISABLE_CLAUDE_SKILLS", value)
+            monkeypatch.setenv("ZEYI_DISABLE_CLAUDE_SKILLS", value)
         ws = tmp_path / "ws"
         ws.mkdir()
         personal_claude = tmp_path / "personal_claude"
@@ -135,7 +135,7 @@ class TestDisableEnvHatch:
 
 class TestPrecedence:
     def test_personal_agents_beats_personal_claude_on_collision(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         personal_claude = tmp_path / "personal_claude"
@@ -157,7 +157,7 @@ class TestPrecedence:
         assert by_name["review"].description == "from personal-agents"
 
     def test_project_agents_beats_project_claude_on_collision(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         proj_claude = ws / ".claude" / "skills"
@@ -172,7 +172,7 @@ class TestPrecedence:
         assert by_name["lint"].description == "from project-agents"
 
     def test_project_claude_beats_managed_on_collision(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         proj_claude = ws / ".claude" / "skills"
@@ -189,7 +189,7 @@ class TestPrecedence:
         assert by_name["deploy"].description == "from project-claude"
 
     def test_personal_claude_beats_bundled_on_collision(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         bundled = tmp_path / "bundled"
@@ -214,7 +214,7 @@ class TestPrecedence:
         assert by_name["build"].description == "from personal-claude"
 
     def test_workspace_still_beats_everything(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         ws_skills = ws / "skills"
@@ -233,7 +233,7 @@ class TestPrecedence:
 
 class TestBackwardCompat:
     def test_no_claude_dirs_present_behaves_like_before(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         ws_skills = ws / "skills"
@@ -245,7 +245,7 @@ class TestBackwardCompat:
         assert result[0].name == "only-workspace"
 
     def test_missing_claude_dirs_no_error(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("UNIONE_DISABLE_CLAUDE_SKILLS", raising=False)
+        monkeypatch.delenv("ZEYI_DISABLE_CLAUDE_SKILLS", raising=False)
         ws = tmp_path / "ws"
         ws.mkdir()
         result = discover_skills(ws, settings=_settings(ws_root=tmp_path))

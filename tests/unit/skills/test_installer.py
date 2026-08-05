@@ -9,8 +9,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.skills.clawhub_client import SkillDetail
-from unione.skills.installer import (
+from zeyi.skills.clawhub_client import SkillDetail
+from zeyi.skills.installer import (
     _extract_zip,
     _resolve_root,
     _validate_zip_entry,
@@ -19,7 +19,7 @@ from unione.skills.installer import (
     update_lock_json,
     write_origin_json,
 )
-from unione.skills.models import SkillInstallError
+from zeyi.skills.models import SkillInstallError
 
 # ---------------------------------------------------------------------------
 # Helpers

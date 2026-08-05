@@ -10,8 +10,8 @@ import time
 
 import pytest
 
-from unione.storage.memory.base import MemoryEntry
-from unione.storage.memory.inmemory_l1 import InMemoryL1Index
+from zeyi.storage.memory.base import MemoryEntry
+from zeyi.storage.memory.inmemory_l1 import InMemoryL1Index
 
 
 @pytest.fixture

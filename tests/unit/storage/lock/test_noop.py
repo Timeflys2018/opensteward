@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from unione.storage.lock.noop import NoOpLockManager
+from zeyi.storage.lock.noop import NoOpLockManager
 
 
 @pytest.fixture

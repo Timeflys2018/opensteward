@@ -18,7 +18,7 @@ TypeScript 赢在类型安全和消息 SDK 生态。Python 赢在 AI/LLM 生态�
 | 水平扩展 | Redis + Bull，成熟 | Redis + Celery/arq，也成熟 | 平手 |
 | 数据科学集成 | 需要 FFI 桥接 | 直接 import（transformers, embeddings） | Python |
 
-## Unione 失去什么
+## Zeyi 失去什么
 
 - 类型安全多约 30% 的样板代码
 - WhatsApp SDK 缺口（需要更多自定义代码）
@@ -26,7 +26,7 @@ TypeScript 赢在类型安全和消息 SDK 生态。Python 赢在 AI/LLM 生态�
 - 事件循环 "everything async" 文化（同步阻塞陷阱）
 - 冷启动速度和内存占用
 
-## Unione 获得什么
+## Zeyi 获得什么
 
 - litellm（统一 100+ LLM 供应商 — TS 没有同等质量的等价物）
 - 直接访问整个 AI/ML 技术栈，无需 FFI
@@ -41,11 +41,11 @@ GIL（全局解释器锁）：同一时间只有一个线程执行 Python 字节
 
 - **I/O 密集型（LLM 调用、Redis、HTTP）**: 无影响。`await` 释放 GIL。
 - **CPU 密集型（本地 embedding、解析）**: 用多进程（uvicorn workers）。
-- **Unione 99% 是 I/O 密集型**: GIL 不是问题。
+- **Zeyi 99% 是 I/O 密集型**: GIL 不是问题。
 
 ## 14 层 middleware → 3 层
 
-OpenClaw 的 14 层 stream middleware 存在是因为自己做多供应商适配。Unione 用 litellm，内部处理了其中 11 层。Unione 保留：
+OpenClaw 的 14 层 stream middleware 存在是因为自己做多供应商适配。Zeyi 用 litellm，内部处理了其中 11 层。Zeyi 保留：
 
 1. **诊断**（耗时、token 用量、错误追踪）
 2. **防御性 sanitization**（裁剪未知工具、修复格式错误的参数）

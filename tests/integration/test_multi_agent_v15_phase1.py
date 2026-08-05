@@ -19,13 +19,13 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     Tool,
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.models import TextBlock, ToolResult
+from zeyi.models import TextBlock, ToolResult
 
 
 @dataclass
@@ -228,7 +228,7 @@ async def test_max_parallel_subagents_caps_fanout(
         for i in range(8)
     ]
 
-    with caplog.at_level(logging.INFO, logger="unione.audit.subagent"):
+    with caplog.at_level(logging.INFO, logger="zeyi.audit.subagent"):
         results = await execute_tool_calls(
             registry, calls, _ctx(tmp_path), subagent_max_parallel_per_turn=5
         )
@@ -248,7 +248,7 @@ async def test_max_parallel_subagents_caps_fanout(
 
     rate_limit_records = [
         r for r in caplog.records
-        if r.name == "unione.audit.subagent"
+        if r.name == "zeyi.audit.subagent"
         and "subagent_fanout_rate_limited" in r.getMessage()
     ]
     assert len(rate_limit_records) == 1, (

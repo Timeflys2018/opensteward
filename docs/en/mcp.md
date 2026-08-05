@@ -1,7 +1,7 @@
 # MCP Servers (Model Context Protocol)
 
-Unione supports the Anthropic [Model Context Protocol](https://modelcontextprotocol.io)
-ecosystem. Configuring a few lines in `unione.json` adds tools from
+Zeyi supports the Anthropic [Model Context Protocol](https://modelcontextprotocol.io)
+ecosystem. Configuring a few lines in `zeyi.json` adds tools from
 `@modelcontextprotocol/server-filesystem`, `@modelcontextprotocol/server-github`,
 and any other MCP-compliant server to your agent — alongside builtin tools,
 gated by the same Sprint 1 permission tier system.
@@ -22,7 +22,7 @@ gated by the same Sprint 1 permission tier system.
 }
 ```
 
-Restart Unione. After ~5 seconds the agent has access to ~11 filesystem tools
+Restart Zeyi. After ~5 seconds the agent has access to ~11 filesystem tools
 (`filesystem:read_file`, `filesystem:write_file`, `filesystem:list_directory`, …).
 Run `/mcp list` in any channel to confirm.
 
@@ -54,7 +54,7 @@ Run `/mcp list` in any channel to confirm.
 |---|---|---|---|
 | `command` | string | required | Executable to spawn (`npx`, `uvx`, full path). |
 | `args` | string[] | `[]` | Arguments passed to `command`. |
-| `env` | object | `{}` | Env vars for the spawned process. Values may use `{env:VAR}` placeholders (resolved from the Unione process environment). |
+| `env` | object | `{}` | Env vars for the spawned process. Values may use `{env:VAR}` placeholders (resolved from the Zeyi process environment). |
 | `transport` | `"stdio"` | `"stdio"` | Transport. Sprint 2 only supports `stdio`. SSE / streamable-http are tracked for Sprint 2.1. |
 | `enabled` | bool | `true` | Per-server kill switch without removing config. |
 | `trust_annotations` | bool | `true` | When `true`, derive `tool_class` from the MCP server's `ToolAnnotations.readOnlyHint`. When `false`, every tool from this server is treated as `tool_class="write"` regardless of what the server claims. |
@@ -70,9 +70,9 @@ Run `/mcp list` in any channel to confirm.
 
 ## Secrets via `{env:VAR}` placeholders
 
-Embedding secrets in `unione.json` is unsafe (gets committed, gets leaked). The
+Embedding secrets in `zeyi.json` is unsafe (gets committed, gets leaked). The
 `env` field supports `{env:VAR_NAME}` whole-string placeholders that resolve
-from the Unione process environment at startup:
+from the Zeyi process environment at startup:
 
 ```jsonc
 {
@@ -89,7 +89,7 @@ from the Unione process environment at startup:
 }
 ```
 
-Then run Unione with the var set:
+Then run Zeyi with the var set:
 
 ```bash
 GITHUB_TOKEN=ghp_xxx ./scripts/start.sh
@@ -103,7 +103,7 @@ verbatim.
 
 Missing env vars cause that server to fail with a clear message:
 `MCP server 'github' failed: env var referenced in 'GITHUB_TOKEN' is not set`.
-Other servers continue connecting; Unione stays up.
+Other servers continue connecting; Zeyi stays up.
 
 ## Permission tier integration
 
@@ -151,7 +151,7 @@ entirely — every tool from the forced server is gated regardless.
 
 ## Non-blocking startup
 
-Unione spawns MCP server connections in a **background supervisor task** —
+Zeyi spawns MCP server connections in a **background supervisor task** —
 the FastAPI lifespan does NOT block on per-server connectivity. The
 `/health` endpoint returns 200 OK immediately with an advisory `mcp` field:
 
@@ -169,11 +169,11 @@ the FastAPI lifespan does NOT block on per-server connectivity. The
 }
 ```
 
-K8s readiness probes should NOT use MCP connectivity as a gate — Unione stays
+K8s readiness probes should NOT use MCP connectivity as a gate — Zeyi stays
 alive even if every MCP server fails. See `design.md` D7 for the full
 rationale (6 deployment scenarios + 6 trade-offs).
 
-A consequence: the **first chat request** after Unione boots may see a
+A consequence: the **first chat request** after Zeyi boots may see a
 *partially populated* tool set (e.g., 8 builtin + 11 from the fast server,
 while the slower server is still connecting). Subsequent iterations
 automatically pick up newly-connected tools. To wait deterministically, probe
@@ -228,12 +228,12 @@ automatically pick up newly-connected tools. To wait deterministically, probe
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `/mcp list` shows server `failed`, reason `connect timeout (30s)` | Server's first run is downloading npm package | Wait, then `/mcp restart <name>`. Or warm npm cache: `npx @modelcontextprotocol/server-foo --help`. |
-| `/mcp list` shows `failed`, reason `env var referenced in 'X' is not set` | Missing env var | Set in Unione's process env (systemd `EnvironmentFile=`, docker `--env-file`, k8s Secret) |
+| `/mcp list` shows `failed`, reason `env var referenced in 'X' is not set` | Missing env var | Set in Zeyi's process env (systemd `EnvironmentFile=`, docker `--env-file`, k8s Secret) |
 | `/mcp list` shows `failed`, reason starts with `tool name collision` | Two servers expose a tool with the same remote name | Disable one of them (`enabled: false`) or rename via `forced_tool_class` (planned for Sprint 2.1) |
 | Agent can't find an MCP tool the LLM tried to call | Tool name collision with an existing builtin, or the server's tool list includes `:` in remote names (those are skipped) | Run `/mcp logs <name>` and grep for "rejected: tool name contains ':'" |
 | `/mcp restart` says success but `/mcp list` still shows failed | Race window: the new connection actually re-failed. Run `/mcp logs <name>`. | Diagnose root cause; the spec's safer semantic removes adapters on a failed restart |
 | Web UI approval modal shows ugly `__`-form name (`filesystem__read_file`) instead of `:`-form | Bug: runner should pass canonical name to hook | Should not happen as of v4 — file an issue |
-| `/health` returns `mcp.n_pending=N` for too long | Slow npm registry / network blip | Wait, or `/mcp restart`. Unione stays available throughout. |
+| `/health` returns `mcp.n_pending=N` for too long | Slow npm registry / network blip | Wait, or `/mcp restart`. Zeyi stays available throughout. |
 
 See also: [permissions](permissions.md), [configuration](configuration.md),
 [deployment](deployment.md).

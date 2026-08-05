@@ -29,23 +29,23 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.subagent import (
+from zeyi.core.agent.subagent import (
     AgentManifest,
     SubAgentRegistry,
     SubAgentTool,
 )
-from unione.core.agent.subagent.executor import (
+from zeyi.core.agent.subagent.executor import (
     _BLOCKED_MEMORY_TOOLS,
     _BLOCKED_PARENT_ONLY_TOOLS,
     SubAgentRunResult,
 )
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.infra.settings import SubAgentSettings
-from unione.models import TextBlock, ToolResult
+from zeyi.infra.settings import SubAgentSettings
+from zeyi.models import TextBlock, ToolResult
 
 
 @dataclass
@@ -233,13 +233,13 @@ def test_invariant_3_blocked_memory_tools_set_unchanged() -> None:
 
 
 def test_invariant_8_license_clean_no_bundled_personas() -> None:
-    """Invariant 8: Unione repo MUST NOT bundle production sub-agent personas (only test fixtures allowed)."""
-    import unione
+    """Invariant 8: Zeyi repo MUST NOT bundle production sub-agent personas (only test fixtures allowed)."""
+    import zeyi
 
-    pkg_root = Path(unione.__file__).parent
+    pkg_root = Path(zeyi.__file__).parent
     bundled_md = list(pkg_root.rglob("agents/*.md"))
     assert bundled_md == [], (
-        f"Unione package SHALL NOT bundle sub-agent persona .md files; found: {bundled_md}"
+        f"Zeyi package SHALL NOT bundle sub-agent persona .md files; found: {bundled_md}"
     )
 
 
@@ -273,7 +273,7 @@ async def test_audit_batch_id_correlation(
 @pytest.mark.asyncio
 async def test_fanout_then_reducer_flow(tmp_path: Path) -> None:
     """End-to-end flow: parent emits 3 sub_agent calls, then calls reduce_subagent_results to merge."""
-    from unione.core.agent.tools.reduce_subagent_results import (
+    from zeyi.core.agent.tools.reduce_subagent_results import (
         ReduceSubAgentResultsTool,
     )
 

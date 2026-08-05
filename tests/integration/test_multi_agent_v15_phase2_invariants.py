@@ -19,16 +19,16 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.core.agent.tools.subagent_progress_emitter import (
+from zeyi.core.agent.tools.subagent_progress_emitter import (
     SubagentProgressEmitter,
 )
-from unione.models import TextBlock, ToolResult
-from unione.models.agent import SubagentProgressBatch
+from zeyi.models import TextBlock, ToolResult
+from zeyi.models.agent import SubagentProgressBatch
 
 
 @dataclass

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from unione.core.agent.handoff_supervisor import CapExceededInfo
-from unione.core.agent.runner import _emit_cap_exceeded_synthetic_progress
-from unione.models.agent import SubagentProgressBatch
+from zeyi.core.agent.handoff_supervisor import CapExceededInfo
+from zeyi.core.agent.runner import _emit_cap_exceeded_synthetic_progress
+from zeyi.models.agent import SubagentProgressBatch
 
 
 class _CapturingSink:

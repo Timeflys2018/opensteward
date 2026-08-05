@@ -27,17 +27,17 @@ import anyio
 import mcp.types as mcp_types
 import pytest
 
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.infra.task_manager import TaskManager
-from unione.integrations.mcp.adapter import MCPToolAdapter
-from unione.integrations.mcp.client_manager import MCPClientManager, ServerStatus
-from unione.integrations.mcp.errors import MCPServerDeadError
-from unione.integrations.mcp.settings import McpServerConfig, McpSettings
-from unione.models import TextBlock, ToolResult
+from zeyi.infra.task_manager import TaskManager
+from zeyi.integrations.mcp.adapter import MCPToolAdapter
+from zeyi.integrations.mcp.client_manager import MCPClientManager, ServerStatus
+from zeyi.integrations.mcp.errors import MCPServerDeadError
+from zeyi.integrations.mcp.settings import McpServerConfig, McpSettings
+from zeyi.models import TextBlock, ToolResult
 
 
 def _make_remote_tool(name: str, read_only: bool = True) -> mcp_types.Tool:

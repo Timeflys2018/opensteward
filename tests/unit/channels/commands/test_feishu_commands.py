@@ -7,14 +7,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.feishu.command_adapter import FeishuCommandAdapter
-from unione.channels.feishu.handler import FeishuContext
-from unione.channels.session_router import SessionRouter
-from unione.core.commands._helpers import parse_idle_duration
-from unione.core.commands.builtin import register_builtin_commands
-from unione.core.commands.registry import CommandRegistry
-from unione.infra.settings import FeishuSettings, Settings
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.channels.feishu.command_adapter import FeishuCommandAdapter
+from zeyi.channels.feishu.handler import FeishuContext
+from zeyi.channels.session_router import SessionRouter
+from zeyi.core.commands._helpers import parse_idle_duration
+from zeyi.core.commands.builtin import register_builtin_commands
+from zeyi.core.commands.registry import CommandRegistry
+from zeyi.infra.settings import FeishuSettings, Settings
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 def _make_registry() -> CommandRegistry:
@@ -271,7 +271,7 @@ async def test_adapter_handler_exception_replies_error_and_returns_true() -> Non
     async def boom(args: str, c) -> None:
         raise RuntimeError("boom")
 
-    from unione.core.commands.spec import CommandSpec
+    from zeyi.core.commands.spec import CommandSpec
 
     registry.register(CommandSpec(name="/boom", handler=boom, category="t", help_text="t"))
     adapter = FeishuCommandAdapter(registry)
@@ -297,7 +297,7 @@ async def test_adapter_cancelled_error_propagates() -> None:
     async def cancelled(args: str, c) -> None:
         raise asyncio.CancelledError()
 
-    from unione.core.commands.spec import CommandSpec
+    from zeyi.core.commands.spec import CommandSpec
 
     registry.register(CommandSpec(name="/cancel", handler=cancelled, category="t", help_text="t"))
     adapter = FeishuCommandAdapter(registry)
@@ -314,8 +314,8 @@ async def test_adapter_cancelled_error_propagates() -> None:
 
 @pytest.mark.asyncio
 async def test_adapter_agent_aborted_error_propagates() -> None:
-    from unione.core.agent.runtime_util import AgentAbortedError
-    from unione.core.commands.spec import CommandSpec
+    from zeyi.core.agent.runtime_util import AgentAbortedError
+    from zeyi.core.commands.spec import CommandSpec
 
     ctx = _make_ctx()
     registry = CommandRegistry()

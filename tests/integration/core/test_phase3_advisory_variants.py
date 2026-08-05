@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.core.agent.system_prompt import (
+from zeyi.core.agent.system_prompt import (
     PromptInputs,
     subagent_advisory_section,
 )

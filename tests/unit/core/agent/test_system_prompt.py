@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.core.agent.system_prompt import (
+from zeyi.core.agent.system_prompt import (
     PromptInputs,
     SkillSummary,
     SystemPromptResult,
@@ -8,7 +8,7 @@ from unione.core.agent.system_prompt import (
     build_per_turn_suffix,
     build_system_prompt,
 )
-from unione.core.hooks import (
+from zeyi.core.hooks import (
     HookRegistry,
     PromptBuildContext,
     PromptBuildResult,
@@ -31,7 +31,7 @@ def _base_inputs(**overrides) -> PromptInputs:
 class TestMinimalPrompt:
     async def test_includes_identity_and_runtime(self) -> None:
         prompt = await build_system_prompt(_base_inputs())
-        assert "Unione" in prompt
+        assert "Zeyi" in prompt
         assert "## Runtime" in prompt
         assert "main" in prompt
         assert "gpt-4o-mini" in prompt
@@ -89,7 +89,7 @@ class TestHookInjection:
 
         assert prompt.startswith("MEMORY BEFORE")
         assert prompt.endswith("MEMORY AFTER")
-        assert "Unione" in prompt
+        assert "Zeyi" in prompt
 
     async def test_hook_receives_user_prompt(self) -> None:
         seen: dict[str, str | None] = {}
@@ -118,7 +118,7 @@ class TestBuildFrozenPrefix:
             workspace_path="/tmp/ws",
         )
         result = build_frozen_prefix(inputs)
-        assert "Unione" in result.text
+        assert "Zeyi" in result.text
         assert "## Tools" in result.text
         assert "<available_skills>" in result.text
         assert "## Workspace" in result.text
@@ -128,7 +128,7 @@ class TestBuildFrozenPrefix:
     def test_minimal(self) -> None:
         inputs = _base_inputs()
         result = build_frozen_prefix(inputs)
-        assert "Unione" in result.text
+        assert "Zeyi" in result.text
         assert "## Tools" not in result.text
         assert "<available_skills>" not in result.text
         assert "## Workspace" not in result.text
@@ -191,12 +191,12 @@ class TestBuildSystemPromptBackwardCompat:
             workspace_path="/tmp/ws",
         )
         prompt = await build_system_prompt(inputs)
-        assert "Unione" in prompt
+        assert "Zeyi" in prompt
         assert "## Tools" in prompt
         assert "## Workspace" in prompt
         assert "## Runtime" in prompt
         parts = prompt.split("\n\n")
-        identity_idx = next(i for i, p in enumerate(parts) if "Unione" in p)
+        identity_idx = next(i for i, p in enumerate(parts) if "Zeyi" in p)
         runtime_idx = next(i for i, p in enumerate(parts) if "## Runtime" in p)
         assert identity_idx < runtime_idx
 

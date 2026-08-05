@@ -9,21 +9,21 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.subagent import (
+from zeyi.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from unione.core.agent.subagent.executor import SubAgentRunResult
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.subagent.executor import SubAgentRunResult
+from zeyi.core.agent.tools.registry import (
     Tool,
     ToolContext,
     ToolRegistry,
     text_result,
 )
-from unione.infra.settings import SubAgentSettings
-from unione.models import TextBlock, ToolResult
+from zeyi.infra.settings import SubAgentSettings
+from zeyi.models import TextBlock, ToolResult
 
 
 @dataclass

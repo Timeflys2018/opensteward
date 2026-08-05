@@ -1,7 +1,7 @@
-# Unione 开发路线图
+# Zeyi 开发路线图
 
 > 最后更新：2026-05-02
-> 数据源：`openspec/changes/unione-architecture/tasks.md`
+> 数据源：`openspec/changes/zeyi-architecture/tasks.md`
 
 ## 当前状态
 
@@ -34,14 +34,14 @@
 
 ### Phase 1：可演示 ✅ 已完成
 
-**目标**：任何人通过浏览器即可体验 Unione，无需飞书账号。
+**目标**：任何人通过浏览器即可体验 Zeyi，无需飞书账号。
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │  Phase 1 交付物                                              │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  用户 ──HTTP/WS──▶ Unione API ──▶ Agent ──▶ 流式回复       │
+│  用户 ──HTTP/WS──▶ Zeyi API ──▶ Agent ──▶ 流式回复       │
 │                       │                                     │
 │                       ▼                                     │
 │              Bearer Token 鉴权                              │
@@ -168,7 +168,7 @@
 |------|---------|---------|
 | Session Affinity Gateway (35 tasks) | 单实例 + Redis 足够；当前零 ROI | 实际多实例部署时 |
 | File session store | InMemory(开发) + Redis(生产) 覆盖全场景 | 用户要求零依赖模式 |
-| `requires.config` 资格检查 | Unione 无 per-skill config schema | 设计 per-skill 设置时 |
+| `requires.config` 资格检查 | Zeyi 无 per-skill config schema | 设计 per-skill 设置时 |
 | Skill `skillKey` 覆盖 | 低影响，无真实技能仅依赖此字段 | 需要完全 OpenClaw 对等时 |
 | 技能 nested root 启发式 | 发现层的边缘 case | 用户上报问题时 |
 
@@ -307,6 +307,6 @@ Web Channel v1 验证时发现的界面问题。参考 DeepSeek 界面风格，�
 | 周次 | 标题 | 前置条件 |
 |------|------|---------|
 | 第 1 周 | 从 TypeScript 单体到存算分离 | Web Channel 完成（附 demo） |
-| 第 2 周 | 为什么 unione 选了 Python 而不是 Go | 无 |
+| 第 2 周 | 为什么 zeyi 选了 Python 而不是 Go | 无 |
 | 第 4 周 | Agent 的上下文引擎该怎么设计 | Memory Store 完成 |
-| 第 5 周 | 让 openclaw 的 skill 零改动跑在 unione 上 | 无（已实现）|
+| 第 5 周 | 让 openclaw 的 skill 零改动跑在 zeyi 上 | 无（已实现）|

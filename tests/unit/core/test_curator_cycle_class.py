@@ -14,11 +14,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from unione.core.curator import CuratorReport
-from unione.core.curator_cycle import CuratorCycle
-from unione.core.curator_state import CuratorStateStore
-from unione.infra.task_manager import TaskManager
-from unione.storage.lock.redis import LockAcquireError, LockLostError
+from zeyi.core.curator import CuratorReport
+from zeyi.core.curator_cycle import CuratorCycle
+from zeyi.core.curator_state import CuratorStateStore
+from zeyi.infra.task_manager import TaskManager
+from zeyi.storage.lock.redis import LockAcquireError, LockLostError
 
 
 @pytest.fixture
@@ -106,7 +106,7 @@ class TestCuratorCycleLockAcquireFailure:
     @pytest.mark.asyncio
     async def test_lock_busy_returns_acquired_false(self, cycle_deps) -> None:
         cycle_deps["lock_manager"].acquire.side_effect = LockAcquireError(
-            "unione:curator:cycle",
+            "zeyi:curator:cycle",
         )
         cycle = _build_cycle(cycle_deps)
         report = await cycle.execute()
@@ -123,7 +123,7 @@ class TestCuratorCycleExecuteOnce:
     async def test_second_execute_raises(self, cycle_deps, tmp_path: Path) -> None:
         cycle = _build_cycle(cycle_deps)
         with patch(
-            "unione.core.curator.run_curator_scan",
+            "zeyi.core.curator.run_curator_scan",
             new_callable=AsyncMock,
             return_value=CuratorReport(total_scanned=0),
         ):
@@ -140,7 +140,7 @@ class TestCuratorCycleScanOnly:
         cycle = _build_cycle(cycle_deps)
         fake_report = CuratorReport(total_scanned=3, total_archived=1)
         with patch(
-            "unione.core.curator.run_curator_scan",
+            "zeyi.core.curator.run_curator_scan",
             new_callable=AsyncMock,
             return_value=fake_report,
         ):
@@ -154,14 +154,14 @@ class TestCuratorCycleScanOnly:
     async def test_state_store_mark_scan_completed_called(self, cycle_deps) -> None:
         cycle = _build_cycle(cycle_deps)
         with patch(
-            "unione.core.curator.run_curator_scan",
+            "zeyi.core.curator.run_curator_scan",
             new_callable=AsyncMock,
             return_value=CuratorReport(total_scanned=0),
         ):
             await cycle.execute()
         set_calls = [c.args for c in cycle_deps["redis"].set.await_args_list]
         keys = [c[0] for c in set_calls]
-        assert "unione:curator:last_run_at" in keys
+        assert "zeyi:curator:last_run_at" in keys
 
 
 class TestCuratorCycleReviewOnlyMode:
@@ -171,7 +171,7 @@ class TestCuratorCycleReviewOnlyMode:
     async def test_scan_not_called_in_review_only(self, cycle_deps) -> None:
         cycle = _build_cycle(cycle_deps, mode="review_only")
         with patch(
-            "unione.core.curator.run_curator_scan",
+            "zeyi.core.curator.run_curator_scan",
             new_callable=AsyncMock,
         ) as mock_scan:
             await cycle.execute()
@@ -185,9 +185,9 @@ class TestCuratorCycleLockLost:
     async def test_scan_lock_lost_sets_error(self, cycle_deps) -> None:
         cycle = _build_cycle(cycle_deps)
         with patch(
-            "unione.core.curator.run_curator_scan",
+            "zeyi.core.curator.run_curator_scan",
             new_callable=AsyncMock,
-            side_effect=LockLostError("unione:curator:cycle"),
+            side_effect=LockLostError("zeyi:curator:cycle"),
         ):
             report = await cycle.execute()
         assert report.acquired is True
@@ -206,9 +206,9 @@ class TestCuratorCycleUnexpectedException:
     ) -> None:
         cycle = _build_cycle(cycle_deps)
         with (
-            caplog.at_level(logging.ERROR, logger="unione.core.curator_cycle"),
+            caplog.at_level(logging.ERROR, logger="zeyi.core.curator_cycle"),
             patch(
-                "unione.core.curator.run_curator_scan",
+                "zeyi.core.curator.run_curator_scan",
                 new_callable=AsyncMock,
                 side_effect=RuntimeError("scan broke"),
             ),
@@ -238,7 +238,7 @@ class TestCuratorCycleUnexpectedException:
     ) -> None:
         cycle = _build_cycle(cycle_deps)
         with patch(
-            "unione.core.curator.run_curator_scan",
+            "zeyi.core.curator.run_curator_scan",
             new_callable=AsyncMock,
             side_effect=LockLostError("k"),
         ):

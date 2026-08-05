@@ -18,10 +18,10 @@ import httpx
 import pytest
 import respx
 
-from unione.core.agent.factory import create_agent_runner_deps
-from unione.core.agent.tools.registry import ToolContext
-from unione.infra.settings import Settings
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.core.agent.factory import create_agent_runner_deps
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.infra.settings import Settings
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 _RUNNER_READ_ONLY_DENY_MESSAGE = (

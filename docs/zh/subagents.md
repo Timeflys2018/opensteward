@@ -1,10 +1,10 @@
 # Sub-Agent 子代理系统
 
-Unione 的子代理系统让主 agent 把自包含的任务委派给专用人格（persona）：每个人格
+Zeyi 的子代理系统让主 agent 把自包含的任务委派给专用人格（persona）：每个人格
 拥有独立的上下文窗口、专属模型、工具白名单。每个人格就是一个带 YAML 前置元数据
 的 Markdown 文件，无需安装插件、无需编写类、无需重新构建。
 
-> **当前状态**：子代理基础设施于 2026-05-18 上线。Unione 自身**不打包**任何 persona
+> **当前状态**：子代理基础设施于 2026-05-18 上线。Zeyi 自身**不打包**任何 persona
 > 文件（保持 MIT 许可证清洁），用户自行编写或导入。
 
 ## TL;DR — 五分钟快速上手
@@ -15,7 +15,7 @@ Unione 的子代理系统让主 agent 把自包含的任务委派给专用人格
    <workspace>/agents/<name>.md          ← 项目本地，最高优先级
    <workspace>/.agents/agents/<name>.md  ← 项目级（跨生态标准）
    <workspace>/.claude/agents/<name>.md  ← 项目级（Claude Code 兼容）
-   ~/.unione/agents/<name>.md          ← managed（Unione 用户共享）
+   ~/.zeyi/agents/<name>.md          ← managed（Zeyi 用户共享）
    ~/.agents/agents/<name>.md            ← personal 跨生态 fallback
    ```
 
@@ -24,19 +24,19 @@ Unione 的子代理系统让主 agent 把自包含的任务委派给专用人格
    | 层 | 路径 | Web channel 多用户 | 飞书 channel | CLI / library |
    |---|---|:---:|:---:|:---:|
    | 1 personal | `~/.agents/agents/` | ✅ 跨用户共享 | ✅ 跨 chat 共享 | ✅ |
-   | 2 managed | `~/.unione/agents/` | ✅ 跨用户共享 (推荐) | ✅ 跨 chat 共享 (推荐) | ✅ |
+   | 2 managed | `~/.zeyi/agents/` | ✅ 跨用户共享 (推荐) | ✅ 跨 chat 共享 (推荐) | ✅ |
    | 3 .claude | `<ws>/.claude/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
    | 4 .agents | `<ws>/.agents/agents/` | ✅ per-user override | ✅ per-chat override | ✅ project-local |
    | 5 workspace | `<ws>/agents/` | ✅ per-user override (最高优先级) | ✅ per-chat override (最高优先级) | ✅ project-local (最高优先级) |
 
    `<ws>` 由入口决定:
-   - **Web channel**: `~/.unione/workspaces/web_<user_id>/` (D26 多租户隔离 — project root `<repo>/agents/` 不可见)
-   - **飞书 channel**: `~/.unione/workspaces/feishu_<chat_id>/`
+   - **Web channel**: `~/.zeyi/workspaces/web_<user_id>/` (D26 多租户隔离 — project root `<repo>/agents/` 不可见)
+   - **飞书 channel**: `~/.zeyi/workspaces/feishu_<chat_id>/`
    - **CLI / library**: 调用方传入的 `workspace_path` (常常是 project root, 这时 `<repo>/agents/` 直接命中第 5 层)
 
    **团队部署推荐** (Web channel 多用户场景):
-   - 团队共享 manifest → `~/.unione/agents/` (所有用户都能看到)
-   - 用户个人 override → `~/.unione/workspaces/web_<user>/agents/` (仅本人可见, 同名覆盖共享层)
+   - 团队共享 manifest → `~/.zeyi/agents/` (所有用户都能看到)
+   - 用户个人 override → `~/.zeyi/workspaces/web_<user>/agents/` (仅本人可见, 同名覆盖共享层)
 
    **个人 dev 推荐** (CLI / library):
    - 直接放 project root `<repo>/agents/` 即可, `workspace_path` 默认就是 project root, 命中第 5 层。
@@ -51,7 +51,7 @@ Unione 的子代理系统让主 agent 把自包含的任务委派给专用人格
    你是 Oracle。先复述问题、列出约束、逐步推理，最后把发现回传给主 agent。
    ```
 
-3. 重启 Unione。主 agent 现在就有 `sub_agent` 工具了。在聊天里说：
+3. 重启 Zeyi。主 agent 现在就有 `sub_agent` 工具了。在聊天里说：
    `请咨询 oracle 关于 X 的问题`。
 
 4. 查看已安装的人格：
@@ -79,7 +79,7 @@ custom modes、Gemini CLI `invoke_agent`）都是这一形态：用 YAML frontma
 
 ## Manifest Schema 清单契约
 
-Unione 的 `AgentManifest` 是跨 agent 生态 SKILL.md / agent-frontmatter 标准的
+Zeyi 的 `AgentManifest` 是跨 agent 生态 SKILL.md / agent-frontmatter 标准的
 **严格子集**。必填字段：
 
 - `name: str` —— 小写字母 / 数字 / 连字符，1–64 字符，**必须等于**文件名
@@ -91,7 +91,7 @@ Unione 的 `AgentManifest` 是跨 agent 生态 SKILL.md / agent-frontmatter 标�
 可选字段：
 
 - `model: str | null` —— provider/model id（如 `anthropic/claude-opus-4-7`）。
-  覆盖 `unione.json` 中 `subagent.model_routing` 的设置。
+  覆盖 `zeyi.json` 中 `subagent.model_routing` 的设置。
 - `allowed_tools: list[str]` —— 工具名白名单；不设置时，子代理继承父代理
   能访问的所有工具（除了**始终禁用的**记忆工具——见下文）。
 - `max_turns: int` —— 子代理循环迭代上限。默认 30。
@@ -99,7 +99,7 @@ Unione 的 `AgentManifest` 是跨 agent 生态 SKILL.md / agent-frontmatter 标�
 - `tools: list[str]` —— `allowed_tools` 的别名（Anthropic 风格 frontmatter）。
 
 Pydantic `extra = "ignore"` 配置意味着跨生态字段如 `mode`、
-`disable-model-invocation`、`paths`、`hooks` 都会静默通过。Unione 实际识别的
+`disable-model-invocation`、`paths`、`hooks` 都会静默通过。Zeyi 实际识别的
 字段就是上面列出的；其他字段有文档但不强制执行。
 
 ### 示例：只读代码评审员
@@ -173,12 +173,12 @@ Sprint 3 的 `SrtPolicy`（macOS Seatbelt / Linux bwrap+seccomp）以**零新代
 父代理若运行在 `sandbox.policy = "srt"`，每个子代理的 `bash` 调用都走同一个
 `srt` wrapper。详见 [sandbox guide](./sandbox.md)。
 
-`unione.json` 中 `production_require_sandbox = true` 时，`NoSandboxPolicy`
+`zeyi.json` 中 `production_require_sandbox = true` 时，`NoSandboxPolicy`
 拒绝加载 —— 子代理继承与主代理同样严格的 floor。
 
 ## 配置
 
-`unione.json` 顶层 `subagent` 块（所有字段均可选）：
+`zeyi.json` 顶层 `subagent` 块（所有字段均可选）：
 
 ```json
 {
@@ -188,7 +188,7 @@ Sprint 3 的 `SrtPolicy`（macOS Seatbelt / Linux bwrap+seccomp）以**零新代
     "projectSubagentsDir": ".agents/agents",
     "projectClaudeSubagentsDir": ".claude/agents",
     "personalSubagentsDir": "~/.agents/agents",
-    "managedSubagentsDir": "~/.unione/agents",
+    "managedSubagentsDir": "~/.zeyi/agents",
     "modelRouting": {
       "oracle": "anthropic/claude-opus-4-7",
       "explore": "anthropic/claude-haiku-4-5"
@@ -220,19 +220,19 @@ Sprint 3 的 `SrtPolicy`（macOS Seatbelt / Linux bwrap+seccomp）以**零新代
 
 ## License 注意事项（关键）
 
-Unione 是 MIT 许可证。Unione 任何分发包都**不包含 persona 文件**。persona
+Zeyi 是 MIT 许可证。Zeyi 任何分发包都**不包含 persona 文件**。persona
 从哪里来？
 
 1. **自己写** —— 最常见，最快。
 2. **从 MIT 来源导入** —— `obra/superpowers` 是 MIT 许可的精选 agent
-   skills/personas 集合；把相关 `.md` 文件拖入 `~/.unione/agents/`。
+   skills/personas 集合；把相关 `.md` 文件拖入 `~/.zeyi/agents/`。
 3. **依据个人非商业例外条款手写** —— 某些 source-available 集合（如
    OhMyOpenAgent 在 Sustainable Use License v1.0 下）允许个人非商业使用；
    你可以受其结构启发手写 persona，但不能再分发它们的文件。
 
 驱动约束：OhMyOpenAgent 的 Sustainable Use License v1.0 禁止
-"derivative-to-compete distribution"。Unione 选择"只发基础设施，零打包
-persona"，保持 Unione 干净的 MIT 可发布性。
+"derivative-to-compete distribution"。Zeyi 选择"只发基础设施，零打包
+persona"，保持 Zeyi 干净的 MIT 可发布性。
 
 ## 向前兼容（A → B）
 
@@ -244,7 +244,7 @@ persona"，保持 Unione 干净的 MIT 可发布性。
 2. 插件 loader 调用 `registry.register(name, manifest, source=f"plugin:{name}")`。
 
 本次变更付出的 5 LOC 税（公开的 `register()` API + `source` 参数 +
-`subagent_depth` 字段）让插件触发条件（≥3 个第三方插件请求或 Unione 用户
+`subagent_depth` 字段）让插件触发条件（≥3 个第三方插件请求或 Zeyi 用户
 ≥ 10k）成熟时，option B 是零返工增量。详见
 [ROADMAP](../../DailyWork/planning/ROADMAP.md)（私有）。
 
@@ -256,7 +256,7 @@ persona"，保持 Unione 干净的 MIT 可发布性。
   必须 `name: oracle`，不能是 `Oracle` 或 `oracles`。
 - 检查文件以 `.md` 结尾。
 - 检查它在目录顶层，不是嵌套在子目录里。
-- 运行 `/agents reload`（或重启 Unione）。
+- 运行 `/agents reload`（或重启 Zeyi）。
 - 检查日志中 `subagent.discovery.parse_error` 警告。
 
 **子代理超时返回截断输出**：
@@ -278,12 +278,12 @@ persona"，保持 Unione 干净的 MIT 可发布性。
 **跨生态字段被静默忽略**（`disable-model-invocation`、`mode`、`paths`、
 `hooks`）：
 
-Unione 的 `extra = "ignore"` Pydantic 配置丢弃未知字段。识别清单见上文。
-如果需要 Unione 识别新字段，请提 issue —— 通常是 `AgentManifest` 一行加。
+Zeyi 的 `extra = "ignore"` Pydantic 配置丢弃未知字段。识别清单见上文。
+如果需要 Zeyi 识别新字段，请提 issue —— 通常是 `AgentManifest` 一行加。
 
 ## 审计日志 Schema
 
-每次子代理派生在 `unione.audit.subagent` logger 上发出一行 JSON：
+每次子代理派生在 `zeyi.audit.subagent` logger 上发出一行 JSON：
 
 ```json
 {
@@ -304,7 +304,7 @@ Unione 的 `extra = "ignore"` Pydantic 配置丢弃未知字段。识别清单�
 }
 ```
 
-子代理循环内的工具调用在原有 `unione.audit.tool_approval` channel 上携带
+子代理循环内的工具调用在原有 `zeyi.audit.tool_approval` channel 上携带
 4 个增强字段（`subagent_name`、`subagent_source`、`parent_session_id`、
 `subagent_depth`），与 Sprint 1/3 字段（`tier`、`decision`、`tier_source`、
 `forced_server`、`user_id`、`role`、`sandbox_backend`）并存。
@@ -388,12 +388,12 @@ advisory 提示词会告知 LLM 这一规则——见 `system_prompt.py` 的
 | `concat` | 用 `\n\n---\n\n` 分隔符拼接。不会失败。 |
 | `merge_json` | 每条结果按 JSON 解析,合并为 JSON 数组。解析失败时回落 `concat` + 在审计字段 `fallback_reason` 记录原因。 |
 | `vote` | 返回出现次数最多的结果（并列时取第一个）。 |
-| `first_success` | 返回第一个非错误结果。错误检测仅靠 Unione 控制的前缀（`[Sub-agent failed:`、`[Sub-agent timed out at`、`[Sub-agent aborted by parent]`）。全部失败时返回聚合错误,以 `\n---ALL FAILED---\n` 分隔。 |
+| `first_success` | 返回第一个非错误结果。错误检测仅靠 Zeyi 控制的前缀（`[Sub-agent failed:`、`[Sub-agent timed out at`、`[Sub-agent aborted by parent]`）。全部失败时返回聚合错误,以 `\n---ALL FAILED---\n` 分隔。 |
 
 **可见性**：仅主代理可见。子代理调 `reduce_subagent_results` 会得到
 `error_result(call_id, "reduce_subagent_results is parent-agent-only; sub-agents return raw results")`。
 
-**审计**：每次 reducer 调用发出 `unione.audit.subagent.subagent_batch_reduced`
+**审计**：每次 reducer 调用发出 `zeyi.audit.subagent.subagent_batch_reduced`
 事件,含 `strategy_used`、`n_inputs`、可选 `fallback_reason`。
 
 ## V1.5 Phase 3：跨代理 handoff（cross-agent handoff）

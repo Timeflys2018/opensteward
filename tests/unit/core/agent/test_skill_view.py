@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from unione.core.agent.tools.registry import ToolContext
-from unione.core.agent.tools.skill_view import SkillViewTool
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.core.agent.tools.skill_view import SkillViewTool
 
 
 def _ctx() -> ToolContext:
@@ -39,9 +39,9 @@ class TestSkillViewTool:
 
 class TestSkillViewFactoryRegistration:
     async def test_skill_view_registered_when_progressive_on(self) -> None:
-        from unione.core.agent.factory import create_agent_runner_deps
-        from unione.infra.settings import Settings
-        from unione.storage.session.base import InMemorySessionStore
+        from zeyi.core.agent.factory import create_agent_runner_deps
+        from zeyi.infra.settings import Settings
+        from zeyi.storage.session.base import InMemorySessionStore
 
         settings = Settings()
         settings.skills.progressive_disclosure = True
@@ -50,9 +50,9 @@ class TestSkillViewFactoryRegistration:
         assert "skill_view" in deps.tools
 
     async def test_skill_view_not_registered_when_progressive_off(self) -> None:
-        from unione.core.agent.factory import create_agent_runner_deps
-        from unione.infra.settings import Settings
-        from unione.storage.session.base import InMemorySessionStore
+        from zeyi.core.agent.factory import create_agent_runner_deps
+        from zeyi.infra.settings import Settings
+        from zeyi.storage.session.base import InMemorySessionStore
 
         settings = Settings()
         settings.skills.progressive_disclosure = False

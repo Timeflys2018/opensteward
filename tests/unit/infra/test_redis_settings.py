@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.infra.settings import RedisSettings
+from zeyi.infra.settings import RedisSettings
 
 
 def test_url_built_from_host_port() -> None:

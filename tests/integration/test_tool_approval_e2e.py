@@ -11,27 +11,27 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.web.chat import SessionQueue, _run_chat
-from unione.channels.web.deps import WebDeps
-from unione.channels.web.protocol import (
+from zeyi.channels.web.chat import SessionQueue, _run_chat
+from zeyi.channels.web.deps import WebDeps
+from zeyi.channels.web.protocol import (
     SERVER_CHAT_DONE,
     SERVER_CHAT_TOOL_END,
     SERVER_TOOL_APPROVE_REQUEST,
     ChatSendMessage,
 )
-from unione.channels.web.tool_approval_hook import WebToolApprovalHook
-from unione.channels.web.websocket import ConnectionState
-from unione.core.agent.llm import LLMClient, LLMResponse, LLMStreamChunk, LLMUsage
-from unione.core.agent.runner import AgentRunnerDeps
-from unione.core.agent.tools.registry import (
+from zeyi.channels.web.tool_approval_hook import WebToolApprovalHook
+from zeyi.channels.web.websocket import ConnectionState
+from zeyi.core.agent.llm import LLMClient, LLMResponse, LLMStreamChunk, LLMUsage
+from zeyi.core.agent.runner import AgentRunnerDeps
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     text_result,
 )
-from unione.infra.audit_logger import AuditLogger
-from unione.infra.settings import WebSettings
-from unione.infra.task_manager import TaskManager
-from unione.models import ToolResult
+from zeyi.infra.audit_logger import AuditLogger
+from zeyi.infra.settings import WebSettings
+from zeyi.infra.task_manager import TaskManager
+from zeyi.models import ToolResult
 
 
 class _BashLikeTool:
@@ -196,13 +196,13 @@ def _setup_state(
 
 def _captured_audit(captured: pytest.LogCaptureFixture) -> list[dict[str, Any]]:
     return [
-        json.loads(r.message) for r in captured.records if r.name == "unione.audit.tool_approval"
+        json.loads(r.message) for r in captured.records if r.name == "zeyi.audit.tool_approval"
     ]
 
 
 @pytest.fixture
 def captured(caplog: pytest.LogCaptureFixture) -> pytest.LogCaptureFixture:
-    caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
+    caplog.set_level(logging.INFO, logger="zeyi.audit.tool_approval")
     return caplog
 
 

@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from unione.integrations.mcp.errors import MCPServerDeadError
-from unione.integrations.mcp.settings import McpServerConfig, McpSettings
+from zeyi.integrations.mcp.errors import MCPServerDeadError
+from zeyi.integrations.mcp.settings import McpServerConfig, McpSettings
 
 
 class TestMcpServerConfig:

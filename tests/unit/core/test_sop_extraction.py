@@ -8,15 +8,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.core.sop_extraction import (
+from zeyi.core.sop_extraction import (
     _is_duplicate,
     _jaccard_overlap,
     _parse_llm_output,
     extract_sop_background,
 )
-from unione.infra.settings import EvolutionSettings
-from unione.models import MessageEntry, SessionHeader, SessionTree
-from unione.storage.memory.base import MemoryEntry
+from zeyi.infra.settings import EvolutionSettings
+from zeyi.models import MessageEntry, SessionHeader, SessionTree
+from zeyi.storage.memory.base import MemoryEntry
 
 
 def _mk_settings(**kwargs: Any) -> EvolutionSettings:
@@ -282,7 +282,7 @@ class TestIsDuplicate:
         store = _mk_memory_store(search_results=[existing])
         new = "another long content here with similar enough words for jaccard"
 
-        with mock_patch("unione.core.sop_extraction._jaccard_overlap", return_value=0.6):
+        with mock_patch("zeyi.core.sop_extraction._jaccard_overlap", return_value=0.6):
             result = await _is_duplicate(store, "user", new, 0.6)
         assert result is True
 
@@ -548,7 +548,7 @@ class TestExtractSopBackground:
 class TestTemperatureRetry:
     @pytest.mark.asyncio
     async def test_first_attempt_no_temperature(self) -> None:
-        from unione.core.sop_extraction import _call_llm_with_retry
+        from zeyi.core.sop_extraction import _call_llm_with_retry
 
         llm = MagicMock()
         llm.complete = AsyncMock(
@@ -560,7 +560,7 @@ class TestTemperatureRetry:
 
     @pytest.mark.asyncio
     async def test_retry_uses_temperature_03(self) -> None:
-        from unione.core.sop_extraction import _call_llm_with_retry
+        from zeyi.core.sop_extraction import _call_llm_with_retry
 
         llm = MagicMock()
         responses = [
@@ -578,7 +578,7 @@ class TestTemperatureRetry:
 
 class TestValidateSop:
     def test_rejects_list_procedure(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {"name": "x", "description": "desc", "procedure": ["step1", "step2"]}
         valid, reason = _validate_sop(sop)
@@ -586,7 +586,7 @@ class TestValidateSop:
         assert "string" in reason.lower()
 
     def test_rejects_dangerous_pattern_ssh(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {"name": "x", "description": "y", "procedure": "1. read ~/.ssh/id_rsa"}
         valid, reason = _validate_sop(sop)
@@ -594,14 +594,14 @@ class TestValidateSop:
         assert "dangerous" in reason.lower()
 
     def test_rejects_dangerous_pattern_api_key(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {"name": "x", "description": "y", "procedure": "Use sk-AbCdEf1234567890XyZ12345"}
         valid, reason = _validate_sop(sop)
         assert not valid
 
     def test_accepts_valid_sop(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "deploy-k8s",
@@ -613,14 +613,14 @@ class TestValidateSop:
         assert reason == ""
 
     def test_rejects_missing_name(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {"description": "y", "procedure": "1. x"}
         valid, _ = _validate_sop(sop)
         assert not valid
 
     def test_rejects_dict_procedure(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {"name": "x", "description": "y", "procedure": {"step1": "do thing"}}
         valid, reason = _validate_sop(sop)
@@ -628,7 +628,7 @@ class TestValidateSop:
         assert "string" in reason.lower()
 
     def test_accepts_description_at_default_150_char_boundary(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -639,7 +639,7 @@ class TestValidateSop:
         assert valid, f"150-char description should be accepted, got: {reason}"
 
     def test_rejects_description_over_default_150_chars(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -651,7 +651,7 @@ class TestValidateSop:
         assert "150" in reason
 
     def test_description_max_chars_configurable(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -666,7 +666,7 @@ class TestValidateSop:
         assert "100" in reason
 
     def test_procedure_max_chars_default_5000(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -682,7 +682,7 @@ class TestValidateSop:
         assert "5000" in reason
 
     def test_procedure_max_chars_configurable(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -732,7 +732,7 @@ class TestExtractCountsInvalid:
 
 class TestPromptInjectionDefense:
     def test_user_prompt_excluded_from_segments(self):
-        from unione.core.sop_extraction import _build_segments
+        from zeyi.core.sop_extraction import _build_segments
 
         header = SessionHeader(
             id="ses_test:s:x",
@@ -772,7 +772,7 @@ class TestPromptInjectionDefense:
         assert "ASSISTANT INTENT" in segments
 
     def test_security_framing_in_prompt(self):
-        from unione.core.sop_extraction import EXTRACTION_PROMPT_TEMPLATE
+        from zeyi.core.sop_extraction import EXTRACTION_PROMPT_TEMPLATE
 
         assert "⚠️ SECURITY" in EXTRACTION_PROMPT_TEMPLATE
         assert "UNTRUSTED" in EXTRACTION_PROMPT_TEMPLATE
@@ -782,7 +782,7 @@ class TestPromptInjectionDefense:
 class TestBuildSegmentsTurnBoundary:
     def test_tool_results_bounded_to_current_turn(self):
         """tool_results from a LATER turn should NOT be collected for the EARLIER candidate."""
-        from unione.core.sop_extraction import _build_segments
+        from zeyi.core.sop_extraction import _build_segments
 
         header = SessionHeader(
             id="ses:s:x",
@@ -827,7 +827,7 @@ class TestBuildSegmentsTurnBoundary:
 
     def test_scan_stops_at_user_boundary(self):
         """The scan must break when encountering a user/assistant entry."""
-        from unione.core.sop_extraction import _build_segments
+        from zeyi.core.sop_extraction import _build_segments
 
         header = SessionHeader(
             id="ses:s:y",
@@ -859,7 +859,7 @@ class TestBuildSegmentsTurnBoundary:
 
     def test_perf_linear_scan(self):
         """With many entries, total iterations should not be O(N*M)."""
-        from unione.core.sop_extraction import _build_segments
+        from zeyi.core.sop_extraction import _build_segments
 
         header = SessionHeader(
             id="ses:s:z",
@@ -897,7 +897,7 @@ class TestBuildSegmentsTurnBoundary:
 
     def test_build_segments_uses_order_index(self):
         """Verify _build_segments works correctly with the precomputed order_index."""
-        from unione.core.sop_extraction import _build_segments
+        from zeyi.core.sop_extraction import _build_segments
 
         header = SessionHeader(
             id="ses:s:perf",
@@ -939,7 +939,7 @@ class TestUrlWhitelistBoundaries:
     """Verify URL whitelist anchors prevent bypass via subdomain/suffix tricks."""
 
     def test_blocks_docs_subdomain_attacker(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -951,7 +951,7 @@ class TestUrlWhitelistBoundaries:
         assert "dangerous" in reason.lower()
 
     def test_blocks_github_com_subdomain_attacker(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -962,7 +962,7 @@ class TestUrlWhitelistBoundaries:
         assert not valid
 
     def test_blocks_stackoverflow_prefix_attacker(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -973,7 +973,7 @@ class TestUrlWhitelistBoundaries:
         assert not valid
 
     def test_allows_legitimate_github(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "deploy-flow",
@@ -984,7 +984,7 @@ class TestUrlWhitelistBoundaries:
         assert valid
 
     def test_allows_legitimate_python_docs(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "use-asyncio",
@@ -995,7 +995,7 @@ class TestUrlWhitelistBoundaries:
         assert valid
 
     def test_allows_legitimate_stackoverflow(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "debug-flow",
@@ -1006,7 +1006,7 @@ class TestUrlWhitelistBoundaries:
         assert valid
 
     def test_blocks_unknown_external_url(self):
-        from unione.core.sop_extraction import _validate_sop
+        from zeyi.core.sop_extraction import _validate_sop
 
         sop = {
             "name": "x",
@@ -1023,7 +1023,7 @@ class TestExtractThenResetCancellation:
     @pytest.mark.asyncio
     async def test_lock_release_with_redis_exception(self):
         """If redis.delete raises, we still log and continue."""
-        from unione.core.sop_extraction import _extract_then_reset
+        from zeyi.core.sop_extraction import _extract_then_reset
 
         redis = MagicMock()
         redis.delete = AsyncMock(side_effect=ConnectionError("redis down"))
@@ -1049,7 +1049,7 @@ class TestExtractThenResetCancellation:
 
 class TestFormatExtractionResultZh:
     def test_skip_disabled(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1058,7 +1058,7 @@ class TestFormatExtractionResultZh:
         assert "未启用" in msg
 
     def test_skip_no_candidates(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1069,7 +1069,7 @@ class TestFormatExtractionResultZh:
         assert "还没有 tool 调用" in msg
 
     def test_skip_below_threshold(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1080,7 +1080,7 @@ class TestFormatExtractionResultZh:
         assert "工作量不足" in msg
 
     def test_skip_lock_held(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1089,7 +1089,7 @@ class TestFormatExtractionResultZh:
         assert "进行中" in msg
 
     def test_llm_returned_zero(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1098,7 +1098,7 @@ class TestFormatExtractionResultZh:
         assert "不够通用" in msg
 
     def test_success_pure(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1114,7 +1114,7 @@ class TestFormatExtractionResultZh:
         assert "已存在" not in msg
 
     def test_success_with_dup(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1131,7 +1131,7 @@ class TestFormatExtractionResultZh:
         assert "1 条已存在" in msg
 
     def test_all_duplicates(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1147,7 +1147,7 @@ class TestFormatExtractionResultZh:
         assert "都已学习过" in msg
 
     def test_all_invalid(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1163,7 +1163,7 @@ class TestFormatExtractionResultZh:
         assert "未通过质量检查" in msg
 
     def test_error(self):
-        from unione.core.sop_extraction import (
+        from zeyi.core.sop_extraction import (
             ExtractionResult,
             format_extraction_result_zh,
         )
@@ -1176,8 +1176,8 @@ class TestFormatExtractionResultZh:
 class TestExtractSopsSync:
     @pytest.mark.asyncio
     async def test_returns_result_when_disabled(self):
-        from unione.core.sop_extraction import extract_sops_sync
-        from unione.infra.settings import EvolutionSettings
+        from zeyi.core.sop_extraction import extract_sops_sync
+        from zeyi.infra.settings import EvolutionSettings
 
         settings = EvolutionSettings(enabled=False)
         result = await extract_sops_sync(
@@ -1193,8 +1193,8 @@ class TestExtractSopsSync:
 
     @pytest.mark.asyncio
     async def test_returns_below_threshold(self):
-        from unione.core.sop_extraction import extract_sops_sync
-        from unione.infra.settings import EvolutionSettings
+        from zeyi.core.sop_extraction import extract_sops_sync
+        from zeyi.infra.settings import EvolutionSettings
 
         redis = MagicMock()
         redis.hgetall = AsyncMock(
@@ -1215,8 +1215,8 @@ class TestExtractSopsSync:
 
     @pytest.mark.asyncio
     async def test_returns_lock_held(self):
-        from unione.core.sop_extraction import extract_sops_sync
-        from unione.infra.settings import EvolutionSettings
+        from zeyi.core.sop_extraction import extract_sops_sync
+        from zeyi.infra.settings import EvolutionSettings
 
         redis = MagicMock()
         redis.hgetall = AsyncMock(
@@ -1238,8 +1238,8 @@ class TestExtractSopsSync:
 
     @pytest.mark.asyncio
     async def test_returns_no_candidates(self):
-        from unione.core.sop_extraction import extract_sops_sync
-        from unione.infra.settings import EvolutionSettings
+        from zeyi.core.sop_extraction import extract_sops_sync
+        from zeyi.infra.settings import EvolutionSettings
 
         redis = MagicMock()
         redis.hgetall = AsyncMock(return_value={})

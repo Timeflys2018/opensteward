@@ -17,8 +17,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.channels.feishu.handler import stream_agent_reply
-from unione.models import (
+from zeyi.channels.feishu.handler import stream_agent_reply
+from zeyi.models import (
     AgentEvent,
     Done,
     TextChunk,

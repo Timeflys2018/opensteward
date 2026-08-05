@@ -18,9 +18,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.channels.base import InboundMessage
-from unione.channels.feishu.dispatch import dispatch_message
-from unione.models.agent import (
+from zeyi.channels.base import InboundMessage
+from zeyi.channels.feishu.dispatch import dispatch_message
+from zeyi.models.agent import (
     AgentEvent,
     Done,
     SubagentProgressBatch,
@@ -89,7 +89,7 @@ async def test_dispatch_message_propagates_sink_to_deps(
         yield Done(final_message="ok", usage={})
 
     monkeypatch.setattr(
-        "unione.channels.feishu.dispatch.run_agent_stream",
+        "zeyi.channels.feishu.dispatch.run_agent_stream",
         fake_run_agent_stream,
     )
 
@@ -125,7 +125,7 @@ async def test_dispatch_message_no_sink_keeps_deps_sink_none(
         yield Done(final_message="ok", usage={})
 
     monkeypatch.setattr(
-        "unione.channels.feishu.dispatch.run_agent_stream",
+        "zeyi.channels.feishu.dispatch.run_agent_stream",
         fake_run_agent_stream,
     )
 

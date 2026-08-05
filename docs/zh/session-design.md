@@ -1,6 +1,6 @@
 # 会话系统设计
 
-> 本文记录 Unione 会话系统的完整设计，包括与 OpenClaw 的对比分析、关键决策及实施路径。
+> 本文记录 Zeyi 会话系统的完整设计，包括与 OpenClaw 的对比分析、关键决策及实施路径。
 
 ## 一、问题根源
 
@@ -31,9 +31,9 @@ sessionKey  "agent:main:telegram:direct:ou_xxx"
 
 `/new` 命令只换 sessionId，sessionKey 不变。旧对话归档保留。
 
-## 三、Unione 的适配方案
+## 三、Zeyi 的适配方案
 
-Unione 采用相同分层，但格式适配 Python 风格：
+Zeyi 采用相同分层，但格式适配 Python 风格：
 
 ### 3.1 SessionKey 格式
 
@@ -71,15 +71,15 @@ def build_session_key(app_id: str, event, scope: str) -> str:
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │  Per-Session（按 sessionId 索引，滑动 TTL）                           │
-│  unione:session:{<sessionId>}:header    STRING  SessionHeader JSON  │
-│  unione:session:{<sessionId>}:entries   HASH    消息内容             │
-│  unione:session:{<sessionId>}:order     LIST    消息顺序             │
-│  unione:session:{<sessionId>}:leaf      STRING  当前叶节点           │
+│  zeyi:session:{<sessionId>}:header    STRING  SessionHeader JSON  │
+│  zeyi:session:{<sessionId>}:entries   HASH    消息内容             │
+│  zeyi:session:{<sessionId>}:order     LIST    消息顺序             │
+│  zeyi:session:{<sessionId>}:leaf      STRING  当前叶节点           │
 │  session-lock:{<sessionId>}             STRING  写锁（30s）          │
 ├─────────────────────────────────────────────────────────────────────┤
 │  Per-SessionKey（按 sessionKey 索引，无 TTL，永久保留）               │
-│  unione:skey:{<sessionKey>}:current     STRING  当前活跃 sessionId  │
-│  unione:skey:{<sessionKey>}:history     ZSET    所有历史 sessionId  │
+│  zeyi:skey:{<sessionKey>}:current     STRING  当前活跃 sessionId  │
+│  zeyi:skey:{<sessionKey>}:history     ZSET    所有历史 sessionId  │
 │                                                 score = 创建时间ms  │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -209,7 +209,7 @@ FeishuSettings.idle_minutes  (全局默认，0 = 关闭)
 
 ## 七、OpenClaw 对比
 
-| 维度 | OpenClaw | Unione |
+| 维度 | OpenClaw | Zeyi |
 |---|---|---|
 | 路由键格式 | `agent:main:telegram:direct:ou_xxx` | `feishu:cli_xxx:ou_abc` |
 | 存储容器格式 | UUID | `{sessionKey}:s:{8hex}` |

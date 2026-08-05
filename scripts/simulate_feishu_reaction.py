@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from unione.channels.feishu.handler import (  # noqa: E402
+from zeyi.channels.feishu.handler import (  # noqa: E402
     _reaction_last_handled,
     handle_feishu_reaction_created,
 )
@@ -117,7 +117,7 @@ async def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
     print("=" * 60)
-    print("Unione Feishu Reaction Handler — Simulation Diagnostic")
+    print("Zeyi Feishu Reaction Handler — Simulation Diagnostic")
     print("=" * 60)
     print("Note: this drives the handler directly with fake events;")
     print("it does NOT talk to Feishu servers. Use it to verify")

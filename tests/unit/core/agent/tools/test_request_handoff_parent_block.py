@@ -6,12 +6,12 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.core.agent.tools.request_handoff import RequestHandoffTool
+from zeyi.core.agent.tools.request_handoff import RequestHandoffTool
 
 
 def _ctx(tmp_path: Path, *, subagent_depth: int = 0) -> ToolContext:
@@ -95,7 +95,7 @@ class TestParentBlockMixedBatch:
     async def test_parent_request_handoff_blocked_other_tools_proceed(
         self, tmp_path: Path
     ) -> None:
-        from unione.models import TextBlock, ToolResult
+        from zeyi.models import TextBlock, ToolResult
 
         class _EchoTool:
             name = "echo"

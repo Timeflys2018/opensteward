@@ -18,7 +18,7 @@ import logging
 
 import pytest
 
-from unione.storage.memory.naming import (
+from zeyi.storage.memory.naming import (
     DbFileNamingPolicy,
     HashOnlyNaming,
     HumanReadableNaming,
@@ -94,7 +94,7 @@ class TestHumanReadableNamingSanitization:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         policy = HumanReadableNaming()
-        with caplog.at_level(logging.WARNING, logger="unione.storage.memory.naming"):
+        with caplog.at_level(logging.WARNING, logger="zeyi.storage.memory.naming"):
             policy.filename_for("web:a/b")
         assert any("dangerous chars" in rec.message.lower() for rec in caplog.records)
 

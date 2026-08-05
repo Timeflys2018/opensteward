@@ -6,15 +6,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.core.commands.context import CommandContext
-from unione.core.commands.readonly import (
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.readonly import (
     cmd_context,
     cmd_queue,
     cmd_resume,
     cmd_tools,
 )
-from unione.infra.settings import Settings
-from unione.models.session import (
+from zeyi.infra.settings import Settings
+from zeyi.models.session import (
     MessageEntry,
     SessionHeader,
     SessionHistorySummary,

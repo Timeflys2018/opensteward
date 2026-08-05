@@ -5,10 +5,10 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
-from unione.core.agent.tools.registry import ToolContext, ToolRegistry, error_result, text_result
-from unione.models import (
+from zeyi.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+from zeyi.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent_stream
+from zeyi.core.agent.tools.registry import ToolContext, ToolRegistry, error_result, text_result
+from zeyi.models import (
     AgentRunConfig,
     Done,
     ErrorEvent,

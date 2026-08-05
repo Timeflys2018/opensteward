@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.storage.memory.stop_words import (
+from zeyi.storage.memory.stop_words import (
     CHINESE_STOP_WORDS,
     ENGLISH_STOP_WORDS,
     STOP_WORDS,

@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Unione runs anywhere from a single-file local script up to a multi-instance
+Zeyi runs anywhere from a single-file local script up to a multi-instance
 K8s cluster. This guide covers four typical shapes with executable steps:
 
 1. **Local development** (`./scripts/start.sh`)
@@ -17,12 +17,12 @@ Each shape includes a **health check + troubleshooting** subsection.
 Fastest path, ~5 minutes:
 
 ```bash
-git clone https://github.com/Timeflys2018/unione.git
-cd unione
+git clone https://github.com/Timeflys2018/zeyi.git
+cd zeyi
 
 # Copy the config template, fill in at least one provider API key
-cp configs/unione.example.json configs/unione.json
-$EDITOR configs/unione.json
+cp configs/zeyi.example.json configs/zeyi.json
+$EDITOR configs/zeyi.json
 
 ./scripts/start.sh
 ```
@@ -32,10 +32,10 @@ $EDITOR configs/unione.json
 2. `pip install -e ".[dev]"` for dependencies
 3. `cd web && npm install && npm run build` if `web/dist/` is absent
 4. Probe Redis (use it if available, otherwise in-memory mode)
-5. Launch `uvicorn unione.app:create_app --factory --host 0.0.0.0 --port 8000 --reload`
+5. Launch `uvicorn zeyi.app:create_app --factory --host 0.0.0.0 --port 8000 --reload`
 
 Open http://localhost:8000, log in with the credentials you set in
-`configs/unione.json` (default: `admin` / `changeme`).
+`configs/zeyi.json` (default: `admin` / `changeme`).
 
 ### Health checks
 
@@ -49,20 +49,20 @@ Open http://localhost:8000, log in with the credentials you set in
 | Symptom | Cause | Fix |
 |---|---|---|
 | `Address already in use` | port 8000 occupied | `lsof -ti :8000 | xargs kill` |
-| `pydantic_core._pydantic_core.ValidationError` | malformed `unione.json` | diff against [`configs/unione.example.json`](../../configs/unione.example.json) |
+| `pydantic_core._pydantic_core.ValidationError` | malformed `zeyi.json` | diff against [`configs/zeyi.example.json`](../../configs/zeyi.example.json) |
 | Blank page after login | frontend not built | `cd web && npm install && npm run build` |
-| 401/403 from model calls | missing `apiKey` | edit `configs/unione.json` providers.<name>.apiKey |
+| 401/403 from model calls | missing `apiKey` | edit `configs/zeyi.json` providers.<name>.apiKey |
 
 ---
 
 ## 2. Single-instance production (Docker)
 
-Suited to personal / small-team use, one host running Unione + Redis:
+Suited to personal / small-team use, one host running Zeyi + Redis:
 
 ```bash
 # 1. Prepare config
-cp configs/unione.example.json configs/unione.production.json
-$EDITOR configs/unione.production.json
+cp configs/zeyi.example.json configs/zeyi.production.json
+$EDITOR configs/zeyi.production.json
 # Required edits: web.jwtSecret, web.adminToken, web.users with strong creds,
 # providers.<name>.apiKey, redis.host = "redis"
 
@@ -71,14 +71,14 @@ docker compose up -d
 
 # 3. Verify
 curl -fsS http://localhost:8000/health
-docker compose logs -f unione
+docker compose logs -f zeyi
 ```
 
 The shipped [`docker-compose.yml`](../../docker-compose.yml) provides:
-- Unione container (multi-stage build: node:20-alpine → python:3.12-slim)
+- Zeyi container (multi-stage build: node:20-alpine → python:3.12-slim)
 - Redis 7 with appendonly persistence
-- `depends_on` healthcheck (Unione waits for Redis)
-- Volumes: `unione-workspaces` (user workspace dirs), `redis-data` (Redis AOF)
+- `depends_on` healthcheck (Zeyi waits for Redis)
+- Volumes: `zeyi-workspaces` (user workspace dirs), `redis-data` (Redis AOF)
 - Healthcheck: 30s interval `curl /health`
 
 ### Reverse proxy (TLS)
@@ -101,8 +101,8 @@ chat.example.com {
 
 ```bash
 git pull
-docker compose build --no-cache unione
-docker compose up -d unione
+docker compose build --no-cache zeyi
+docker compose up -d zeyi
 # Zero downtime: nginx switches once the new container is healthy; Redis
 # data is preserved.
 ```
@@ -112,14 +112,14 @@ docker compose up -d unione
 | Symptom | Cause | Fix |
 |---|---|---|
 | Container starts but healthcheck fails | uvicorn still in lifespan startup | `docker compose logs` to inspect; usually clears within 30s |
-| Cannot reach Redis | wrong container name | `redis.host` in `unione.json` must be `"redis"` (the compose service name) |
+| Cannot reach Redis | wrong container name | `redis.host` in `zeyi.json` must be `"redis"` (the compose service name) |
 | Sessions disappear after restart | session_backend is memory | switch to `"redis"`; the `redis-data` volume already persists data |
 
 ---
 
 ## 3. Multi-instance production (active-active)
 
-Three Unione workers + Redis + nginx single entry. The new
+Three Zeyi workers + Redis + nginx single entry. The new
 [`deploy/docker-compose.multi.yml`](../../deploy/docker-compose.multi.yml) runs
 the whole stack with one command:
 
@@ -129,12 +129,12 @@ the whole stack with one command:
 # 1. Prepare secrets
 cp deploy/.env.example deploy/.env
 $EDITOR deploy/.env
-# Required edits: UNIONE_WEB_JWT_SECRET, UNIONE_WEB_ADMIN_TOKEN
+# Required edits: ZEYI_WEB_JWT_SECRET, ZEYI_WEB_ADMIN_TOKEN
 # Generate via: python -c "import secrets; print(secrets.token_urlsafe(64))"
 
 # 2. Prepare shared config (used by all 3 workers)
-cp configs/unione.example.json configs/unione.json
-$EDITOR configs/unione.json
+cp configs/zeyi.example.json configs/zeyi.json
+$EDITOR configs/zeyi.json
 # Critical edits:
 # - storage.session_backend: "redis"
 # - storage.lock_backend: "redis"
@@ -161,8 +161,8 @@ docker compose -f deploy/docker-compose.multi.yml exec worker1 \
 
 - nginx uses `ip_hash` to pin same-IP clients to the same worker (this reduces
   PubSub forwarding overhead; it is **not** a correctness guarantee)
-- The Unione Session Affinity Gateway is the real correctness guarantee: each
-  session locks to a specific worker (Redis `unione:affinity:<session_key>`).
+- The Zeyi Session Affinity Gateway is the real correctness guarantee: each
+  session locks to a specific worker (Redis `zeyi:affinity:<session_key>`).
   If nginx misroutes, the receiving worker forwards the message to the owning
   worker via Redis PubSub.
 - Worker dies → TTL expires → next request triggers `force_claim`, migrating
@@ -196,7 +196,7 @@ docker compose -f deploy/docker-compose.multi.yml exec worker1 \
 |---|---|---|
 | nginx 502 but worker is healthy | nginx upstream not yet reloaded | `docker compose restart nginx` |
 | Switching workers loses history | session_backend not redis | must be `"redis"` |
-| Workers do not collaborate | affinity.enabled missing | `"affinity": {"enabled": true}` in `unione.json` |
+| Workers do not collaborate | affinity.enabled missing | `"affinity": {"enabled": true}` in `zeyi.json` |
 | Redis OOM | maxmemory not set | already `--maxmemory 512mb --maxmemory-policy allkeys-lru` in `docker-compose.multi.yml` |
 | Brief 5xx during upgrade | rolling restart issue | use `docker compose up -d --no-deps worker1` and roll one at a time |
 
@@ -208,9 +208,9 @@ For debugging the affinity gateway's cross-worker forwarding without Docker:
 
 ```bash
 # Run one worker per terminal (ports 8000 / 8001 / 8002)
-make worker1   # tee /tmp/unione-w1.log
-make worker2   # tee /tmp/unione-w2.log
-make worker3   # tee /tmp/unione-w3.log
+make worker1   # tee /tmp/zeyi-w1.log
+make worker2   # tee /tmp/zeyi-w2.log
+make worker3   # tee /tmp/zeyi-w3.log
 
 # In a fourth terminal, start the local nginx (port 9000)
 make nginx-start
@@ -234,7 +234,7 @@ config (local 9000 → three workers).
 |---|---|---|
 | `make worker2` reports `Address already in use` | 8001 occupied | `lsof -ti :8001 | xargs kill` |
 | affinity-status shows no workers | Redis down or wrong config | `redis-cli ping` should return PONG |
-| Two workers both claim "I own session X" | multiple Unione deployments share the same Redis without prefixes | change `redis.keyPrefix` to isolate |
+| Two workers both claim "I own session X" | multiple Zeyi deployments share the same Redis without prefixes | change `redis.keyPrefix` to isolate |
 
 ---
 
@@ -242,16 +242,16 @@ config (local 9000 → three workers).
 
 Run through this list before going live:
 
-- [ ] `configs/unione.json` customized from [`unione.example.json`](../../configs/unione.example.json)
+- [ ] `configs/zeyi.json` customized from [`zeyi.example.json`](../../configs/zeyi.example.json)
 - [ ] `web.jwtSecret` changed (default `"change-me-in-production"` is a sentinel
   value the code warns about)
 - [ ] `web.adminToken` set, length ≥ 32 bytes
 - [ ] `web.users` is no longer `[{id: "admin", password: "changeme"}]`
 - [ ] At least one provider has a real `apiKey`
 - [ ] Multi-instance: `affinity.enabled: true` + `storage.session_backend: "redis"` + `storage.lock_backend: "redis"`
-- [ ] Multi-instance: every worker mounts the same `unione.json` (read-only)
+- [ ] Multi-instance: every worker mounts the same `zeyi.json` (read-only)
 - [ ] Memory enabled: `memory.base_dir` is on a shared volume (multi-instance) or single-instance
-- [ ] Backups planned: Redis AOF + `~/.unione/memory/*.db` SQLite files + workspace dirs
+- [ ] Backups planned: Redis AOF + `~/.zeyi/memory/*.db` SQLite files + workspace dirs
 - [ ] Outer reverse proxy (Caddy/nginx/ALB) configured for TLS + real domain
 - [ ] Monitoring: scrape `/health` + periodically run `make affinity-status`
 

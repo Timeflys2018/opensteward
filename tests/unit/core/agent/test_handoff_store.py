@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.handoff_store import (
+from zeyi.core.agent.handoff_store import (
     HandoffRequestEntry,
     PendingHandoffStore,
     composite_subkey,
@@ -217,8 +217,8 @@ class TestRedisPersistence:
         await store.insert(session_id="s1", entry=_entry(), current_turn=1)
 
         session_hash = hashlib.sha256(b"s1").hexdigest()[:32]
-        primary_key = f"unione:handoff:pending:{session_hash}"
-        lookup_key = f"unione:handoff:session_lookup:{session_hash}"
+        primary_key = f"zeyi:handoff:pending:{session_hash}"
+        lookup_key = f"zeyi:handoff:session_lookup:{session_hash}"
 
         assert primary_key in redis.store
         assert lookup_key in redis.store
@@ -252,8 +252,8 @@ class TestRedisPersistence:
         assert redis.store == {}
 
         last_delete = redis.delete_calls[-1]
-        assert any("unione:handoff:pending:" in k for k in last_delete)
-        assert any("unione:handoff:session_lookup:" in k for k in last_delete)
+        assert any("zeyi:handoff:pending:" in k for k in last_delete)
+        assert any("zeyi:handoff:session_lookup:" in k for k in last_delete)
 
     @pytest.mark.asyncio
     async def test_reverse_lookup_disabled_does_not_write_lookup_key(self) -> None:
@@ -275,7 +275,7 @@ class TestRedisPersistence:
         await store.consume("s1", subkey)
 
         session_hash = hashlib.sha256(b"s1").hexdigest()[:32]
-        primary_key = f"unione:handoff:pending:{session_hash}"
+        primary_key = f"zeyi:handoff:pending:{session_hash}"
         assert primary_key not in redis.store
 
 

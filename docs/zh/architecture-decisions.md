@@ -10,9 +10,9 @@ Python 3.12+ 配合 FastAPI (ASGI) + uvicorn 作为运行时栈。
 
 生产环境用 Redis（Hash + List + Sorted Set），开发环境用文件后端。
 
-> **来源说明**：上游 `openclaw/openclaw` 使用**基于文件系统**的 session 存储（JSONL 文件 + fs.FileHandle 文件锁）。Redis 分布式 session 层是 **Unione 自主设计**，借鉴了内部 fork 采用 Redis 的思路，但 key schema 与写入协议由 Unione 自行决定。存算分离的目标要求 session 移出文件系统。
+> **来源说明**：上游 `openclaw/openclaw` 使用**基于文件系统**的 session 存储（JSONL 文件 + fs.FileHandle 文件锁）。Redis 分布式 session 层是 **Zeyi 自主设计**，借鉴了内部 fork 采用 Redis 的思路，但 key schema 与写入协议由 Zeyi 自行决定。存算分离的目标要求 session 移出文件系统。
 
-**Unione Redis key schema**（Unione 自己的设计）：
+**Zeyi Redis key schema**（Zeyi 自己的设计）：
 ```
 session:{id}:header   → String (JSON)
 session:{id}:entries  → Hash<entryId, JSON>
@@ -36,9 +36,9 @@ Channel 只实现需要的 adapter（gateway, outbound, messaging 等）。新�
 
 ## D6: ClawHub 兼容 - 共享目录 + REST API
 
-从 `~/.unione/skills/` 读取技能（受管理层）。Python httpx 原生客户端调用 ClawHub API。
+从 `~/.zeyi/skills/` 读取技能（受管理层）。Python httpx 原生客户端调用 ClawHub API。
 
-> **2026-05-22 更新**: 默认路径从 `~/.openclaw/skills/` 迁移为 `~/.unione/skills/`，详见 `cleanup-home-dir-naming` change。原 D6 的"与 TypeScript OpenClaw 共享"动机在 Unione 独立 ship 后已不成立；如仍需跟上游 TS OpenClaw 共享技能目录，可通过 `managedSkillsDir` 在 `unione.json` 中显式覆盖回旧路径。
+> **2026-05-22 更新**: 默认路径从 `~/.openclaw/skills/` 迁移为 `~/.zeyi/skills/`，详见 `cleanup-home-dir-naming` change。原 D6 的"与 TypeScript OpenClaw 共享"动机在 Zeyi 独立 ship 后已不成立；如仍需跟上游 TS OpenClaw 共享技能目录，可通过 `managedSkillsDir` 在 `zeyi.json` 中显式覆盖回旧路径。
 
 ## D7: LiteLLM 统一多供应商 LLM 访问
 
@@ -46,7 +46,7 @@ Channel 只实现需要的 adapter（gateway, outbound, messaging 等）。新�
 
 ## D8: 独立的 models/ 层
 
-`src/unione/models/` 作为共享数据模型层。`core/` 和 `storage/` 都依赖 models/，但互不依赖。
+`src/zeyi/models/` 作为共享数据模型层。`core/` 和 `storage/` 都依赖 models/，但互不依赖。
 
 ## D9: AsyncGenerator 流式 API
 
@@ -66,7 +66,7 @@ Channel 只实现需要的 adapter（gateway, outbound, messaging 等）。新�
 
 ## D13: Workspace 配置映射
 
-`unione.json` 里 `workspaces` 字段把 workspace_id 映射到文件系统路径。不同机器可以把同一个 workspace_id 映射到不同路径。
+`zeyi.json` 里 `workspaces` 字段把 workspace_id 映射到文件系统路径。不同机器可以把同一个 workspace_id 映射到不同路径。
 
 ```json
 {
@@ -79,9 +79,9 @@ Channel 只实现需要的 adapter（gateway, outbound, messaging 等）。新�
 
 ## D14: JSON 配置格式（非 YAML）
 
-JSON 作为主配置格式。加载顺序：`unione.json` → `configs/unione.json` → `~/.unione/unione.json`。环境变量可覆盖。
+JSON 作为主配置格式。加载顺序：`zeyi.json` → `configs/zeyi.json` → `~/.zeyi/zeyi.json`。环境变量可覆盖。
 
-> **2026-05-22 更新**: 用户 fallback 路径从 `~/.openclaw/unione.json` 迁移为 `~/.unione/unione.json`，详见 `cleanup-home-dir-naming` change。原"兼容 OpenClaw"动机随着 Unione 独立 ship 已不成立。JSON 格式本身保留（D14 主决策不变），仅 fallback 路径迁移。
+> **2026-05-22 更新**: 用户 fallback 路径从 `~/.openclaw/zeyi.json` 迁移为 `~/.zeyi/zeyi.json`，详见 `cleanup-home-dir-naming` change。原"兼容 OpenClaw"动机随着 Zeyi 独立 ship 已不成立。JSON 格式本身保留（D14 主决策不变），仅 fallback 路径迁移。
 
 ## D15: Memory 和 Dreaming 作为插件（非核心）
 
@@ -97,7 +97,7 @@ Session 是 append-only DAG 树。每个 entry 有 id 和 parent_id。Leaf 指�
 
 ## D18: 单一权威 `SessionStore` Protocol
 
-`SessionStore` Protocol 在整个仓库中仅有一处定义：`src/unione/storage/session/base.py`。它基于类型化的 `SessionTree` 与 `SessionEntry` 操作（而非原始 dict）。
+`SessionStore` Protocol 在整个仓库中仅有一处定义：`src/zeyi/storage/session/base.py`。它基于类型化的 `SessionTree` 与 `SessionEntry` 操作（而非原始 dict）。
 
 **背景**：早期实现中存在两个冲突的 Protocol —— `storage/protocols.py` 中基于 dict 的变体与 `storage/session/base.py` 中的类型化变体。后端实现者必须二选一；Runner 始终使用类型化版本。dict 变体属于死代码，形成迁移风险。
 
@@ -105,9 +105,9 @@ Session 是 append-only DAG 树。每个 entry 有 id 和 parent_id。Leaf 指�
 - `storage/protocols.py` 现在从 `session/base.py` re-export 类型化 `SessionStore`，不再并行定义。
 - `storage/__init__.py` 从同一路径导出 `SessionStore`。
 - 以下三种 import 路径均解析到同一个类：
-  - `from unione.storage import SessionStore`
-  - `from unione.storage.protocols import SessionStore`
-  - `from unione.storage.session.base import SessionStore`
+  - `from zeyi.storage import SessionStore`
+  - `from zeyi.storage.protocols import SessionStore`
+  - `from zeyi.storage.session.base import SessionStore`
 
 **Protocol 接口**：
 ```python
@@ -129,8 +129,8 @@ class SessionStore(Protocol):
 **背景**：最初 `session_id` 既作路由地址又作存储 key（如 `feishu:cli_xxx:ou_abc`）。这使 `/new` 无法实现——改变存储 key 就等于改变了路由地址。
 
 **设计决策**：
-- sessionKey 保持稳定，存入 `unione:skey:{sessionKey}:current`（STRING）指向当前活跃 sessionId
-- 历史 sessionId 通过 `unione:skey:{sessionKey}:history`（ZSET，score=创建时间ms）归档
+- sessionKey 保持稳定，存入 `zeyi:skey:{sessionKey}:current`（STRING）指向当前活跃 sessionId
+- 历史 sessionId 通过 `zeyi:skey:{sessionKey}:history`（ZSET，score=创建时间ms）归档
 - `/new` 只换 sessionId，旧 sessionId 的全部 Redis keys 完整保留，永不删除
 - `SessionRouter` 封装路由逻辑：sessionKey → sessionId → SessionTree
 - 懒迁移兼容：旧格式 session（sessionId == sessionKey）在首次访问时自动注册到新索引，零停机
@@ -141,7 +141,7 @@ class SessionStore(Protocol):
 
 **skey 索引键无 TTL**：`skey:current` 和 `skey:history` 永久保留（不设 EXPIRE）；每条对话的 header/entries/order/leaf 依然用滑动 TTL（默认 30 天）。索引键指向已过期的 session 数据是合理的（`/history` 展示"已归档"状态）。
 
-**相关实现**：`implement-session-key-rotation` change，`src/unione/channels/session_router.py`
+**相关实现**：`implement-session-key-rotation` change，`src/zeyi/channels/session_router.py`
 
 ## D20: 命令拦截在渠道层，Agent 层无感知
 
@@ -157,7 +157,7 @@ class SessionStore(Protocol):
 
 **未识别的 `/` 前缀消息**直接透传给 agent，LLM 自行处理。
 
-**相关实现**：`src/unione/channels/feishu/commands.py`
+**相关实现**：`src/zeyi/channels/feishu/commands.py`
 
 ## D21: 空闲自动重置跟踪 last_interaction_at
 
@@ -181,7 +181,7 @@ class SessionStore(Protocol):
 
 `StorageSettings` 中另有 `memory_backend`（向量记忆存储，`"sqlite"`/`"postgres"`）和 `lock_backend`（分布式锁，`"file"`/`"redis"`）两个字段，与 `session_backend` 是独立的维度，不要混淆。
 
-**相关实现**：`src/unione/storage/session/factory.py`
+**相关实现**：`src/zeyi/storage/session/factory.py`
 
 ## D23: Bootstrap 文件与工具操作文件的存储分离
 
@@ -212,7 +212,7 @@ Bootstrap 文件通过 `load_bootstrap_context()` 统一读取后注入 system p
 
 **`_dispatch_and_reply()` 函数**：本次 session 从 `handle_feishu_message` 提取的辅助函数，封装了 CardKit 卡片创建 + streaming reply + fallback text 的完整回复链路，供正常消息流和 `/new <text>` followup 共用，消除了代码重复。
 
-**相关实现**：`src/unione/channels/feishu/handler.py::_dispatch_and_reply`
+**相关实现**：`src/zeyi/channels/feishu/handler.py::_dispatch_and_reply`
 
 ## D25: 飞书多实例部署选择原生集群模式，而非 Dedicated Receiver
 
@@ -227,7 +227,7 @@ Bootstrap 文件通过 `load_bootstrap_context()` 统一读取后注入 system p
 
 **选择 A 的理由**：
 
-1. **Unione 是聊天 bot，不是支付系统** — 消息偶尔丢失（worker crash 期间）可接受，用户重发一次即可
+1. **Zeyi 是聊天 bot，不是支付系统** — 消息偶尔丢失（worker crash 期间）可接受，用户重发一次即可
 2. **方案 B 的 receiver 是单点** — 并没有比「飞书随机选一个 worker」更高可用
 3. **真实瓶颈是 LLM 调用（3-30秒），不是消息分发** — 飞书场景的 QPS 很低（几十 msg/min），Redis Stream 过度设计
 4. **已有基础设施足够** — Redis 分布式锁 + 去重（SET NX EX）已经覆盖了多实例需要的一致性保证
@@ -253,7 +253,7 @@ Bootstrap 文件通过 `load_bootstrap_context()` 统一读取后注入 system p
 
 ## D26: 用户隔离模型 — 个人助手定位，非多租户 SaaS
 
-**定位**：Unione 是个人/小团队 AI 助手，不是多租户平台。隔离设计围绕"信任用户 + 防误操作"而非"防恶意租户"。
+**定位**：Zeyi 是个人/小团队 AI 助手，不是多租户平台。隔离设计围绕"信任用户 + 防误操作"而非"防恶意租户"。
 
 ### 已实现的隔离层
 
@@ -261,9 +261,9 @@ Bootstrap 文件通过 `load_bootstrap_context()` 统一读取后注入 system p
 |------|------|---------|
 | Session 数据 | session_key 含用户标识（`web:{user_id}` / `feishu:{app}:{open_id}`），Redis key 天然分离 | ✅ 完全隔离 |
 | Session REST 访问 | `routes.py` 检查 `session_key.startswith(f"web:{user_id}")` | ✅ 访问控制 |
-| 飞书用户 workspace | 每用户独立目录 `~/.unione/workspaces/feishu_{app}_{open_id}/` | ✅ 文件系统级 |
+| 飞书用户 workspace | 每用户独立目录 `~/.zeyi/workspaces/feishu_{app}_{open_id}/` | ✅ 文件系统级 |
 | read/write/edit 工具 | `WorkspaceResolver.resolve_within()` 路径穿越防护 | ✅ workspace 边界 |
-| WS 消息 buffer | Redis key `unione:ws_stream:{user_id}` | ✅ 完全隔离 |
+| WS 消息 buffer | Redis key `zeyi:ws_stream:{user_id}` | ✅ 完全隔离 |
 | Redis 键 | 所有 key 含 session_key/session_id，用户标识嵌入 key | ✅ 命名空间隔离 |
 
 ### 已知限制（当前可接受）

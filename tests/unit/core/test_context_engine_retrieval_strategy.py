@@ -3,9 +3,9 @@ from __future__ import annotations
 import time
 from unittest.mock import AsyncMock
 
-from unione.core.context_engine import DefaultContextEngine
-from unione.infra.settings import MemorySettings
-from unione.storage.memory.base import MemoryEntry
+from zeyi.core.context_engine import DefaultContextEngine
+from zeyi.infra.settings import MemorySettings
+from zeyi.storage.memory.base import MemoryEntry
 
 
 def _entry(eid: str, content: str, layer: str = "L2", type_: str = "fact") -> MemoryEntry:
@@ -167,8 +167,8 @@ async def test_assemble_produces_partitioned_format_in_system_prompt_addition() 
 
 
 async def test_assemble_custom_settings_from_env_var_style(monkeypatch) -> None:
-    monkeypatch.setenv("UNIONE_MEMORY_SEARCH_L2_QUOTA", "5")
-    monkeypatch.setenv("UNIONE_MEMORY_SEARCH_L3_QUOTA", "1")
+    monkeypatch.setenv("ZEYI_MEMORY_SEARCH_L2_QUOTA", "5")
+    monkeypatch.setenv("ZEYI_MEMORY_SEARCH_L3_QUOTA", "1")
     settings = MemorySettings()
 
     assert settings.search_l2_quota == 5

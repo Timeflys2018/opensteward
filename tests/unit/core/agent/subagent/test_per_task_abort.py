@@ -20,12 +20,12 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.models import TextBlock, ToolResult
+from zeyi.models import TextBlock, ToolResult
 
 
 @dataclass

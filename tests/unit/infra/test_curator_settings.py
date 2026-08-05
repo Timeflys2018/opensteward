@@ -1,6 +1,6 @@
 """Tests for CuratorSettings configuration."""
 
-from unione.infra.settings import CuratorSettings, EvolutionSettings
+from zeyi.infra.settings import CuratorSettings, EvolutionSettings
 
 
 class TestCuratorSettingsDefaults:
@@ -53,8 +53,8 @@ class TestCuratorSettingsAlias:
 
 class TestCuratorSettingsEnvVar:
     def test_env_prefix(self, monkeypatch):
-        monkeypatch.setenv("UNIONE_CURATOR_ENABLED", "false")
-        monkeypatch.setenv("UNIONE_CURATOR_ARCHIVE_AFTER_DAYS", "45")
+        monkeypatch.setenv("ZEYI_CURATOR_ENABLED", "false")
+        monkeypatch.setenv("ZEYI_CURATOR_ARCHIVE_AFTER_DAYS", "45")
         s = CuratorSettings()
         assert s.enabled is False
         assert s.archive_after_days == 45

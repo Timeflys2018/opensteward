@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from unione.storage.memory.base import ArchiveEntry, MemoryEntry, MemoryStore
-from unione.storage.protocols import MemoryStore as MemoryStoreReExport
+from zeyi.storage.memory.base import ArchiveEntry, MemoryEntry, MemoryStore
+from zeyi.storage.protocols import MemoryStore as MemoryStoreReExport
 
 
 class _StubMemoryStore:

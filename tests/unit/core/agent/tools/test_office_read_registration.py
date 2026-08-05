@@ -8,15 +8,15 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-from unione.core.agent.tools.builtin import register_tier2_builtin_tools
-from unione.core.agent.tools.registry import ToolRegistry
-from unione.core.agent.tools.workspace import WorkspaceResolver
-from unione.infra.settings import (
+from zeyi.core.agent.tools.builtin import register_tier2_builtin_tools
+from zeyi.core.agent.tools.registry import ToolRegistry
+from zeyi.core.agent.tools.workspace import WorkspaceResolver
+from zeyi.infra.settings import (
     BuiltinToolSettings,
     OfficeReadSettings,
     WebFetchSettings,
 )
-from unione.models import WorkspaceConfig
+from zeyi.models import WorkspaceConfig
 
 
 def _resolver() -> WorkspaceResolver:
@@ -72,7 +72,7 @@ def test_office_read_registered_when_enabled_and_installed():
 def test_office_read_skipped_when_enabled_but_not_installed():
     registry = ToolRegistry()
     with patch(
-        "unione.core.agent.tools.office_read.OfficeReadTool",
+        "zeyi.core.agent.tools.office_read.OfficeReadTool",
         side_effect=ImportError("simulated: markitdown not installed"),
     ):
         register_tier2_builtin_tools(

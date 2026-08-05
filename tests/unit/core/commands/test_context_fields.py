@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
-from unione.core.commands.context import CommandContext
-from unione.infra.settings import Settings
+from zeyi.core.commands.context import CommandContext
+from zeyi.infra.settings import Settings
 
 
 def _minimal_context(**overrides) -> CommandContext:

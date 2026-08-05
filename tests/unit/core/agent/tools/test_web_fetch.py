@@ -7,9 +7,9 @@ import httpx
 import pytest
 import respx
 
-from unione.core.agent.tools.registry import ToolContext
-from unione.core.agent.tools.web_fetch import WebFetchTool
-from unione.infra.settings import WebFetchSettings
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.core.agent.tools.web_fetch import WebFetchTool
+from zeyi.infra.settings import WebFetchSettings
 
 
 def _ctx(tmp_path: Path) -> ToolContext:

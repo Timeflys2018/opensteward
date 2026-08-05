@@ -5,7 +5,7 @@ Spec anchor: spec.md "UserProfile schema and storage" + 3 scenarios:
 - JSON fallback when Redis missing
 - Default profile when neither Redis nor JSON has alice
 
-Pattern reference: src/unione/core/commands/tier_store.py +
+Pattern reference: src/zeyi/core/commands/tier_store.py +
 tests/unit/core/commands/test_tier_store.py (Sprint 1 baseline).
 """
 from __future__ import annotations
@@ -15,8 +15,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.auth.profile import UserProfile
-from unione.auth.profile_store import RedisJsonStore
+from zeyi.auth.profile import UserProfile
+from zeyi.auth.profile_store import RedisJsonStore
 
 
 def _make_json_source(*profiles: UserProfile) -> dict[str, list[UserProfile]]:
@@ -44,7 +44,7 @@ class TestRedisHit:
 
         assert profile.role == "admin"
         assert profile.tier_default == "yolo"
-        redis.get.assert_awaited_once_with("unione:userprofile:web:alice")
+        redis.get.assert_awaited_once_with("zeyi:userprofile:web:alice")
 
 
 class TestJsonFallback:
@@ -118,7 +118,7 @@ class TestSetPersistsRedisWithTtl:
         assert ok is True
         redis.setex.assert_awaited_once()
         args = redis.setex.await_args
-        assert args.args[0] == "unione:userprofile:web:alice"
+        assert args.args[0] == "zeyi:userprofile:web:alice"
         assert args.args[1] == 30 * 24 * 3600  # 30 days
         # Third arg is JSON string; assert it round-trips
         import json as _json
@@ -148,7 +148,7 @@ class TestListUsers:
     async def test_list_users_returns_redis_plus_json_for_channel(self) -> None:
         redis = AsyncMock()
         # SCAN returns redis-stored alice
-        redis.scan_iter = _make_scan_iter([b"unione:userprofile:web:alice"])
+        redis.scan_iter = _make_scan_iter([b"zeyi:userprofile:web:alice"])
         redis.get = AsyncMock(
             return_value=b'{"channel":"web","user_id":"alice","role":"admin","tier_default":"yolo"}'
         )
@@ -167,7 +167,7 @@ class TestListUsers:
     async def test_list_users_redis_takes_precedence_on_overlap(self) -> None:
         """If a user_id exists in both Redis and JSON, Redis version wins."""
         redis = AsyncMock()
-        redis.scan_iter = _make_scan_iter([b"unione:userprofile:web:alice"])
+        redis.scan_iter = _make_scan_iter([b"zeyi:userprofile:web:alice"])
         redis.get = AsyncMock(
             return_value=b'{"channel":"web","user_id":"alice","role":"admin","tier_default":"yolo"}'
         )
@@ -209,7 +209,7 @@ class TestDiscard:
         ok = await store.discard("web", "alice")
 
         assert ok is True
-        redis.delete.assert_awaited_once_with("unione:userprofile:web:alice")
+        redis.delete.assert_awaited_once_with("zeyi:userprofile:web:alice")
 
     @pytest.mark.asyncio
     async def test_discard_returns_false_when_redis_none(self) -> None:

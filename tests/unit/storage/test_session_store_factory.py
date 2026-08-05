@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.infra.settings import StorageSettings
-from unione.storage.session.base import InMemorySessionStore
-from unione.storage.session.factory import create_session_store
-from unione.storage.session.redis import RedisSessionStore
+from zeyi.infra.settings import StorageSettings
+from zeyi.storage.session.base import InMemorySessionStore
+from zeyi.storage.session.factory import create_session_store
+from zeyi.storage.session.redis import RedisSessionStore
 
 
 def _redis_deps():

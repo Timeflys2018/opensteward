@@ -6,9 +6,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from unione.core.agent.run_control import RunControl, SteerMessage
-from unione.core.commands.context import CommandContext
-from unione.core.commands.steering import (
+from zeyi.core.agent.run_control import RunControl, SteerMessage
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.steering import (
     CAP_CHARS,
     CAP_COUNT,
     cmd_btw,

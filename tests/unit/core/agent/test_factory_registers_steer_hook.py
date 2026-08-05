@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
 
-from unione.core.agent.factory import create_agent_runner_deps
-from unione.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
-from unione.core.agent.hooks.steer_hook import SteerHook
-from unione.core.agent.hooks.working_memory_hook import WorkingMemoryHook
-from unione.infra.settings import Settings
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.core.agent.factory import create_agent_runner_deps
+from zeyi.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
+from zeyi.core.agent.hooks.steer_hook import SteerHook
+from zeyi.core.agent.hooks.working_memory_hook import WorkingMemoryHook
+from zeyi.infra.settings import Settings
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 async def test_steer_hook_registered_without_memory_store() -> None:

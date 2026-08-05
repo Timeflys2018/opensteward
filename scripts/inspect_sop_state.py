@@ -7,8 +7,8 @@ import json
 import sqlite3
 from pathlib import Path
 
-from unione.infra.redis import close_client, get_client
-from unione.infra.settings import load_settings
+from zeyi.infra.redis import close_client, get_client
+from zeyi.infra.settings import load_settings
 
 
 def _format_ttl(ttl: int) -> str:
@@ -20,7 +20,7 @@ def _format_ttl(ttl: int) -> str:
 async def _inspect_redis(settings) -> None:  # type: ignore[no-untyped-def]
     client = await get_client(settings.redis)
     try:
-        prefix = settings.redis.key_prefix or "unione:"
+        prefix = settings.redis.key_prefix or "zeyi:"
         for label in ("sop_candidates", "sop_extracting", "sop_ratelimit"):
             pattern = f"{prefix}{label}:*"
             print(f"\n=== {pattern} ===")
@@ -58,7 +58,7 @@ async def _inspect_redis(settings) -> None:  # type: ignore[no-untyped-def]
 
 
 def _inspect_sqlite() -> None:
-    db_path = Path("~/.unione/memory/memory.db").expanduser()
+    db_path = Path("~/.zeyi/memory/memory.db").expanduser()
     print(f"\n=== SQLite procedures (auto_sop) at {db_path} ===")
     if not db_path.exists():
         print("  (db file not found)")

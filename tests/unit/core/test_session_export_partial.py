@@ -6,8 +6,8 @@ Covers spec runner-partial-persistence Requirement
 
 from __future__ import annotations
 
-from unione.core.session_export import render_session_markdown
-from unione.models import MessageEntry, SessionHeader, SessionTree
+from zeyi.core.session_export import render_session_markdown
+from zeyi.models import MessageEntry, SessionHeader, SessionTree
 
 
 def _build_tree_with(entry: MessageEntry) -> SessionTree:

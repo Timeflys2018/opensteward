@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from unione.channels.web.chat import SessionQueue
-from unione.channels.web.protocol import ChatSendMessage
-from unione.infra.task_manager import TaskManager
+from zeyi.channels.web.chat import SessionQueue
+from zeyi.channels.web.protocol import ChatSendMessage
+from zeyi.infra.task_manager import TaskManager
 
 
 @pytest.mark.asyncio

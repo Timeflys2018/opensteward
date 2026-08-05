@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from unione.channels.web.message_classifier import classify, is_protocol_op, is_slash_command
+from zeyi.channels.web.message_classifier import classify, is_protocol_op, is_slash_command
 
 
 @pytest.mark.parametrize(

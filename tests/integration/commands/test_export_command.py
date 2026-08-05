@@ -9,18 +9,18 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.session_router import SessionRouter
-from unione.core.commands.builtin import cmd_export
-from unione.core.commands.context import CommandContext
-from unione.infra.settings import Settings
-from unione.models import (
+from zeyi.channels.session_router import SessionRouter
+from zeyi.core.commands.builtin import cmd_export
+from zeyi.core.commands.context import CommandContext
+from zeyi.infra.settings import Settings
+from zeyi.models import (
     MessageEntry,
     SessionHeader,
     SessionTree,
     generate_entry_id,
     now_iso,
 )
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 async def _make_ctx(

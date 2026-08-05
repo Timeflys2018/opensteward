@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.core.commands.context import CommandContext
-from unione.core.commands.registry import CommandRegistry
-from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
-from unione.infra.settings import Settings
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.registry import CommandRegistry
+from zeyi.core.commands.spec import ALL_CHANNELS, CommandSpec
+from zeyi.infra.settings import Settings
 
 
 def _make_ctx(channel: str = "feishu", **overrides) -> CommandContext:

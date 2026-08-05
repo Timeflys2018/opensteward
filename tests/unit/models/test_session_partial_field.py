@@ -9,7 +9,7 @@ Covers spec runner-partial-persistence Requirement "MessageEntry exposes a parti
 
 from __future__ import annotations
 
-from unione.models import MessageEntry
+from zeyi.models import MessageEntry
 
 
 def test_partial_default_false() -> None:

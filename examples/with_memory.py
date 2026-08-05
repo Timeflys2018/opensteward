@@ -5,11 +5,11 @@ SDK 默认启用完整 4 层记忆（L1-L4），基于 SQLite，不需要 Redis�
 
 import asyncio
 
-import unione
+import zeyi
 
 
 async def main():
-    client = unione.AsyncUnione(api_key="sk-xxx", model="gpt-4o")
+    client = zeyi.AsyncZeyi(api_key="sk-xxx", model="gpt-4o")
 
     session_key = "user:alice"
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from unione.core.commands._helpers import parse_idle_duration
-from unione.infra.settings import AgentSettings, ModelEntry, ModelModalities, ProviderSettings
+from zeyi.core.commands._helpers import parse_idle_duration
+from zeyi.infra.settings import AgentSettings, ModelEntry, ModelModalities, ProviderSettings
 
 
 def _settings_with_dict_models() -> AgentSettings:
@@ -36,7 +36,7 @@ def _settings_with_dict_models() -> AgentSettings:
 
 class TestListAvailableModels:
     def test_returns_dict_provider_to_model_id_list(self) -> None:
-        from unione.core.commands._helpers import list_available_models
+        from zeyi.core.commands._helpers import list_available_models
 
         result = list_available_models(_settings_with_dict_models())
         assert isinstance(result, dict)
@@ -47,7 +47,7 @@ class TestListAvailableModels:
         assert "anthropic/claude-opus-4-7" in result["anthropic"]
 
     def test_empty_models_dict_omitted(self) -> None:
-        from unione.core.commands._helpers import list_available_models
+        from zeyi.core.commands._helpers import list_available_models
 
         agent = AgentSettings(
             providers={
@@ -70,7 +70,7 @@ class TestListAvailableModels:
 
 class TestListAvailableModelsWithModalities:
     def test_returns_provider_to_pairs_of_id_and_modalities(self) -> None:
-        from unione.core.commands._helpers import list_available_models_with_modalities
+        from zeyi.core.commands._helpers import list_available_models_with_modalities
 
         result = list_available_models_with_modalities(_settings_with_dict_models())
         assert set(result.keys()) == {"openai", "anthropic"}
@@ -81,7 +81,7 @@ class TestListAvailableModelsWithModalities:
         assert "pdf" in anthropic_pairs["anthropic/claude-opus-4-7"].input
 
     def test_preserves_dict_insertion_order(self) -> None:
-        from unione.core.commands._helpers import list_available_models_with_modalities
+        from zeyi.core.commands._helpers import list_available_models_with_modalities
 
         agent = AgentSettings(
             providers={

@@ -8,16 +8,16 @@ import anyio
 import mcp.types as mcp_types
 import pytest
 
-from unione.core.agent.tools.registry import ToolRegistry
-from unione.infra.task_manager import TaskManager
-from unione.integrations.mcp.client_manager import (
+from zeyi.core.agent.tools.registry import ToolRegistry
+from zeyi.infra.task_manager import TaskManager
+from zeyi.integrations.mcp.client_manager import (
     ConnectionSummary,
     MCPClientManager,
     RestartResult,
     ServerStatus,
 )
-from unione.integrations.mcp.errors import MCPServerDeadError
-from unione.integrations.mcp.settings import McpServerConfig, McpSettings
+from zeyi.integrations.mcp.errors import MCPServerDeadError
+from zeyi.integrations.mcp.settings import McpServerConfig, McpSettings
 
 
 def _make_remote_tool(name: str, read_only: bool = False) -> mcp_types.Tool:
@@ -130,7 +130,7 @@ class TestAttachAndRegisterIdempotent:
 
     @pytest.mark.asyncio
     async def test_bulk_registers_pre_connected_adapters(self, task_manager, basic_config):
-        from unione.integrations.mcp.adapter import MCPToolAdapter
+        from zeyi.integrations.mcp.adapter import MCPToolAdapter
 
         mgr = MCPClientManager(_make_settings({"a": basic_config}), task_manager)
         adapter = MCPToolAdapter(
@@ -179,7 +179,7 @@ class TestHandleServerDeath:
 
     @pytest.mark.asyncio
     async def test_unregisters_adapters_from_registry(self, task_manager, basic_config):
-        from unione.integrations.mcp.adapter import MCPToolAdapter
+        from zeyi.integrations.mcp.adapter import MCPToolAdapter
 
         mgr = MCPClientManager(_make_settings({"a": basic_config}), task_manager)
         registry = ToolRegistry()

@@ -1,6 +1,6 @@
 """Tests for MemoryNudgeHook."""
 
-from unione.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
+from zeyi.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
 
 
 def test_reset_counter_removes_entry():

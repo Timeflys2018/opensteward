@@ -6,12 +6,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.web.command_adapter import WebCommandAdapter
-from unione.channels.web.protocol import SERVER_CHAT_DONE
-from unione.channels.web.websocket import ConnectionState
-from unione.core.commands.registry import CommandRegistry
-from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
-from unione.infra.settings import Settings
+from zeyi.channels.web.command_adapter import WebCommandAdapter
+from zeyi.channels.web.protocol import SERVER_CHAT_DONE
+from zeyi.channels.web.websocket import ConnectionState
+from zeyi.core.commands.registry import CommandRegistry
+from zeyi.core.commands.spec import ALL_CHANNELS, CommandSpec
+from zeyi.infra.settings import Settings
 
 
 def _make_state(user_id: str = "me") -> tuple[ConnectionState, AsyncMock]:

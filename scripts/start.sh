@@ -26,5 +26,5 @@ else
   echo "⚠️  Redis: not available (using in-memory sessions)"
 fi
 
-echo "🐾 Starting Unione on http://localhost:8000"
-exec .venv/bin/uvicorn unione.app:create_app --factory --host 0.0.0.0 --port 8000 --reload
+echo "🐾 Starting Zeyi on http://localhost:8000"
+exec .venv/bin/uvicorn zeyi.app:create_app --factory --host 0.0.0.0 --port 8000 --reload

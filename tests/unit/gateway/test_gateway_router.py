@@ -4,9 +4,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.gateway.affinity import AffinityRegistry
-from unione.gateway.forwarder import ForwardPublisher
-from unione.gateway.router import GatewayRouter
+from zeyi.gateway.affinity import AffinityRegistry
+from zeyi.gateway.forwarder import ForwardPublisher
+from zeyi.gateway.router import GatewayRouter
 
 
 def _make_affinity(worker_id: str) -> AffinityRegistry:
@@ -29,7 +29,7 @@ class TestRouteLocal:
         result = await router.route("sess1", {"type": "feishu_event"})
 
         assert result == "local"
-        affinity._redis.expire.assert_called_once_with("unione:affinity:sess1", 300)
+        affinity._redis.expire.assert_called_once_with("zeyi:affinity:sess1", 300)
         forwarder._redis.publish.assert_not_called()
 
     @pytest.mark.asyncio
@@ -43,7 +43,7 @@ class TestRouteLocal:
         result = await router.route("sess1", {})
 
         assert result == "local"
-        affinity._redis.set.assert_called_once_with("unione:affinity:sess1", "w1", nx=True, ex=300)
+        affinity._redis.set.assert_called_once_with("zeyi:affinity:sess1", "w1", nx=True, ex=300)
         forwarder._redis.publish.assert_not_called()
 
 
@@ -60,7 +60,7 @@ class TestRouteForwarded:
 
         assert result == "forwarded"
         forwarder._redis.publish.assert_called_once()
-        assert forwarder._redis.publish.call_args[0][0] == "unione:forward:w2"
+        assert forwarder._redis.publish.call_args[0][0] == "zeyi:forward:w2"
 
     @pytest.mark.asyncio
     async def test_fallback_local_when_forward_fails(self) -> None:
@@ -73,7 +73,7 @@ class TestRouteForwarded:
         result = await router.route("sess1", {})
 
         assert result == "local"
-        affinity._redis.set.assert_called_with("unione:affinity:sess1", "w1", ex=300)
+        affinity._redis.set.assert_called_with("zeyi:affinity:sess1", "w1", ex=300)
 
 
 class TestRaceLoser:
@@ -91,7 +91,7 @@ class TestRaceLoser:
         assert result == "forwarded"
         assert affinity._redis.get.call_count == 2
         forwarder._redis.publish.assert_called_once()
-        assert forwarder._redis.publish.call_args[0][0] == "unione:forward:w2"
+        assert forwarder._redis.publish.call_args[0][0] == "zeyi:forward:w2"
 
     @pytest.mark.asyncio
     async def test_loser_proceeds_local_if_re_resolve_returns_self(self) -> None:

@@ -16,7 +16,7 @@ import dataclasses
 
 import pytest
 
-from unione.auth.profile import UserProfile
+from zeyi.auth.profile import UserProfile
 
 
 class TestUserProfileDefaults:

@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import pytest
 
-from unione.core.hooks import (
+from zeyi.core.hooks import (
     CompactionContext,
     HookRegistry,
     PromptBuildContext,
     PromptBuildResult,
     ResponseObservation,
 )
-from unione.models import CompactResult
+from zeyi.models import CompactResult
 
 
 class _RecordingHook:

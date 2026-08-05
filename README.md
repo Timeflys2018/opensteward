@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🐍 Unione
+# 🐍 Zeyi
 
 **生产级 Python AI Agent 框架 — 4 层持久化记忆 · Hook 驱动架构 · 存算分离**
 
@@ -18,7 +18,7 @@
 
 <br clear="all"/>
 
-![Unione Web Channel](./docs/assets/web-channel-chat.png?v=2)
+![Zeyi Web Channel](./docs/assets/web-channel-chat.png?v=2)
 
 ---
 
@@ -26,7 +26,7 @@
 
 > **团队自己的 AI Agent — 住在你团队聊天的地方，有可复利的记忆，有可衡量的进化，有企业级的隔离。**
 
-大多数 AI agent 每次对话都从空白起步：用户不停重复上下文、重复约定、重复工具栈。**Unione 押注相反方向：一个嵌入团队沟通平台的 agent，跨周记忆，自动学会团队反复执行的 playbook，按团队的审批流程运行。**
+大多数 AI agent 每次对话都从空白起步：用户不停重复上下文、重复约定、重复工具栈。**Zeyi 押注相反方向：一个嵌入团队沟通平台的 agent，跨周记忆，自动学会团队反复执行的 playbook，按团队的审批流程运行。**
 
 ### 四条设计承诺
 
@@ -35,7 +35,7 @@
 - **💬 群内原生，不是 IDE 原生。** 飞书 CardKit + Web React SPA 共用同一个 agent 内核，**Session Affinity Gateway 支持 active-active 多 worker 水平扩展**（Redis 亲和注册 + PubSub 跨 worker 转发，3-worker 真机 smoke 验证通过）。设计师、PM、运维跟工程师对同一个 agent，不切换 surface。
 - **🛡 企业级治理是地板，不是 enterprise 加价项。** 三档权限（read-only / approval / yolo）+ per-user profile + Anthropic **srt 真 OS 沙箱**（macOS Seatbelt / Linux bubblewrap+seccomp，**8 条架构不变量** + fail-closed）+ 结构化 JSON 审计 + 飞书 originator-only CardKit。开箱即用,第一天就能跑。
 
-### Unione 在 agent 版图里的位置 — 以及不在的位置
+### Zeyi 在 agent 版图里的位置 — 以及不在的位置
 
 2026 年的 agent 版图分化为四条路径，各自押注不同象限：
 
@@ -44,15 +44,15 @@
 | **IDE 编程 agent** | Claude Code · Cursor · OpenCode · Aider | 单个开发者 + 单个编辑器 + 深度代码理解 | 没有团队记忆，没有审批 |
 | **OAuth 个人助手** | OpenHuman (21k★, 3 个月) | 100+ OAuth 预接入服务把冷启动时间压到几分钟 | desktop-only，无 server 形态，企业 IT 不允许接 118 个外部 OAuth |
 | **自我进化学习型 agent** | Hermes (Nous Research, 160k★) | agent 持续重写自己的 skill 库（自我进化最深） | 单 gateway 假设，没有 server 多 worker 水平扩展 |
-| **团队级企业 agent** | **Unione** | 团队累积 institutional memory，沙箱 + 审计 + 多 channel 开箱即用 | 冷启动靠对话积累（不接 OAuth），自我进化深度不及 Hermes |
+| **团队级企业 agent** | **Zeyi** | 团队累积 institutional memory，沙箱 + 审计 + 多 channel 开箱即用 | 冷启动靠对话积累（不接 OAuth），自我进化深度不及 Hermes |
 
-**Unione 走第 4 条路。** 我们不跟 Claude Code 比 IDE 抛光、不跟 OpenHuman 比 OAuth 数量、不跟 LangGraph 比 graph-state runtime。我们竞争一句话：**团队有自己的 institutional memory，agent 是这个团队的一员。**
+**Zeyi 走第 4 条路。** 我们不跟 Claude Code 比 IDE 抛光、不跟 OpenHuman 比 OAuth 数量、不跟 LangGraph 比 graph-state runtime。我们竞争一句话：**团队有自己的 institutional memory，agent 是这个团队的一员。**
 
-### 反向校准 — Unione 已经领先的六个维度
+### 反向校准 — Zeyi 已经领先的六个维度
 
 调研完 OpenClaw / Hermes / OpenHuman 三家后的诚实结论（详见 B1 公众号文章对比表）：
 
-| 维度 | OpenClaw | Hermes | OpenHuman | **Unione** |
+| 维度 | OpenClaw | Hermes | OpenHuman | **Zeyi** |
 |------|----------|--------|-----------|------------|
 | **多 worker 水平扩展** | ✅ 多实例 | ❌ 单 gateway | ❌ desktop-only | ✅ Session Affinity Gateway + PubSub 转发 |
 | **企业级 OS 沙箱** | ❌ 无内置 | ⚠️ container | ⚠️ Landlock + bwrap | ✅ Anthropic srt + 8 条不变量 + fail-closed |
@@ -66,13 +66,13 @@
 - ✅ **适合你**：住在飞书或 Web console 的工程 / 运维 / 产品团队，每周重复某些工作流，需要一个**用越久越懂团队、不会跨租户泄露秘密、有审计可追溯**的 agent。
 - ❌ **不是你的工具**：单兵开发者想要最深的 IDE 集成（用 Claude Code / Cursor）；想要第一天就懂你邮件 / 日历的个人助手（用 OpenHuman）；任意 multi-agent DAG 编排框架（用 LangGraph）。
 
-四条路径的 6,000 字深度对比（含源码级证据 + 5 个借鉴招式 + 反向校准）见公众号文章：[OpenClaw / Hermes / OpenHuman / Unione 四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect)。
+四条路径的 6,000 字深度对比（含源码级证据 + 5 个借鉴招式 + 反向校准）见公众号文章：[OpenClaw / Hermes / OpenHuman / Zeyi 四种 Agent 架构路径](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect)。
 
 ---
 
-## ✨ 为什么做 Unione？
+## ✨ 为什么做 Zeyi？
 
-OpenClaw 是一个优秀的多通道 AI 助手 — 但它的 TypeScript 单体（17,000+ 文件）将计算和存储紧耦合，且缺少生产级的记忆系统。Unione 用 Python 从头重写，定位 **记忆优先 · Hook 驱动 · 水平可扩展**：
+OpenClaw 是一个优秀的多通道 AI 助手 — 但它的 TypeScript 单体（17,000+ 文件）将计算和存储紧耦合，且缺少生产级的记忆系统。Zeyi 用 Python 从头重写，定位 **记忆优先 · Hook 驱动 · 水平可扩展**：
 
 - 🧠 **4 层记忆系统** — L1 Redis 热索引 → L2 事实 → L3 流程 → L4 向量归档。生产级，已完整集成到 Agent 主循环。
 - 🔄 **自我进化** — 自动从会话中提取 SOP、生命周期管理（30 天预警 / 90 天归档）、Agent 可主动遗忘过时流程、高频 SOP 自动毕业为 Skill。**Skill graduation v2** 让改进版 SOP 可以原子替换旧的 auto_generated SKILL.md（旧版备份到 `skill_history/`）。无需微调。
@@ -95,14 +95,14 @@ OpenClaw 是一个优秀的多通道 AI 助手 — 但它的 TypeScript 单体�
 ### 作为飞书机器人 — 2 分钟
 
 ```bash
-git clone https://github.com/Timeflys2018/unione.git && cd unione
+git clone https://github.com/Timeflys2018/zeyi.git && cd zeyi
 python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
-# 在 configs/unione.json 配置飞书 App 凭证
+# 在 configs/zeyi.json 配置飞书 App 凭证
 ./scripts/start.sh
 ```
 
-> 📖 **更多**：完整 `unione.json` schema 见 [配置参考](./docs/zh/configuration.md), 或直接复制 [`configs/unione.example.json`](./configs/unione.example.json)。生产单实例部署：[部署指南 § 单 Docker](./docs/zh/deployment.md)。
+> 📖 **更多**：完整 `zeyi.json` schema 见 [配置参考](./docs/zh/configuration.md), 或直接复制 [`configs/zeyi.example.json`](./configs/zeyi.example.json)。生产单实例部署：[部署指南 § 单 Docker](./docs/zh/deployment.md)。
 
 ### 作为 Web Agent — 2 分钟
 
@@ -118,12 +118,12 @@ Web 渠道开箱即用：流式聊天（含执行轨迹面板：工具调用 + �
 ### 作为库使用（SDK）
 
 ```python
-import unione
+import zeyi
 import asyncio
 
 async def main():
     # 零配置启动 — 只需 API key
-    client = unione.AsyncUnione(api_key="sk-xxx", model="gpt-4o")
+    client = zeyi.AsyncZeyi(api_key="sk-xxx", model="gpt-4o")
     
     # 一次性调用
     response = await client.run("帮我看一下这个 Python 报错...")
@@ -132,9 +132,9 @@ async def main():
     # 流式调用
     async for event in client.stream("帮我写个排序算法"):
         match event:
-            case unione.TextChunk(text=t):
+            case zeyi.TextChunk(text=t):
                 print(t, end="", flush=True)
-            case unione.Done(usage=u):
+            case zeyi.Done(usage=u):
                 print(f"\nTokens: {u}")
     
     # 自定义工具
@@ -154,9 +154,9 @@ asyncio.run(main())
 **同步版**（适合脚本）：
 
 ```python
-import unione
+import zeyi
 
-client = unione.Unione(api_key="sk-xxx", model="gpt-4o")
+client = zeyi.Zeyi(api_key="sk-xxx", model="gpt-4o")
 response = client.run("你好")
 print(response.text)
 client.close()
@@ -211,7 +211,7 @@ flowchart LR
 
 ## 🔄 自我进化（新功能！）
 
-Unione 的 Agent 能**自我改进** — 无需微调、无需重训：
+Zeyi 的 Agent 能**自我改进** — 无需微调、无需重训：
 
 ```mermaid
 flowchart LR
@@ -313,7 +313,7 @@ graph TB
 | **Web 渠道** | ✅ | React 19 SPA · Linear/Cursor 视觉 · 执行轨迹 · 多模态 · ⌘K 命令面板 · 键盘快捷键 · 会话 CRUD · OpenAI 兼容 SSE · JWT 认证 · **工具审批 modal + 三档权限 (read-only / approval / yolo)** |
 | **工具审批** | ✅ | 端到端接通: WebToolApprovalHook + 飞书 CardKit 交互卡片 (originator-only 授权) · per-turn 切档 · 结构化 JSON audit log。见[权限指南](./docs/zh/permissions.md) |
 | **MCP 客户端** | ✅ | stdio 服务器 · `{server}:{tool}` 命名空间 · 信任级别映射含 operator override（仅可降级）· `/mcp list / restart / logs` · 非阻塞启动 + `/health` advisory · `{env:VAR}` 密钥占位符。见 [MCP 指南](./docs/zh/mcp.md) |
-| **Skill Hub** | ✅ | ClawHub 兼容、渐进式披露、**7 层目录发现(含 `.claude/skills/` 跨生态读)**、`unione-skill` CLI。见 [skill-hub-compatibility.md](./docs/zh/skill-hub-compatibility.md#发现顺序高--低优先级) |
+| **Skill Hub** | ✅ | ClawHub 兼容、渐进式披露、**7 层目录发现(含 `.claude/skills/` 跨生态读)**、`zeyi-skill` CLI。见 [skill-hub-compatibility.md](./docs/zh/skill-hub-compatibility.md#发现顺序高--低优先级) |
 | **内置 Tier 2 工具** | ✅ | 进程内 `web_fetch`(httpx + markdownify)、`grep`(Python `re`,沙箱友好)、`glob`(按 mtime 排序)、可选 `fetch_mcp_resource`。全部 `tool_class="read"`,在 `bash` 被拒的 `tier=read-only` 下仍能用。见 [builtin-tools.md](./docs/zh/builtin-tools.md) |
 | **Prompt 工程** | ✅ | `PromptBudgetConfig`、Frozen 缓存、优先级截断 |
 | **TaskManager** | ✅ | 集中式异步任务生命周期、K8s 级优雅关闭 |
@@ -383,7 +383,7 @@ graph LR
 ```bash
 curl http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer $TOKEN" \
-  -d '{"model":"unione","messages":[{"role":"user","content":"hi"}],"stream":true}'
+  -d '{"model":"zeyi","messages":[{"role":"user","content":"hi"}],"stream":true}'
 ```
 
 可对接 OpenWebUI / Lobe / NextChat 等任意 OpenAI 兼容客户端。
@@ -393,10 +393,10 @@ curl http://localhost:8000/v1/chat/completions \
 ```yaml
 # docker-compose.yml
 services:
-  unione:
+  zeyi:
     deploy: { replicas: 3 }       # 3 个 active-active worker
     environment:
-      UNIONE_AFFINITY_ENABLED: "true"
+      ZEYI_AFFINITY_ENABLED: "true"
   redis:
     image: redis:7-alpine         # 共享状态 + 亲和注册表
   nginx:
@@ -432,7 +432,7 @@ make affinity-status   # 任意时刻查 Redis 亲和状态
 | A1 | [从 TypeScript 单体到存算分离](https://mp.weixin.qq.com/s/p4AlkEqj1hBN1MdVOjz9BQ) | 为什么重写 OpenClaw — 三条原则 |
 | A2 | [从 6000 行包装到 645 行单循环：我如何重写 OpenClaw 的 Agent 内核](https://mp.weixin.qq.com/s/sGLHdPsMD1vj8CfUTd6PdQ) | 六大 Agent 框架源码级对比（Claude Code / OpenClaw / OpenCode / DeerFlow / GenericAgent / Hermes）|
 | D0 | [AI Agent 记忆系统的四种流派](https://mp.weixin.qq.com/s/1ldmhldoAhq25w-Ov0WhgQ) | Karpathy / 火山 / Shopify / YC 四家记忆思路对比 |
-| D1 | [你的 AI Agent 为什么总是"失忆"？](https://mp.weixin.qq.com/s/f_hUmwMpTFEPqstC7fBOww) | Unione 的 4 层记忆架构设计 |
+| D1 | [你的 AI Agent 为什么总是"失忆"？](https://mp.weixin.qq.com/s/f_hUmwMpTFEPqstC7fBOww) | Zeyi 的 4 层记忆架构设计 |
 | D2 | [给 AI Agent 的记忆系统通上电](https://mp.weixin.qq.com/s/T15stlOpvfF1Jd5sQJ4B_g) | 工具设计 + Hook 驱动 + APSW/jieba FTS5 修复 |
 | E1 | [给 Agent 加一个"心脏起搏器"：TaskManager 设计](https://mp.weixin.qq.com/s/1q67jEmQzvFJ8Dd6Tq_Ujg) | 异步任务生命周期管理 |
 | E11 | [Slash 命令系统：4 层分工驯服 21 个命令](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247483884&idx=1&sn=98ef67ae00eb9c9fedcf78b727e5ad2c&scene=21#wechat_redirect) | CommandRegistry + ProtocolOp + Hook 多层分工 |
@@ -441,7 +441,7 @@ make affinity-status   # 任意时刻查 Redis 亲和状态
 | E18 | [运行时沙箱：基于 Anthropic srt 的系统实现](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484020&idx=1&sn=65972af44e09dcd6b16577f0c08d111e&scene=21#wechat_redirect) | 8 条架构不变量 + SandboxPolicy Protocol 三件套 |
 | E21 | [Sub-Agent 系统的 8 条架构不变量](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484029&idx=1&sn=40a0b8cadc3ae3c02be44a6a4b0575af&scene=21#wechat_redirect) | Markdown manifest → isolated executor 全景 |
 | F13 | [stub-and-revert 测试方法论](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484041&idx=1&sn=4b5d9b8d0af38197bacd434f143d9743&scene=21#wechat_redirect) | unit + e2e 全绿不代表无错 |
-| B1 | [四种 Agent 架构路径：OpenClaw / Hermes / OpenHuman / Unione](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect) | 四方对比 + 5 个借鉴招式 + 反向校准 |
+| B1 | [四种 Agent 架构路径：OpenClaw / Hermes / OpenHuman / Zeyi](https://mp.weixin.qq.com/s?__biz=MzY5ODI5NzUwNA==&mid=2247484047&idx=1&sn=8b15ad35cd6d7465550d165901e084f1&scene=21#wechat_redirect) | 四方对比 + 5 个借鉴招式 + 反向校准 |
 
 系列代号：**A**（项目认知）· **B**（竞品解析）· **C**（上下文）· **D**（记忆+进化）· **E**（架构+安全）· **F**（方法论）
 
@@ -449,14 +449,14 @@ make affinity-status   # 任意时刻查 Redis 亲和状态
 
 ## ⚙️ 配置 & 部署
 
-Unione 用单个 `unione.json` 描述所有运行时配置，按 `./unione.json`、`configs/unione.json`、`~/.openclaw/unione.json` 顺序查找。配置参考文档按 5 个使用场景组织：本地开发、生产单实例、多实例 active-active、Feishu 机器人、记忆 + 自演化。
+Zeyi 用单个 `zeyi.json` 描述所有运行时配置，按 `./zeyi.json`、`configs/zeyi.json`、`~/.openclaw/zeyi.json` 顺序查找。配置参考文档按 5 个使用场景组织：本地开发、生产单实例、多实例 active-active、Feishu 机器人、记忆 + 自演化。
 
 **配置与运维：**
 
 - **[配置参考（中文）](./docs/zh/configuration.md)** · **[Configuration reference (EN)](./docs/en/configuration.md)** — 所有 Settings 字段、env-var 覆盖映射、按场景的最小可用 JSON（5 个场景）
 - **[部署指南（中文）](./docs/zh/deployment.md)** · **[Deployment guide (EN)](./docs/en/deployment.md)** — 本地 dev、单实例 Docker、3-worker active-active（含可跑的 [`deploy/docker-compose.multi.yml`](./deploy/docker-compose.multi.yml)）、无 Docker 的 `make worker[1-3]`
 - **[多用户部署（中文）](./docs/zh/multi-user-deployment.md)** · **[Multi-user deployment (EN)](./docs/en/multi-user-deployment.md)** — `UserProfile` schema、per-user 默认 tier、role-based 权限（admin / member）、`/admin user` slash 命令
-- **[`configs/unione.example.json`](./configs/unione.example.json)** — 完整可执行模板（167 行）
+- **[`configs/zeyi.example.json`](./configs/zeyi.example.json)** — 完整可执行模板（167 行）
 
 **安全与集成：**
 
@@ -470,19 +470,19 @@ Unione 用单个 `unione.json` 描述所有运行时配置，按 `./unione.json`
 
 ```bash
 # Skill 管理
-unione-skill list                    # 列出已发现的技能
-unione-skill search github           # 搜索 ClawHub 市场
-unione-skill install github          # 安装技能
-unione-skill check                   # 资格检查（bins / env / OS）
+zeyi-skill list                    # 列出已发现的技能
+zeyi-skill search github           # 搜索 ClawHub 市场
+zeyi-skill install github          # 安装技能
+zeyi-skill check                   # 资格检查（bins / env / OS）
 
 # SOP 生命周期管理（Curator）
-unione-skill curator list --auto     # 活跃的自动提取 SOP
-unione-skill curator list --stale    # 30+ 天未使用（预警）
-unione-skill curator list --archived # 已归档 SOP（含原因）
-unione-skill curator restore <id>    # 恢复已归档的 SOP
-unione-skill curator graduate --preview  # 预览毕业候选
-unione-skill curator graduate            # 执行毕业
-unione-skill curator graduate --id <id>  # 指定 ID 强制毕业
+zeyi-skill curator list --auto     # 活跃的自动提取 SOP
+zeyi-skill curator list --stale    # 30+ 天未使用（预警）
+zeyi-skill curator list --archived # 已归档 SOP（含原因）
+zeyi-skill curator restore <id>    # 恢复已归档的 SOP
+zeyi-skill curator graduate --preview  # 预览毕业候选
+zeyi-skill curator graduate            # 执行毕业
+zeyi-skill curator graduate --id <id>  # 指定 ID 强制毕业
 
 # 实时记忆观测
 .venv/bin/python scripts/verify_memory_live.py   # L1/L2/L3/L4 实时监控
@@ -497,10 +497,10 @@ unione-skill curator graduate --id <id>  # 指定 ID 强制毕业
 .venv/bin/pytest tests/ --ignore=tests/e2e
 
 # 含真实 Redis
-UNIONE_TEST_REDIS_HOST=localhost .venv/bin/pytest tests/integration/
+ZEYI_TEST_REDIS_HOST=localhost .venv/bin/pytest tests/integration/
 
 # 真实 LLM E2E
-UNIONE_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/
+ZEYI_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/
 ```
 
 **2923 单元/集成测试** · 16 真 LLM E2E（3 Phase 3 gated） · ~16K 行代码 · ~120 个源文件（截至 2026-05-29 V1.5 Phase 3 ship）。
@@ -510,7 +510,7 @@ UNIONE_LLM_API_KEY=sk-... .venv/bin/pytest tests/e2e/
 ## 📁 项目结构
 
 ```
-src/unione/
+src/zeyi/
 ├── core/                     # 计算层（无状态）
 │   ├── agent/
 │   │   ├── runner.py         # ~1100 行单循环
@@ -539,7 +539,7 @@ src/unione/
 │   ├── task_manager.py       # 集中式异步生命周期（spawn/cancel/drain）
 │   ├── settings.py           # MemorySettings, EmbeddingSettings, PromptBudgetConfig
 │   └── redis_client.py
-├── cli/skills.py             # unione-skill CLI
+├── cli/skills.py             # zeyi-skill CLI
 └── app.py                    # FastAPI 入口 + lifespan
 ```
 
@@ -547,7 +547,7 @@ src/unione/
 
 ## 🛡 安全与隔离
 
-Unione 当前的隔离模型是**单租户或可信团队** — Session 数据、Redis 键、飞书 Workspace、记忆存储按用户隔离, 但同一份部署内不同团队之间没有租户边界。适用场景: 一个团队跑自己的实例, 或者一份共享实例服务可信内部用户。Web 渠道为信任用户设计（Tool Approval Hook 管控高风险操作）。多租户 SaaS 部署需要走下面的升级路径。
+Zeyi 当前的隔离模型是**单租户或可信团队** — Session 数据、Redis 键、飞书 Workspace、记忆存储按用户隔离, 但同一份部署内不同团队之间没有租户边界。适用场景: 一个团队跑自己的实例, 或者一份共享实例服务可信内部用户。Web 渠道为信任用户设计（Tool Approval Hook 管控高风险操作）。多租户 SaaS 部署需要走下面的升级路径。
 
 详见 [D26: 用户隔离模型](./docs/zh/architecture-decisions.md) — 隔离边界、已知限制、多租户升级路径。
 
@@ -567,7 +567,7 @@ Unione 当前的隔离模型是**单租户或可信团队** — Session 数据�
 - [上下文引擎](./docs/zh/context-engine.md) — assemble/ingest/compact Protocol
 - [内置工具](./docs/zh/builtin-tools.md) — 11 个内置工具、Tier 2 web_fetch / grep / glob、沙箱旁路约定
 - [Skill Hub 兼容性](./docs/zh/skill-hub-compatibility.md) — ClawHub 集成 + 7 层跨生态发现
-- [用 gpt-image-2 画 infographic 实战指南](./docs/zh/gpt-image-2-infographic-guide.md) — 5 段式 prompt + 文字渲染纪律 + 完整 Unione 主图 prompt 解剖
+- [用 gpt-image-2 画 infographic 实战指南](./docs/zh/gpt-image-2-infographic-guide.md) — 5 段式 prompt + 文字渲染纪律 + 完整 Zeyi 主图 prompt 解剖
 - [开发路线图](./docs/zh/roadmap.md)
 
 英文文档：[docs/en/](./docs/en/)
@@ -611,8 +611,8 @@ Unione 当前的隔离模型是**单租户或可信团队** — Session 数据�
 
 - 🔲 **Dreaming 引擎** — Light/Deep/REM 三阶段记忆整理（提取 → 聚类 → 图谱）
 - 🔲 **PostgreSQL + pgvector** — 生产级记忆后端（多 pod K8s 部署）
-- 🔲 **`unione migrate-from-openclaw`** — 给 OpenClaw 用户的迁移工具（对标 Hermes `hermes claw migrate`）
-- 🔲 **Plugin 平台 (B)** — 跨 5 类注册表的统一扩展协议；**V2+ backlog**，触发条件 ≥3 个第三方 plugin 需求 或 Unione 用户数 ≥ 10k（"marketplace 基建 < 10k 用户 premature"）
+- 🔲 **`zeyi migrate-from-openclaw`** — 给 OpenClaw 用户的迁移工具（对标 Hermes `hermes claw migrate`）
+- 🔲 **Plugin 平台 (B)** — 跨 5 类注册表的统一扩展协议；**V2+ backlog**，触发条件 ≥3 个第三方 plugin 需求 或 Zeyi 用户数 ≥ 10k（"marketplace 基建 < 10k 用户 premature"）
 
 > 上面列表是高层 mirror。详细的 sprint 状态、依赖图、ship 报告、活跃 proposal 由维护者私下追踪；对外可见的架构变更通过 pull request 和公众号文章发布（[公众号合集](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzY5ODI5NzUwNA==&action=getalbum&album_id=4503553062812516353)）。
 
@@ -620,42 +620,42 @@ Unione 当前的隔离模型是**单租户或可信团队** — Session 数据�
 
 ## 🤝 与 OpenClaw 的关系
 
-Unione 受 [OpenClaw](https://github.com/openclaw/openclaw) 启发，并设计为与其技能生态兼容。Unione 是**独立的 Python 重新实现**，不是 fork。它继承了领域模型（Session、Channel、Skill），但以**记忆为一等公民**重新设计了架构。
+Zeyi 受 [OpenClaw](https://github.com/openclaw/openclaw) 启发，并设计为与其技能生态兼容。Zeyi 是**独立的 Python 重新实现**，不是 fork。它继承了领域模型（Session、Channel、Skill），但以**记忆为一等公民**重新设计了架构。
 
 ---
 
 ## 🧩 姊妹项目：KnowMe / 知我（暂未发布）
 
-Unione 和 **KnowMe / 知我** 是同一作者的姊妹项目，命名都遵循「拼音 + 技术词」模式。两者解决的是 **agent-memory 故事的互补两半**：
+Zeyi 和 **KnowMe / 知我** 是同一作者的姊妹项目，命名都遵循「拼音 + 技术词」模式。两者解决的是 **agent-memory 故事的互补两半**：
 
-- **Unione** — **Agent 运行时**（本仓）：多通道（飞书 / Web）、4 层 L1-L4 记忆、Sub-agent 系统、沙箱、MCP client。
+- **Zeyi** — **Agent 运行时**（本仓）：多通道（飞书 / Web）、4 层 L1-L4 记忆、Sub-agent 系统、沙箱、MCP client。
 - **KnowMe** — **MCP-native 本地优先知识库**：SQLite + jieba FTS5、Markdown、Obsidian 兼容，对外暴露 5 个只读 MCP tool。
 
-> **说明**：KnowMe 目前是**私有仓库**（未发布），公开发布预计跟着 v1 ship（约 2026-07）。公开后本节会补上仓库链接。在那之前，把 KnowMe 当作 Unione MCP-extension 路线的架构上下文来看就行。
+> **说明**：KnowMe 目前是**私有仓库**（未发布），公开发布预计跟着 v1 ship（约 2026-07）。公开后本节会补上仓库链接。在那之前，把 KnowMe 当作 Zeyi MCP-extension 路线的架构上下文来看就行。
 
-**两者怎么协作**（KnowMe 公开 + 在 `unione.json` 里启用之后）：
+**两者怎么协作**（KnowMe 公开 + 在 `zeyi.json` 里启用之后）：
 
 ```
-Unione agent  ──MCP 查询──▶  KnowMe vault          (今天已通,只读,
+Zeyi agent  ──MCP 查询──▶  KnowMe vault          (今天已通,只读,
                                                     内部冒烟通过)
             ◀──MCP 写入──   KnowMe                  (规划中,KnowMe v1.5+)
-            ─memorize─▶ Unione L4 写到 KnowMe vault (规划中)
+            ─memorize─▶ Zeyi L4 写到 KnowMe vault (规划中)
 ```
 
-Unione 今天就支持把 KnowMe 当 MCP server 接 — 接线骨架在 `configs/unione.json` 的 `mcp.servers.knowme`（schema 见 [`configs/unione.example.json`](./configs/unione.example.json)），**默认注释掉 / 关闭**，等 KnowMe 公开后启用。内部冒烟（2026-05-18）：`list_pages` 返已索引 wiki 页、`search "unione"` 返 jieba 分词后的全文命中。
+Zeyi 今天就支持把 KnowMe 当 MCP server 接 — 接线骨架在 `configs/zeyi.json` 的 `mcp.servers.knowme`（schema 见 [`configs/zeyi.example.json`](./configs/zeyi.example.json)），**默认注释掉 / 关闭**，等 KnowMe 公开后启用。内部冒烟（2026-05-18）：`list_pages` 返已索引 wiki 页、`search "zeyi"` 返 jieba 分词后的全文命中。
 
 **边界契约**（两个项目独立 ship）：
 
-- Unione 的 MCP client 把 KnowMe 当作**有版本号的外部依赖** —— KnowMe tool schema 任何破坏性变更必须先公示再做破坏性提交，changelog 会随 KnowMe 仓公开发布。
-- 反向（Unione 把自己**包装成 MCP server**，让 KnowMe 未来的 agent panel 可以调 Unione）是一个**待立项的 Unione OpenSpec change** —— 内部跟踪为 `unione-mcp-server-package`，还没启动。
+- Zeyi 的 MCP client 把 KnowMe 当作**有版本号的外部依赖** —— KnowMe tool schema 任何破坏性变更必须先公示再做破坏性提交，changelog 会随 KnowMe 仓公开发布。
+- 反向（Zeyi 把自己**包装成 MCP server**，让 KnowMe 未来的 agent panel 可以调 Zeyi）是一个**待立项的 Zeyi OpenSpec change** —— 内部跟踪为 `zeyi-mcp-server-package`，还没启动。
 
-**为什么是这个架构**：KB 能力原本是 Unione 的 Sprint 4，2026-05-18 改交给 KnowMe，让 Unione 专注 agent runtime、KnowMe 专注 vault，MCP 是两者之间的协议。
+**为什么是这个架构**：KB 能力原本是 Zeyi 的 Sprint 4，2026-05-18 改交给 KnowMe，让 Zeyi 专注 agent runtime、KnowMe 专注 vault，MCP 是两者之间的协议。
 
 ---
 
 ## 📡 关注我们
 
-**微信公众号：Time留痕** — 持续分享 Unione 开发历程、AI Agent 架构设计、记忆系统、上下文工程。
+**微信公众号：Time留痕** — 持续分享 Zeyi 开发历程、AI Agent 架构设计、记忆系统、上下文工程。
 
 <div align="center">
 

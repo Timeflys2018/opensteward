@@ -6,8 +6,8 @@ from textwrap import dedent
 
 import pytest
 
-from unione.infra.settings import SkillSettings
-from unione.skills.discovery import (
+from zeyi.infra.settings import SkillSettings
+from zeyi.skills.discovery import (
     _is_valid_skill_dir,
     _scan_skills_directory as _scan_directory,
     _validate_path_containment,

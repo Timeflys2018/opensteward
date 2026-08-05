@@ -3,8 +3,8 @@ from __future__ import annotations
 import time
 from unittest.mock import AsyncMock, MagicMock
 
-from unione.storage.memory.base import ArchiveEntry, MemoryEntry, MemoryStore
-from unione.storage.memory.composite import CompositeMemoryStore
+from zeyi.storage.memory.base import ArchiveEntry, MemoryEntry, MemoryStore
+from zeyi.storage.memory.composite import CompositeMemoryStore
 
 
 def _make_entry(

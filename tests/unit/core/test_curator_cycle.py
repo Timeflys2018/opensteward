@@ -9,11 +9,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from unione.storage.lock.redis import LockAcquireError
+from zeyi.storage.lock.redis import LockAcquireError
 
 
 def _outcome(total_actions: int = 0, db_file: Path | None = None):
-    from unione.core.curator import ReviewOutcome
+    from zeyi.core.curator import ReviewOutcome
 
     return ReviewOutcome(
         db_file=db_file or Path("/tmp/_dummy.db"),
@@ -29,7 +29,7 @@ def _outcome(total_actions: int = 0, db_file: Path | None = None):
 
 class TestCycleReport:
     def test_basic_construction(self) -> None:
-        from unione.core.curator import CycleReport
+        from zeyi.core.curator import CycleReport
 
         report = CycleReport(acquired=True, scan_report=None, review_action_count=0, error=None)
         assert report.acquired is True
@@ -38,19 +38,19 @@ class TestCycleReport:
         assert report.error is None
 
     def test_error_lock_lost(self) -> None:
-        from unione.core.curator import CycleReport
+        from zeyi.core.curator import CycleReport
 
         report = CycleReport(acquired=True, error="lock_lost")
         assert report.error == "lock_lost"
 
     def test_error_review_skipped_interval(self) -> None:
-        from unione.core.curator import CycleReport
+        from zeyi.core.curator import CycleReport
 
         report = CycleReport(acquired=True, error="review_skipped_interval")
         assert report.error == "review_skipped_interval"
 
     def test_defaults(self) -> None:
-        from unione.core.curator import CycleReport
+        from zeyi.core.curator import CycleReport
 
         report = CycleReport(acquired=False)
         assert report.scan_report is None
@@ -60,7 +60,7 @@ class TestCycleReport:
 
     def test_unexpected_exception_field(self) -> None:
         """C1b: observability flag for Decision 3 exception swallowing."""
-        from unione.core.curator import CycleReport
+        from zeyi.core.curator import CycleReport
 
         report = CycleReport(acquired=True, unexpected_exception=True)
         assert report.unexpected_exception is True
@@ -70,14 +70,14 @@ class TestCycleReport:
 
 class TestCuratorCycleLockKey:
     def test_cycle_lock_key_value(self) -> None:
-        from unione.core.curator import CURATOR_CYCLE_LOCK_KEY
+        from zeyi.core.curator import CURATOR_CYCLE_LOCK_KEY
 
         assert CURATOR_CYCLE_LOCK_KEY == "curator:cycle"
 
     def test_old_lock_key_still_importable(self) -> None:
-        from unione.core.curator import CURATOR_LOCK_KEY
+        from zeyi.core.curator import CURATOR_LOCK_KEY
 
-        assert CURATOR_LOCK_KEY == "unione:curator:lock"
+        assert CURATOR_LOCK_KEY == "zeyi:curator:lock"
 
 
 # ─── B1: run_curator_cycle signature + scan_and_review ───────────────────────
@@ -85,7 +85,7 @@ class TestCuratorCycleLockKey:
 
 class TestRunCuratorCycleSignature:
     def test_all_params_keyword_only(self) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         sig = inspect.signature(run_curator_cycle)
         params = list(sig.parameters.values())
@@ -95,7 +95,7 @@ class TestRunCuratorCycleSignature:
             )
 
     def test_param_names_and_defaults(self) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         sig = inspect.signature(run_curator_cycle)
         names = list(sig.parameters.keys())
@@ -121,7 +121,7 @@ class TestRunCuratorCycleSignature:
         assert sig.parameters["owner_label"].default == "timed"
 
     def test_task_manager_is_required(self) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         sig = inspect.signature(run_curator_cycle)
         assert sig.parameters["task_manager"].default is inspect.Parameter.empty
@@ -186,7 +186,7 @@ def cycle_deps(tmp_path: Path):
 class TestRunCuratorCycleScanAndReview:
     @pytest.mark.asyncio
     async def test_scan_and_review_calls_scan_and_review(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CuratorReport, run_curator_cycle
 
         # Create db files for review
         db1 = cycle_deps["memory_base_dir"] / "user1.db"
@@ -197,10 +197,10 @@ class TestRunCuratorCycleScanAndReview:
         mock_scan_report = CuratorReport(total_scanned=2)
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_scan.return_value = mock_scan_report
@@ -225,13 +225,13 @@ class TestRunCuratorCycleScanAndReview:
 
     @pytest.mark.asyncio
     async def test_last_run_key_updated_on_success(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import CURATOR_LAST_RUN_KEY, CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CURATOR_LAST_RUN_KEY, CuratorReport, run_curator_cycle
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock),
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_scan.return_value = CuratorReport(total_scanned=0)
@@ -253,16 +253,16 @@ class TestRunCuratorCycleScanAndReview:
 
     @pytest.mark.asyncio
     async def test_llm_review_key_updated_after_full_review(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import CURATOR_LLM_REVIEW_KEY, CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CURATOR_LLM_REVIEW_KEY, CuratorReport, run_curator_cycle
 
         db1 = cycle_deps["memory_base_dir"] / "user1.db"
         db1.touch()
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_scan.return_value = CuratorReport(total_scanned=1)
@@ -291,16 +291,16 @@ class TestRunCuratorCycleScanAndReview:
 class TestRunCuratorCycleReviewOnly:
     @pytest.mark.asyncio
     async def test_review_only_does_not_call_scan(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CuratorReport, run_curator_cycle
 
         db1 = cycle_deps["memory_base_dir"] / "user1.db"
         db1.touch()
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_scan.return_value = CuratorReport(total_scanned=0)
@@ -324,13 +324,13 @@ class TestRunCuratorCycleReviewOnly:
 
     @pytest.mark.asyncio
     async def test_review_only_skipped_by_interval(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_should.return_value = False
@@ -353,16 +353,16 @@ class TestRunCuratorCycleReviewOnly:
 
     @pytest.mark.asyncio
     async def test_review_only_force_bypasses_interval(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         db1 = cycle_deps["memory_base_dir"] / "user1.db"
         db1.touch()
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_should.return_value = False
@@ -386,14 +386,14 @@ class TestRunCuratorCycleReviewOnly:
 
     @pytest.mark.asyncio
     async def test_force_review_but_llm_disabled_still_skips(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         cycle_deps["settings"].llm_review_enabled = False
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
-            patch("unione.core.curator.should_run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock),
         ):
             report = await run_curator_cycle(
                 memory_base_dir=cycle_deps["memory_base_dir"],
@@ -413,16 +413,16 @@ class TestRunCuratorCycleReviewOnly:
 
     @pytest.mark.asyncio
     async def test_review_only_no_last_run_key_update(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import CURATOR_LAST_RUN_KEY, run_curator_cycle
+        from zeyi.core.curator import CURATOR_LAST_RUN_KEY, run_curator_cycle
 
         db1 = cycle_deps["memory_base_dir"] / "user1.db"
         db1.touch()
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_should.return_value = True
@@ -446,16 +446,16 @@ class TestRunCuratorCycleReviewOnly:
 
     @pytest.mark.asyncio
     async def test_review_only_llm_review_key_updated(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import CURATOR_LLM_REVIEW_KEY, run_curator_cycle
+        from zeyi.core.curator import CURATOR_LLM_REVIEW_KEY, run_curator_cycle
 
         db1 = cycle_deps["memory_base_dir"] / "user1.db"
         db1.touch()
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_should.return_value = True
@@ -484,15 +484,15 @@ class TestRunCuratorCycleReviewOnly:
 class TestRunCuratorCycleReviewEdgeCases:
     @pytest.mark.asyncio
     async def test_empty_db_glob_no_review_key_update(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import CURATOR_LLM_REVIEW_KEY, run_curator_cycle
+        from zeyi.core.curator import CURATOR_LLM_REVIEW_KEY, run_curator_cycle
 
         # No .db files in memory_base_dir
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_should.return_value = True
@@ -518,7 +518,7 @@ class TestRunCuratorCycleReviewEdgeCases:
 
     @pytest.mark.asyncio
     async def test_internal_exception_silenced_review_continues(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import CURATOR_LLM_REVIEW_KEY, run_curator_cycle
+        from zeyi.core.curator import CURATOR_LLM_REVIEW_KEY, run_curator_cycle
 
         for i in range(5):
             (cycle_deps["memory_base_dir"] / f"db{i}.db").touch()
@@ -533,10 +533,10 @@ class TestRunCuratorCycleReviewEdgeCases:
             return _outcome(1, db_file=kwargs.get("db_file"))
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review", new_callable=AsyncMock
+                "zeyi.core.curator.should_run_llm_review", new_callable=AsyncMock
             ) as mock_should,
         ):
             mock_should.return_value = True
@@ -569,15 +569,15 @@ class TestRunCuratorCycleReviewEdgeCases:
 class TestRunCuratorCycleAcquireFail:
     @pytest.mark.asyncio
     async def test_acquire_fail_returns_not_acquired(self, cycle_deps) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         cycle_deps["lock_manager"].acquire = AsyncMock(
-            side_effect=LockAcquireError("unione:curator:cycle")
+            side_effect=LockAcquireError("zeyi:curator:cycle")
         )
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
         ):
             report = await run_curator_cycle(
                 memory_base_dir=cycle_deps["memory_base_dir"],
@@ -595,15 +595,15 @@ class TestRunCuratorCycleAcquireFail:
 
     @pytest.mark.asyncio
     async def test_acquire_fail_no_redis_timestamps(self, cycle_deps) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         cycle_deps["lock_manager"].acquire = AsyncMock(
-            side_effect=LockAcquireError("unione:curator:cycle")
+            side_effect=LockAcquireError("zeyi:curator:cycle")
         )
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock),
         ):
             await run_curator_cycle(
                 memory_base_dir=cycle_deps["memory_base_dir"],
@@ -623,13 +623,13 @@ class TestRunCuratorCycleAcquireFail:
 class TestRunCuratorCycleHeartbeat:
     @pytest.mark.asyncio
     async def test_heartbeat_spawned_with_correct_params(self, cycle_deps) -> None:
-        from unione.core.curator import CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CuratorReport, run_curator_cycle
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock),
             patch(
-                "unione.core.curator.should_run_llm_review",
+                "zeyi.core.curator.should_run_llm_review",
                 new_callable=AsyncMock,
                 return_value=False,
             ),
@@ -654,13 +654,13 @@ class TestRunCuratorCycleHeartbeat:
 
     @pytest.mark.asyncio
     async def test_spawn_has_no_owner_kwarg(self, cycle_deps) -> None:
-        from unione.core.curator import CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CuratorReport, run_curator_cycle
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock),
             patch(
-                "unione.core.curator.should_run_llm_review",
+                "zeyi.core.curator.should_run_llm_review",
                 new_callable=AsyncMock,
                 return_value=False,
             ),
@@ -681,7 +681,7 @@ class TestRunCuratorCycleHeartbeat:
 
     @pytest.mark.asyncio
     async def test_cancel_then_release_ordering(self, cycle_deps) -> None:
-        from unione.core.curator import CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CuratorReport, run_curator_cycle
 
         call_order = []
         original_cancel = cycle_deps["task_manager"].cancel
@@ -698,10 +698,10 @@ class TestRunCuratorCycleHeartbeat:
         cycle_deps["lock_manager"].release = track_release
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock),
             patch(
-                "unione.core.curator.should_run_llm_review",
+                "zeyi.core.curator.should_run_llm_review",
                 new_callable=AsyncMock,
                 return_value=False,
             ),
@@ -721,17 +721,17 @@ class TestRunCuratorCycleHeartbeat:
 
     @pytest.mark.asyncio
     async def test_cancel_idempotent_when_heartbeat_already_done(self, cycle_deps) -> None:
-        from unione.core.curator import CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CuratorReport, run_curator_cycle
 
         # Heartbeat already done (simulating it exited early)
         cycle_deps["task_manager"]._tasks["t000001"].asyncio_task.done.return_value = True
         cycle_deps["task_manager"].cancel = AsyncMock(return_value=False)
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock),
             patch(
-                "unione.core.curator.should_run_llm_review",
+                "zeyi.core.curator.should_run_llm_review",
                 new_callable=AsyncMock,
                 return_value=False,
             ),
@@ -757,7 +757,7 @@ class TestRunCuratorCycleHeartbeat:
 class TestRunCuratorCycleLockLost:
     @pytest.mark.asyncio
     async def test_event_set_aborts_cycle(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import (
+        from zeyi.core.curator import (
             CURATOR_LAST_RUN_KEY,
             CURATOR_LLM_REVIEW_KEY,
             run_curator_cycle,
@@ -771,7 +771,7 @@ class TestRunCuratorCycleLockLost:
         review_call_count = 0
 
         async def _review_side_effect(db_file, **kwargs):
-            from unione.core.curator import ReviewOutcome
+            from zeyi.core.curator import ReviewOutcome
 
             nonlocal review_call_count
             review_call_count += 1
@@ -806,10 +806,10 @@ class TestRunCuratorCycleLockLost:
         cycle_deps["task_manager"]._tasks["t000001"].asyncio_task.done = _done_after_first
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review",
+                "zeyi.core.curator.should_run_llm_review",
                 new_callable=AsyncMock,
                 return_value=True,
             ),
@@ -844,7 +844,7 @@ class TestRunCuratorCycleLockLost:
 
     @pytest.mark.asyncio
     async def test_heartbeat_task_done_without_event_aborts(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         db1 = cycle_deps["memory_base_dir"] / "db1.db"
         db1.touch()
@@ -864,10 +864,10 @@ class TestRunCuratorCycleLockLost:
         )
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock) as mock_review,
             patch(
-                "unione.core.curator.should_run_llm_review",
+                "zeyi.core.curator.should_run_llm_review",
                 new_callable=AsyncMock,
                 return_value=True,
             ),
@@ -893,7 +893,7 @@ class TestRunCuratorCycleLockLost:
 
     @pytest.mark.asyncio
     async def test_lock_lost_cancel_and_release_still_called(self, cycle_deps, tmp_path) -> None:
-        from unione.core.curator import run_curator_cycle
+        from zeyi.core.curator import run_curator_cycle
 
         db1 = cycle_deps["memory_base_dir"] / "db1.db"
         db1.touch()
@@ -904,10 +904,10 @@ class TestRunCuratorCycleLockLost:
         )
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock),
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock),
             patch(
-                "unione.core.curator.should_run_llm_review",
+                "zeyi.core.curator.should_run_llm_review",
                 new_callable=AsyncMock,
                 return_value=True,
             ),
@@ -939,20 +939,20 @@ class TestRunCuratorCycleOwnerLabel:
     async def test_owner_label_in_log_extras(self, cycle_deps, caplog) -> None:
         import logging
 
-        from unione.core.curator import CuratorReport, run_curator_cycle
+        from zeyi.core.curator import CuratorReport, run_curator_cycle
 
         with (
-            patch("unione.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
-            patch("unione.core.curator.run_llm_review", new_callable=AsyncMock),
+            patch("zeyi.core.curator.run_curator_scan", new_callable=AsyncMock) as mock_scan,
+            patch("zeyi.core.curator.run_llm_review", new_callable=AsyncMock),
             patch(
-                "unione.core.curator.should_run_llm_review",
+                "zeyi.core.curator.should_run_llm_review",
                 new_callable=AsyncMock,
                 return_value=False,
             ),
         ):
             mock_scan.return_value = CuratorReport(total_scanned=0)
 
-            with caplog.at_level(logging.DEBUG, logger="unione.core.curator_cycle"):
+            with caplog.at_level(logging.DEBUG, logger="zeyi.core.curator_cycle"):
                 await run_curator_cycle(
                     memory_base_dir=cycle_deps["memory_base_dir"],
                     settings=cycle_deps["settings"],
@@ -968,6 +968,6 @@ class TestRunCuratorCycleOwnerLabel:
             getattr(record, "owner_label", None) == "manual:web:user_x"
             or "manual:web:user_x" in record.getMessage()
             for record in caplog.records
-            if record.name in ("unione.core.curator", "unione.core.curator_cycle")
+            if record.name in ("zeyi.core.curator", "zeyi.core.curator_cycle")
         )
         assert found, "owner_label not found in any log record"

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.core.commands.tier_store import (
+from zeyi.core.commands.tier_store import (
     get_session_tier,
     parse_tier_arg,
     set_session_tier,
@@ -53,7 +53,7 @@ class TestGetSessionTier:
         redis = AsyncMock()
         redis.get = AsyncMock(return_value=None)
         assert await get_session_tier(redis, "feishu:app:ou_a") is None
-        redis.get.assert_awaited_once_with("unione:feishu:tier:feishu:app:ou_a")
+        redis.get.assert_awaited_once_with("zeyi:feishu:tier:feishu:app:ou_a")
 
     @pytest.mark.asyncio
     async def test_decodes_bytes(self) -> None:
@@ -93,7 +93,7 @@ class TestSetSessionTier:
         assert ok is True
         redis.setex.assert_awaited_once()
         args = redis.setex.await_args
-        assert args.args[0] == "unione:feishu:tier:feishu:app:ou_a"
+        assert args.args[0] == "zeyi:feishu:tier:feishu:app:ou_a"
         assert args.args[1] == 7 * 24 * 3600
         assert args.args[2] == "yolo"
 

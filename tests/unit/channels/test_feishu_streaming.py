@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.feishu.streaming import FeishuStreamingCard
+from zeyi.channels.feishu.streaming import FeishuStreamingCard
 
 
 def _make_mock_client(card_id: str = "card_123") -> Any:

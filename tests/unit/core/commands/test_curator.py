@@ -8,14 +8,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from unione.core.commands.context import CommandContext
-from unione.core.commands.curator import cmd_curator
-from unione.core.curator_admin import (
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.curator import cmd_curator
+from zeyi.core.curator_admin import (
     ArchivedSopRow,
     RestoreResult,
     SopRow,
 )
-from unione.infra.settings import Settings
+from zeyi.infra.settings import Settings
 
 
 def _ctx(
@@ -89,7 +89,7 @@ async def test_curator_list_auto_empty(tmp_path) -> None:
     deps = MagicMock()
     deps.settings = _mock_settings(tmp_path)
 
-    with patch("unione.core.commands.curator.list_auto_sops", return_value=[]):
+    with patch("zeyi.core.commands.curator.list_auto_sops", return_value=[]):
         await cmd_curator("list --auto", _ctx(deps=deps, reply=reply))
     assert "无活跃自动 SOP" in reply.await_args[0][0]
 
@@ -109,7 +109,7 @@ async def test_curator_list_auto_with_results(tmp_path) -> None:
             last_used_at=time.time(),
         ),
     ]
-    with patch("unione.core.commands.curator.list_auto_sops", return_value=rows):
+    with patch("zeyi.core.commands.curator.list_auto_sops", return_value=rows):
         await cmd_curator("list --auto", _ctx(deps=deps, reply=reply))
 
     msg = reply.await_args[0][0]
@@ -123,7 +123,7 @@ async def test_curator_list_stale(tmp_path) -> None:
     deps = MagicMock()
     deps.settings = _mock_settings(tmp_path)
 
-    with patch("unione.core.commands.curator.list_stale_sops", return_value=[]):
+    with patch("zeyi.core.commands.curator.list_stale_sops", return_value=[]):
         await cmd_curator("list --stale", _ctx(deps=deps, reply=reply))
     assert "无过期" in reply.await_args[0][0]
 
@@ -143,7 +143,7 @@ async def test_curator_list_archived_with_rows(tmp_path) -> None:
             archive_reason="curator:90d",
         ),
     ]
-    with patch("unione.core.commands.curator.list_archived_sops", return_value=rows):
+    with patch("zeyi.core.commands.curator.list_archived_sops", return_value=rows):
         await cmd_curator("list --archived", _ctx(deps=deps, reply=reply))
 
     msg = reply.await_args[0][0]
@@ -157,7 +157,7 @@ async def test_curator_preview_empty(tmp_path) -> None:
     deps = MagicMock()
     deps.settings = _mock_settings(tmp_path)
 
-    with patch("unione.core.commands.curator.preview_graduation", return_value=[]):
+    with patch("zeyi.core.commands.curator.preview_graduation", return_value=[]):
         await cmd_curator("preview", _ctx(deps=deps, reply=reply))
     assert "无符合毕业" in reply.await_args[0][0]
 
@@ -188,7 +188,7 @@ async def test_curator_restore_confirmed(tmp_path) -> None:
     deps.settings = _mock_settings(tmp_path)
 
     with patch(
-        "unione.core.commands.curator.restore_sop",
+        "zeyi.core.commands.curator.restore_sop",
         return_value=RestoreResult(count=1, dbs_affected=1),
     ):
         await cmd_curator("restore abc123 --confirm", _ctx(deps=deps, reply=reply))
@@ -203,7 +203,7 @@ async def test_curator_restore_not_found(tmp_path) -> None:
     deps.settings = _mock_settings(tmp_path)
 
     with patch(
-        "unione.core.commands.curator.restore_sop",
+        "zeyi.core.commands.curator.restore_sop",
         return_value=RestoreResult(count=0, dbs_affected=0),
     ):
         await cmd_curator("restore abc123 --confirm", _ctx(deps=deps, reply=reply))
@@ -309,7 +309,7 @@ async def test_curator_review_trigger_passes_force_review_true(tmp_path) -> None
 
     async def _capture_cycle(**kwargs):
         captured_kwargs.update(kwargs)
-        from unione.core.curator import CycleReport
+        from zeyi.core.curator import CycleReport
 
         return CycleReport(acquired=True)
 
@@ -325,7 +325,7 @@ async def test_curator_review_trigger_passes_force_review_true(tmp_path) -> None
     deps.llm = MagicMock()
     deps.settings = _mock_settings(tmp_path)
 
-    with patch("unione.core.curator.run_curator_cycle", new=_capture_cycle):
+    with patch("zeyi.core.curator.run_curator_cycle", new=_capture_cycle):
         await cmd_curator(
             "review-trigger --confirm",
             _ctx(deps=deps, reply=reply, session_key="test:user_x"),

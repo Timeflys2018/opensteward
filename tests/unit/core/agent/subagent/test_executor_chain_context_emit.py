@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.subagent import AgentManifest
-from unione.core.agent.subagent.executor import SubAgentExecutor
-from unione.core.agent.tools.registry import ToolContext, ToolRegistry
-from unione.infra.settings import SubAgentSettings
-from unione.models.agent import SubagentProgressBatch, SubagentProgressItem
+from zeyi.core.agent.subagent import AgentManifest
+from zeyi.core.agent.subagent.executor import SubAgentExecutor
+from zeyi.core.agent.tools.registry import ToolContext, ToolRegistry
+from zeyi.infra.settings import SubAgentSettings
+from zeyi.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 
 @dataclass

@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 import pytest
 
-from unione.core.agent.hooks.steer_hook import SteerHook
-from unione.core.agent.run_control import RunControl, SteerMessage
-from unione.core.hooks import PromptBuildContext
+from zeyi.core.agent.hooks.steer_hook import SteerHook
+from zeyi.core.agent.run_control import RunControl, SteerMessage
+from zeyi.core.hooks import PromptBuildContext
 
 
 def _ctx(session_id: str = "sess_a") -> PromptBuildContext:
@@ -257,7 +257,7 @@ async def test_rendering_exception_restores_buffer_and_returns_none(caplog):
 
     with (
         patch(
-            "unione.core.agent.hooks.steer_hook.xml_escape",
+            "zeyi.core.agent.hooks.steer_hook.xml_escape",
             side_effect=RuntimeError("rendering explosion"),
         ),
         caplog.at_level(logging.ERROR),

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from unione.models.agent import ImageBlock, TextBlock
-from unione.models.session import _content_blocks_to_llm
+from zeyi.models.agent import ImageBlock, TextBlock
+from zeyi.models.session import _content_blocks_to_llm
 
 
 def test_empty_text_block_skipped() -> None:

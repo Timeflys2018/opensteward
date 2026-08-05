@@ -6,10 +6,10 @@ import logging
 
 import pytest
 
-from unione.channels.web.chat import SessionQueue
-from unione.channels.web.tool_approval_hook import WebToolApprovalHook
-from unione.infra.audit_logger import AuditLogger
-from unione.infra.settings import WebSettings
+from zeyi.channels.web.chat import SessionQueue
+from zeyi.channels.web.tool_approval_hook import WebToolApprovalHook
+from zeyi.infra.audit_logger import AuditLogger
+from zeyi.infra.settings import WebSettings
 
 
 @pytest.fixture
@@ -40,13 +40,13 @@ def audit_logger() -> AuditLogger:
 
 @pytest.fixture
 def captured(caplog: pytest.LogCaptureFixture) -> pytest.LogCaptureFixture:
-    caplog.set_level(logging.INFO, logger="unione.audit.tool_approval")
+    caplog.set_level(logging.INFO, logger="zeyi.audit.tool_approval")
     return caplog
 
 
 def _audit_records(captured: pytest.LogCaptureFixture) -> list[dict]:
     return [
-        json.loads(r.message) for r in captured.records if r.name == "unione.audit.tool_approval"
+        json.loads(r.message) for r in captured.records if r.name == "zeyi.audit.tool_approval"
     ]
 
 
@@ -114,7 +114,7 @@ class TestShouldGateUserProfileReplace:
     ) -> None:
         from types import SimpleNamespace
 
-        from unione.auth.profile import UserProfile
+        from zeyi.auth.profile import UserProfile
 
         hook = WebToolApprovalHook(
             session_queue=queue,
@@ -138,7 +138,7 @@ class TestShouldGateUserProfileReplace:
     ) -> None:
         from types import SimpleNamespace
 
-        from unione.auth.profile import UserProfile
+        from zeyi.auth.profile import UserProfile
 
         hook = WebToolApprovalHook(
             session_queue=queue,
@@ -161,7 +161,7 @@ class TestShouldGateUserProfileReplace:
     ) -> None:
         from types import SimpleNamespace
 
-        from unione.auth.profile import UserProfile
+        from zeyi.auth.profile import UserProfile
 
         hook = WebToolApprovalHook(
             session_queue=queue,

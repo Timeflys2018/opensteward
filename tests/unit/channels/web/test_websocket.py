@@ -7,16 +7,16 @@ import pytest
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from unione.channels.web.auth import create_jwt
-from unione.channels.web.protocol import SERVER_ERROR, SERVER_HELLO, SERVER_READY
-from unione.channels.web.websocket import (
+from zeyi.channels.web.auth import create_jwt
+from zeyi.channels.web.protocol import SERVER_ERROR, SERVER_HELLO, SERVER_READY
+from zeyi.channels.web.websocket import (
     ConnectionRegistry,
     ConnectionState,
     send_event,
     ws_router,
 )
-from unione.infra.settings import WebSettings
-from unione.infra.task_manager import TaskManager
+from zeyi.infra.settings import WebSettings
+from zeyi.infra.task_manager import TaskManager
 
 
 def _make_app(settings: WebSettings | None = None) -> FastAPI:
@@ -114,7 +114,7 @@ class TestSendEvent:
 class TestWebSocketEndpoint:
     @pytest.fixture(autouse=True)
     def _reset_registry(self) -> None:
-        from unione.channels.web.websocket import registry
+        from zeyi.channels.web.websocket import registry
 
         registry._connections.clear()
 

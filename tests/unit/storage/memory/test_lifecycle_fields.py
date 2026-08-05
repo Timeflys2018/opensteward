@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from unione.storage.memory.base import MemoryEntry
-from unione.storage.memory.sqlite import SqliteMemoryBackend
+from zeyi.storage.memory.base import MemoryEntry
+from zeyi.storage.memory.sqlite import SqliteMemoryBackend
 
 
 @pytest.fixture

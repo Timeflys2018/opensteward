@@ -6,10 +6,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from unione.core.agent.factory import create_agent_runner_deps
-from unione.core.agent.runner import AgentRunnerDeps
-from unione.infra.settings import Settings
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.core.agent.factory import create_agent_runner_deps
+from zeyi.core.agent.runner import AgentRunnerDeps
+from zeyi.infra.settings import Settings
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 class TestAgentRunnerDepsLockManager:

@@ -6,12 +6,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.session_router import SessionRouter
-from unione.core.commands.builtin import cmd_compact
-from unione.core.commands.context import CommandContext
-from unione.core.hooks import HookRegistry
-from unione.infra.settings import Settings
-from unione.models import (
+from zeyi.channels.session_router import SessionRouter
+from zeyi.core.commands.builtin import cmd_compact
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.hooks import HookRegistry
+from zeyi.infra.settings import Settings
+from zeyi.models import (
     CompactionEntry,
     CompactResult,
     MessageEntry,
@@ -20,8 +20,8 @@ from unione.models import (
     generate_entry_id,
     now_iso,
 )
-from unione.models.config import AgentRunConfig
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.models.config import AgentRunConfig
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 class _FakeRedis:

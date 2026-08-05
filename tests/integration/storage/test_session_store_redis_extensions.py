@@ -6,19 +6,19 @@ import os
 import pytest
 import redis.asyncio as aioredis
 
-from unione.models import SessionHeader, SessionTree
-from unione.storage.lock.redis import RedisLockManager
-from unione.storage.session.redis import RedisSessionStore
+from zeyi.models import SessionHeader, SessionTree
+from zeyi.storage.lock.redis import RedisLockManager
+from zeyi.storage.session.redis import RedisSessionStore
 
-TEST_PREFIX = "unione-test:"
+TEST_PREFIX = "zeyi-test:"
 pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
 async def redis_client():
-    host = os.environ["UNIONE_TEST_REDIS_HOST"]
-    port = int(os.environ.get("UNIONE_TEST_REDIS_PORT", "6379"))
-    password = os.environ.get("UNIONE_TEST_REDIS_PASSWORD")
+    host = os.environ["ZEYI_TEST_REDIS_HOST"]
+    port = int(os.environ.get("ZEYI_TEST_REDIS_PORT", "6379"))
+    password = os.environ.get("ZEYI_TEST_REDIS_PASSWORD")
     url = f"redis://:{password}@{host}:{port}" if password else f"redis://{host}:{port}"
     client = aioredis.from_url(url, decode_responses=True)
     yield client

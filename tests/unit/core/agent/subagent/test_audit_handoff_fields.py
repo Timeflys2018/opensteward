@@ -8,16 +8,16 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.subagent import AgentManifest
-from unione.core.agent.subagent.executor import SubAgentRunResult
-from unione.core.agent.subagent.tool import SubAgentTool
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.subagent import AgentManifest
+from zeyi.core.agent.subagent.executor import SubAgentRunResult
+from zeyi.core.agent.subagent.tool import SubAgentTool
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.infra.settings import SubAgentSettings
-from unione.models import TextBlock, ToolResult
+from zeyi.infra.settings import SubAgentSettings
+from zeyi.models import TextBlock, ToolResult
 
 
 class _StubExecutor:
@@ -89,7 +89,7 @@ def _audit_events(caplog: pytest.LogCaptureFixture) -> list[dict[str, Any]]:
     return [
         json.loads(r.message)
         for r in caplog.records
-        if r.name == "unione.audit.subagent"
+        if r.name == "zeyi.audit.subagent"
     ]
 
 
@@ -98,7 +98,7 @@ class TestEmitAuditConditionalFields:
     async def test_handoff_chain_id_in_audit_when_extras_set(
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         registry = ToolRegistry()
         registry.register(_make_tool())
         ctx = _ctx(tmp_path)
@@ -123,7 +123,7 @@ class TestEmitAuditConditionalFields:
     async def test_handoff_fields_absent_when_no_extras(
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         registry = ToolRegistry()
         registry.register(_make_tool())
         ctx = _ctx(tmp_path)
@@ -142,7 +142,7 @@ class TestEmitAuditConditionalFields:
     async def test_merged_from_chains_in_audit(
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         registry = ToolRegistry()
         registry.register(_make_tool())
         ctx = _ctx(tmp_path)
@@ -168,7 +168,7 @@ class TestEmitAuditConditionalFields:
     async def test_v1_phase1_phase2_fields_preserved_alongside_chain_fields(
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+        caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
         registry = ToolRegistry()
         registry.register(_make_tool())
         ctx = _ctx(tmp_path, extras={"permission_tier": "approval"})

@@ -4,7 +4,7 @@ import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from unione.core.skill_graduation import (
+from zeyi.core.skill_graduation import (
     generate_skill_md_enrich,
     generate_skill_md_template,
     graduate_single_sop,
@@ -89,7 +89,7 @@ class TestGenerateSkillMdTemplate:
         skill_file = tmp_path / "SKILL.md"
         skill_file.write_text(result, encoding="utf-8")
 
-        from unione.skills.parser import parse_skill_file
+        from zeyi.skills.parser import parse_skill_file
 
         manifest = parse_skill_file(skill_file)
         assert manifest.name == "parseable-skill"

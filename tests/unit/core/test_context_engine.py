@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from unione.core.context_engine import ContextEngine, DefaultContextEngine
+from zeyi.core.context_engine import ContextEngine, DefaultContextEngine
 
 
 class TestDefaultContextEngineProtocol:
@@ -73,14 +73,14 @@ class TestCompact:
 
 class TestFallbackSummary:
     def test_string_content_preserved(self) -> None:
-        from unione.core.context_engine import _fallback_summary
+        from zeyi.core.context_engine import _fallback_summary
 
         msgs = [{"role": "user", "content": "hello world"}]
         result = _fallback_summary(msgs)
         assert "hello world" in result
 
     def test_list_content_with_image_extracts_text_and_placeholder(self) -> None:
-        from unione.core.context_engine import _fallback_summary
+        from zeyi.core.context_engine import _fallback_summary
 
         msgs = [
             {
@@ -96,7 +96,7 @@ class TestFallbackSummary:
         assert "[图片]" in result
 
     def test_pure_image_turn_not_silently_dropped(self) -> None:
-        from unione.core.context_engine import _fallback_summary
+        from zeyi.core.context_engine import _fallback_summary
 
         msgs = [
             {

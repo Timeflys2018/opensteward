@@ -34,10 +34,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from unione.channels.base import InboundMessage
-from unione.channels.feishu.dispatch import dispatch_message
-from unione.core.agent.runner import AgentRunnerDeps
-from unione.models.agent import AgentEvent, Done, SubagentProgressBatch
+from zeyi.channels.base import InboundMessage
+from zeyi.channels.feishu.dispatch import dispatch_message
+from zeyi.core.agent.runner import AgentRunnerDeps
+from zeyi.models.agent import AgentEvent, Done, SubagentProgressBatch
 
 
 @pytest.mark.asyncio
@@ -51,7 +51,7 @@ async def test_feishu_dispatch_delivers_subagent_progress_batch_to_card_via_sink
     ) -> AsyncIterator[AgentEvent]:
         sink = deps.subagent_progress_sink
         if sink is not None:
-            from unione.models.agent import SubagentProgressItem
+            from zeyi.models.agent import SubagentProgressItem
 
             batch1 = SubagentProgressBatch(
                 progress_batch_id="batch-1",
@@ -87,7 +87,7 @@ async def test_feishu_dispatch_delivers_subagent_progress_batch_to_card_via_sink
         yield Done(final_message="ok", usage={})
 
     monkeypatch.setattr(
-        "unione.channels.feishu.dispatch.run_agent_stream",
+        "zeyi.channels.feishu.dispatch.run_agent_stream",
         fake_run_agent_stream,
     )
 
@@ -160,7 +160,7 @@ async def test_feishu_dispatch_no_card_no_sink_no_emitter_calls(
         yield Done(final_message="ok", usage={})
 
     monkeypatch.setattr(
-        "unione.channels.feishu.dispatch.run_agent_stream",
+        "zeyi.channels.feishu.dispatch.run_agent_stream",
         fake_run_agent_stream,
     )
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.models.agent import SubagentProgressBatch, SubagentProgressItem
+from zeyi.models.agent import SubagentProgressBatch, SubagentProgressItem
 
 
 def _item(

@@ -1,6 +1,6 @@
 # 权限与工具审批
 
-Unione 让你控制 agent 的自治程度。三档权限 tier + `tools_requiring_approval`
+Zeyi 让你控制 agent 的自治程度。三档权限 tier + `tools_requiring_approval`
 白名单一起,在安全和效率之间取得平衡。
 
 > 为何现在做:之前 tool approval 在协议层接通了,但**运行时从未注入 hook**,
@@ -37,7 +37,7 @@ Tool '<name>' is not available in read-only mode. (Mode can be changed in the in
 
 ## 配置
 
-`unione.json`(或环境变量 override)控制每 channel 的行为:
+`zeyi.json`(或环境变量 override)控制每 channel 的行为:
 
 ```jsonc
 {
@@ -99,7 +99,7 @@ Tool '<name>' is not available in read-only mode. (Mode can be changed in the in
 
 ## 审批日志
 
-每次决策(自动或人为)在 `unione.audit.tool_approval` logger 上发一条 INFO 级 JSON 行:
+每次决策(自动或人为)在 `zeyi.audit.tool_approval` logger 上发一条 INFO 级 JSON 行:
 
 ```json
 {
@@ -154,7 +154,7 @@ journald)。要长期保留请接你自己的日志聚合(Loki / ELK / 云日志
 
 ## 日志级别 + 运营建议
 
-Audit 行在 `unione.audit.tool_approval` logger 上以 **INFO 级别**发出。这跟 sudo、
+Audit 行在 `zeyi.audit.tool_approval` logger 上以 **INFO 级别**发出。这跟 sudo、
 AWS CloudTrail、Spring Boot Actuator、Vault 的传统一致:audit 是特权操作记录,
 **生产必须送达 sink**,所以绝对不放 DEBUG。
 
@@ -163,7 +163,7 @@ AWS CloudTrail、Spring Boot Actuator、Vault 的传统一致:audit 是特权操
 
 ```python
 import logging
-audit_logger = logging.getLogger("unione.audit.tool_approval")
+audit_logger = logging.getLogger("zeyi.audit.tool_approval")
 audit_logger.setLevel(logging.INFO)
 audit_logger.propagate = True  # 让 root handler 收到
 ```
@@ -199,7 +199,7 @@ MCP 导入的工具与内置工具**共用同一个**审批 gate——不分叉�
 如果飞书回调订阅没配好,卡片点击会无响应。两种办法:
 
 1. 等 60 秒超时自动拒
-2. 重启 Unione —— 审批 registry 是 in-memory 的,重启即清空,对应的 agent run
+2. 重启 Zeyi —— 审批 registry 是 in-memory 的,重启即清空,对应的 agent run
    会拿到 timeout deny
 
 排查:飞书开发者后台是不是没有 `card.action.trigger` 事件流入。修复:在
@@ -223,7 +223,7 @@ Sprint 3 把 tier resolution 升级为 4 层(高到低):
 
 Web 渠道**故意不**用 Layer 2 — 因为 Web SPA 有 tier pill 控件,localStorage 持久化 + per-message 覆盖已经覆盖所有用例。在 `web/chat.py` 第 445 行 `session_tier=None` 是硬编码。
 
-Feishu 没有 UI 控件,只有 `/tier <tier>` slash 命令。Layer 2 让飞书用户在某个 chat 里发一次 `/tier yolo` → 写入 `unione:feishu:tier:{sessionKey}` Redis key (TTL 7 天)→ 后续这个 chat 所有消息都 yolo,**不传染**到其他 chat / 其他用户,`/new` 不重置(Sprint 1 invariant)。
+Feishu 没有 UI 控件,只有 `/tier <tier>` slash 命令。Layer 2 让飞书用户在某个 chat 里发一次 `/tier yolo` → 写入 `zeyi:feishu:tier:{sessionKey}` Redis key (TTL 7 天)→ 后续这个 chat 所有消息都 yolo,**不传染**到其他 chat / 其他用户,`/new` 不重置(Sprint 1 invariant)。
 
 如果将来 Web 增加 `/tier` slash 命令,需要同时把 `web/chat.py` 第 445 行的 `session_tier=None` 改成读 `get_session_tier`。
 

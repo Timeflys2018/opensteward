@@ -6,13 +6,13 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
     text_result,
 )
-from unione.models import ToolResult
+from zeyi.models import ToolResult
 
 
 class _StubTool:

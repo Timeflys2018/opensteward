@@ -19,7 +19,7 @@ maintain()  → Transcript 维护（为安全/效率重写 entry）
 
 默认 `LegacyContextEngine` 是 no-op pass-through — 真正的逻辑在 agent runner 的 sanitize/validate/limit 管道里。这个接口存在是为了第三方插件（RAG、自定义记忆系统）。
 
-## Unione 的方式
+## Zeyi 的方式
 
 ### Phase 1: Protocol + DefaultContextEngine
 

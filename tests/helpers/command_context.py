@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
-from unione.core.commands.context import CommandContext
-from unione.infra.settings import Settings
+from zeyi.core.commands.context import CommandContext
+from zeyi.infra.settings import Settings
 
 
 async def _noop_reply(_text: str) -> None:

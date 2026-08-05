@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unione._types import NOT_GIVEN, NotGiven, Omit, not_given, omit
+from zeyi._types import NOT_GIVEN, NotGiven, Omit, not_given, omit
 
 
 class TestNotGiven:

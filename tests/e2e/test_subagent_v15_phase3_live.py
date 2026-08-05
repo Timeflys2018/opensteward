@@ -8,26 +8,26 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.handoff_store import PendingHandoffStore
-from unione.core.agent.handoff_supervisor import HandoffSupervisor
-from unione.core.agent.llm import LLMClient
-from unione.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent
-from unione.core.agent.subagent import (
+from zeyi.core.agent.handoff_store import PendingHandoffStore
+from zeyi.core.agent.handoff_supervisor import HandoffSupervisor
+from zeyi.core.agent.llm import LLMClient
+from zeyi.core.agent.runner import AgentRunnerDeps, RunRequest, run_agent
+from zeyi.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from unione.core.agent.tools.reduce_subagent_results import (
+from zeyi.core.agent.tools.reduce_subagent_results import (
     ReduceSubAgentResultsTool,
 )
-from unione.core.agent.tools.registry import ToolRegistry
-from unione.core.agent.tools.request_handoff import RequestHandoffTool
-from unione.core.agent.tools.workspace import WorkspaceResolver
-from unione.core.hooks import HookRegistry
-from unione.infra.settings import SubAgentSettings
-from unione.models import AgentRunConfig, WorkspaceConfig
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.core.agent.tools.registry import ToolRegistry
+from zeyi.core.agent.tools.request_handoff import RequestHandoffTool
+from zeyi.core.agent.tools.workspace import WorkspaceResolver
+from zeyi.core.hooks import HookRegistry
+from zeyi.infra.settings import SubAgentSettings
+from zeyi.models import AgentRunConfig, WorkspaceConfig
+from zeyi.storage.session.base import InMemorySessionStore
 
 pytestmark = pytest.mark.e2e
 
@@ -38,7 +38,7 @@ def _phase3_deps(
     config = WorkspaceConfig(workspaces={"default": str(tmp_path)})
     resolver = WorkspaceResolver(config)
     tools = ToolRegistry()
-    from unione.core.agent.tools.builtin import register_builtin_tools
+    from zeyi.core.agent.tools.builtin import register_builtin_tools
 
     register_builtin_tools(tools, resolver)
 
@@ -98,7 +98,7 @@ def _phase3_deps(
 async def test_phase3_e2e_natural_handoff_chain_with_wall_clock_under_3x_single(
     llm_client: LLMClient, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+    caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
     deps = _phase3_deps(llm_client, tmp_path)
 
     single_start = time.monotonic()
@@ -139,7 +139,7 @@ async def test_phase3_e2e_natural_handoff_chain_with_wall_clock_under_3x_single(
     events = [
         json.loads(r.message)
         for r in caplog.records
-        if r.name == "unione.audit.subagent"
+        if r.name == "zeyi.audit.subagent"
     ]
     chain_started = [e for e in events if e.get("event") == "handoff_chain_started"]
     if not chain_started:
@@ -177,7 +177,7 @@ async def test_phase3_e2e_natural_handoff_chain_with_wall_clock_under_3x_single(
 async def test_phase3_e2e_hop_cap_triggered(
     llm_client: LLMClient, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, logger="unione.audit.subagent")
+    caplog.set_level(logging.INFO, logger="zeyi.audit.subagent")
     deps = _phase3_deps(llm_client, tmp_path)
     deps.handoff_supervisor._max_chain_length = 2
 
@@ -196,7 +196,7 @@ async def test_phase3_e2e_hop_cap_triggered(
     events = [
         json.loads(r.message)
         for r in caplog.records
-        if r.name == "unione.audit.subagent"
+        if r.name == "zeyi.audit.subagent"
     ]
     terminated = [
         e for e in events if e.get("event") == "subagent_handoff_chain_terminated"

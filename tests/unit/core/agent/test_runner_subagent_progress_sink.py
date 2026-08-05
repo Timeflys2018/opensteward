@@ -16,8 +16,8 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import fields
 
-from unione.core.agent.runner import AgentRunnerDeps
-from unione.models.agent import SubagentProgressBatch
+from zeyi.core.agent.runner import AgentRunnerDeps
+from zeyi.models.agent import SubagentProgressBatch
 
 
 SubagentProgressSink = Callable[[SubagentProgressBatch], Awaitable[None]]

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from unione.storage.memory.embedding import EmbeddingClient
+from zeyi.storage.memory.embedding import EmbeddingClient
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def test_dimensions(client: EmbeddingClient) -> None:
     assert client.dimensions == 1536
 
 
-@patch("unione.storage.memory.embedding.aembedding", new_callable=AsyncMock)
+@patch("zeyi.storage.memory.embedding.aembedding", new_callable=AsyncMock)
 async def test_embed(mock_aembedding: AsyncMock, client: EmbeddingClient) -> None:
     mock_aembedding.return_value = MagicMock(data=[{"embedding": [0.1, 0.2, 0.3]}])
 
@@ -37,7 +37,7 @@ async def test_embed(mock_aembedding: AsyncMock, client: EmbeddingClient) -> Non
     assert result == [0.1, 0.2, 0.3]
 
 
-@patch("unione.storage.memory.embedding.aembedding", new_callable=AsyncMock)
+@patch("zeyi.storage.memory.embedding.aembedding", new_callable=AsyncMock)
 async def test_embed_batch(mock_aembedding: AsyncMock, client: EmbeddingClient) -> None:
     mock_aembedding.return_value = MagicMock(
         data=[

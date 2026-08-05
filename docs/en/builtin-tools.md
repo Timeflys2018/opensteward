@@ -1,6 +1,6 @@
 # Builtin Tools
 
-Unione ships eleven builtin tools (twelve if you count the optional, default-off
+Zeyi ships eleven builtin tools (twelve if you count the optional, default-off
 `fetch_mcp_resource`). Four are write-class, the rest are read-class. The
 distinction matters because Sprint 1's permission tier system uses `tool_class`
 to decide what's auto-permitted under `tier=read-only` vs auto-denied. See the
@@ -30,7 +30,7 @@ The default-off optional tool:
 
 ## Why three new tools (Sprint 4')
 
-Pre-Sprint-4' Unione was below the industry Tier 2 baseline: it had
+Pre-Sprint-4' Zeyi was below the industry Tier 2 baseline: it had
 `bash`/`read`/`write`/`edit` but no in-process search and no built-in URL
 fetching. This produced two daily pain points:
 
@@ -42,7 +42,7 @@ fetching. This produced two daily pain points:
 
 The 11-agent ecosystem survey ([survey §3.1](../../DailyWork/planning/exploration/2026-05-17-agent-ecosystem-preinstall-survey.md)
 — private) confirmed `grep` / `glob` / `web_fetch` are present in 8-10 of 11
-surveyed agents. Sprint 4' brings Unione to that baseline.
+surveyed agents. Sprint 4' brings Zeyi to that baseline.
 
 ## Sandbox interaction (in-process bypasses srt by design)
 
@@ -70,12 +70,12 @@ not srt:
 | Network egress | srt `allowedDomains` / `deniedDomains` | `web_fetch` `allowed_schemes` / `allowed_domains` |
 | Tier enforcement | runner `tool_class` lookup | runner `tool_class` lookup |
 
-If you need `grep`/`glob`/`web_fetch` egress controls in production, run Unione
+If you need `grep`/`glob`/`web_fetch` egress controls in production, run Zeyi
 inside a NetworkPolicy / egress proxy that enforces them at the host level.
 
 ## Configuration
 
-Two new top-level sections in `unione.json`:
+Two new top-level sections in `zeyi.json`:
 
 ```jsonc
 {
@@ -220,7 +220,7 @@ Under `tier=approval`, the new tools are **not** in the default
 ```
 
 `grep` and `glob` are pure local reads, gating them in `approval` tier is
-generally noise; Unione does not recommend it.
+generally noise; Zeyi does not recommend it.
 
 ## Per-deployment opt-out
 
@@ -236,7 +236,7 @@ Disable a single tool without redeploying:
 
 This works for any of the four flags. The tool is not registered, the system
 prompt does not mention it, and the agent treats calls to it as unknown-tool
-errors — same behaviour as if Unione had never shipped it.
+errors — same behaviour as if Zeyi had never shipped it.
 
 For airgapped / no-egress deployments, set `webFetchEnabled = false`.
 
@@ -254,7 +254,7 @@ for the schema.
 - **`todo`** — `update_working_memory` already provides per-session ephemeral
   state.
 - **`apply_patch` Lark grammar** — `edit` covers the same use cases.
-- **LSP integration** — Unione is not IDE-embedded; Feishu/Web users derive no
+- **LSP integration** — Zeyi is not IDE-embedded; Feishu/Web users derive no
   value from LSP feedback.
 - **Bundled SKILL.md content** — Skills are data-driven via self-evolution +
   the new `.claude/skills/` cross-ecosystem discovery (see
@@ -296,11 +296,11 @@ controlled text prefixes.
   on parse failure (audit records `fallback_reason`)
 - `vote` — returns most-common result (ties resolved by first occurrence)
 - `first_success` — returns first non-error result. Error detection uses
-  Unione-controlled prefixes only: `[Sub-agent failed:`,
+  Zeyi-controlled prefixes only: `[Sub-agent failed:`,
   `[Sub-agent timed out at`, `[Sub-agent aborted by parent]`. Sub-agent
   output that legitimately starts with `Error:` is NOT misclassified.
 
-**Audit**: every reducer call emits `unione.audit.subagent.subagent_batch_reduced`
+**Audit**: every reducer call emits `zeyi.audit.subagent.subagent_batch_reduced`
 event with `strategy_used`, `n_inputs`, optional `fallback_reason`.
 
 See also: [subagents.md § Parallel Fan-Out](./subagents.md#parallel-fan-out-v15-phase-1)

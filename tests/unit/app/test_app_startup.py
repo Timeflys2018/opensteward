@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from unione.app import create_app
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.app import create_app
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 @pytest.fixture(autouse=True)

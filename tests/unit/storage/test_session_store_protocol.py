@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from unione.storage.protocols import SessionStore as FromProtocols
-from unione.storage.session.base import SessionStore as FromBase
+from zeyi.storage.protocols import SessionStore as FromProtocols
+from zeyi.storage.session.base import SessionStore as FromBase
 
 
 def test_all_import_paths_yield_same_protocol() -> None:

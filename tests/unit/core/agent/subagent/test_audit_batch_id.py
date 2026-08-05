@@ -20,15 +20,15 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.subagent import (
+from zeyi.core.agent.subagent import (
     AgentManifest,
     SubAgentRegistry,
     SubAgentTool,
 )
-from unione.core.agent.subagent.executor import SubAgentRunResult
-from unione.core.agent.tools.registry import ToolContext
-from unione.infra.settings import SubAgentSettings
-from unione.models import TextBlock, ToolResult
+from zeyi.core.agent.subagent.executor import SubAgentRunResult
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.infra.settings import SubAgentSettings
+from zeyi.models import TextBlock, ToolResult
 
 
 @dataclass

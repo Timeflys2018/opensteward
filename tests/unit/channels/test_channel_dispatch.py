@@ -5,13 +5,13 @@ from typing import Any
 
 import pytest
 
-from unione.channels.base import InboundMessage
-from unione.channels.feishu.dispatch import dispatch_message
-from unione.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
-from unione.core.agent.runner import AgentRunnerDeps
-from unione.core.agent.tools.registry import ToolRegistry
-from unione.core.hooks import HookRegistry
-from unione.models import AgentRunConfig, Done, ImageBlock
+from zeyi.channels.base import InboundMessage
+from zeyi.channels.feishu.dispatch import dispatch_message
+from zeyi.core.agent.llm import LLMClient, LLMStreamChunk, LLMUsage
+from zeyi.core.agent.runner import AgentRunnerDeps
+from zeyi.core.agent.tools.registry import ToolRegistry
+from zeyi.core.hooks import HookRegistry
+from zeyi.models import AgentRunConfig, Done, ImageBlock
 
 
 class _OneShotLLM(LLMClient):

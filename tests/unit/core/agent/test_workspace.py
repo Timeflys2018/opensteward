@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.tools.workspace import WorkspaceBoundaryError, WorkspaceResolver
-from unione.models import WorkspaceConfig
+from zeyi.core.agent.tools.workspace import WorkspaceBoundaryError, WorkspaceResolver
+from zeyi.models import WorkspaceConfig
 
 
 def test_resolve_default_returns_configured_path(tmp_path: Path) -> None:

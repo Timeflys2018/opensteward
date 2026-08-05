@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 from textwrap import dedent
 
-from unione.skills.discovery import discover_skills
-from unione.skills.eligibility import filter_eligible
-from unione.skills.prompt import build_skills_prompt
+from zeyi.skills.discovery import discover_skills
+from zeyi.skills.eligibility import filter_eligible
+from zeyi.skills.prompt import build_skills_prompt
 
 SKILL_TEMPLATE = dedent("""\
     ---

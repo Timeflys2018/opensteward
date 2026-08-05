@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from unione.models.agent import ImageBlock, TextBlock
-from unione.models.utils import extract_text_from_content
+from zeyi.models.agent import ImageBlock, TextBlock
+from zeyi.models.utils import extract_text_from_content
 
 
 def test_string_content_returned_as_is() -> None:

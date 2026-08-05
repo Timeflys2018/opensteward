@@ -5,12 +5,12 @@ import asyncio
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from unione.channels.session_router import SessionRouter
-from unione.channels.web.auth import create_jwt
-from unione.channels.web.routes import set_web_deps, web_router
-from unione.infra.settings import WebSettings
-from unione.models.session import MessageEntry
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.channels.session_router import SessionRouter
+from zeyi.channels.web.auth import create_jwt
+from zeyi.channels.web.routes import set_web_deps, web_router
+from zeyi.infra.settings import WebSettings
+from zeyi.models.session import MessageEntry
+from zeyi.storage.session.base import InMemorySessionStore
 
 JWT_SECRET = "test-secret"
 

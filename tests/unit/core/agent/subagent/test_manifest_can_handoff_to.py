@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from unione.core.agent.subagent.manifest import AgentManifest
+from zeyi.core.agent.subagent.manifest import AgentManifest
 
 
 def _base(**overrides):

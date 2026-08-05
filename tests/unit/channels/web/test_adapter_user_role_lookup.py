@@ -17,11 +17,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.web.command_adapter import WebCommandAdapter
-from unione.channels.web.websocket import ConnectionState
-from unione.core.commands.registry import CommandRegistry
-from unione.core.commands.spec import ALL_CHANNELS, CommandSpec
-from unione.infra.settings import FeishuSettings, Settings, WebSettings, WebUserConfig
+from zeyi.channels.web.command_adapter import WebCommandAdapter
+from zeyi.channels.web.websocket import ConnectionState
+from zeyi.core.commands.registry import CommandRegistry
+from zeyi.core.commands.spec import ALL_CHANNELS, CommandSpec
+from zeyi.infra.settings import FeishuSettings, Settings, WebSettings, WebUserConfig
 
 
 def _make_state(user_id: str) -> tuple[ConnectionState, AsyncMock]:

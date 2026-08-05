@@ -12,9 +12,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from unione.infra.task_manager import TaskManager
-from unione.integrations.mcp.client_manager import MCPClientManager
-from unione.integrations.mcp.settings import (
+from zeyi.infra.task_manager import TaskManager
+from zeyi.integrations.mcp.client_manager import MCPClientManager
+from zeyi.integrations.mcp.settings import (
     McpSandboxConfig,
     McpServerConfig,
     McpSettings,

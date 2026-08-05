@@ -1,6 +1,6 @@
 """Phase 1 E2E: real-LLM verification of fan-out + reducer + sequential discrimination.
 
-Requires ``UNIONE_LLM_API_KEY`` (auto-skipped otherwise via conftest.py).
+Requires ``ZEYI_LLM_API_KEY`` (auto-skipped otherwise via conftest.py).
 
 These tests verify the **integration of the runtime fan-out path with a real
 LLM** — the only place where Acceptance Criterion 5 ("smoke wall-clock < 1.5×
@@ -21,22 +21,22 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.llm import LLMClient
-from unione.core.agent.subagent import (
+from zeyi.core.agent.llm import LLMClient
+from zeyi.core.agent.subagent import (
     AgentManifest,
     SubAgentExecutor,
     SubAgentRegistry,
     SubAgentTool,
 )
-from unione.core.agent.tools.reduce_subagent_results import (
+from zeyi.core.agent.tools.reduce_subagent_results import (
     ReduceSubAgentResultsTool,
 )
-from unione.core.agent.tools.registry import (
+from zeyi.core.agent.tools.registry import (
     ToolContext,
     ToolRegistry,
     execute_tool_calls,
 )
-from unione.infra.settings import SubAgentSettings
+from zeyi.infra.settings import SubAgentSettings
 
 
 def _make_persona_md(tmp_path: Path, name: str, description: str) -> None:
@@ -159,12 +159,12 @@ async def test_phase1_fanout_audit_batch_id_emitted(
         _build_subagent_call("Say 'three'.", "c3"),
     ]
 
-    with caplog.at_level(logging.INFO, logger="unione.audit.subagent"):
+    with caplog.at_level(logging.INFO, logger="zeyi.audit.subagent"):
         results = await execute_tool_calls(tools, parallel_calls, ctx)
 
     assert len(results) == 3
     audit_records = [
-        r for r in caplog.records if r.name == "unione.audit.subagent"
+        r for r in caplog.records if r.name == "zeyi.audit.subagent"
     ]
     invocation_records = [
         r for r in audit_records if "subagent_invocation" in r.getMessage()

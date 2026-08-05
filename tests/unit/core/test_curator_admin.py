@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 import apsw
 import pytest
 
-from unione.core.curator_admin import (
+from zeyi.core.curator_admin import (
     last_review_timestamp,
     list_archived_sops,
     list_auto_sops,
@@ -17,7 +17,7 @@ from unione.core.curator_admin import (
     preview_graduation,
     restore_sop,
 )
-from unione.storage.memory.jieba_tokenizer import register_jieba_tokenizer
+from zeyi.storage.memory.jieba_tokenizer import register_jieba_tokenizer
 
 _SCHEMA_STATEMENTS = [
     """CREATE TABLE IF NOT EXISTS procedures (

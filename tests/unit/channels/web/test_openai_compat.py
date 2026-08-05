@@ -10,16 +10,16 @@ from unittest.mock import MagicMock, patch
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from unione.channels.session_router import SessionRouter
-from unione.channels.web.auth import create_jwt
-from unione.channels.web.openai_compat import (
+from zeyi.channels.session_router import SessionRouter
+from zeyi.channels.web.auth import create_jwt
+from zeyi.channels.web.openai_compat import (
     _format_openai_usage,
     openai_router,
     set_openai_deps,
 )
-from unione.infra.settings import WebSettings
-from unione.models.agent import Done, TextChunk, ToolCallStart
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.infra.settings import WebSettings
+from zeyi.models.agent import Done, TextChunk, ToolCallStart
+from zeyi.storage.session.base import InMemorySessionStore
 
 JWT_SECRET = "test-secret"
 
@@ -54,12 +54,12 @@ class TestListModels:
         data = resp.json()
         assert data["object"] == "list"
         assert len(data["data"]) >= 1
-        assert data["data"][0]["id"] == "unione-default"
+        assert data["data"][0]["id"] == "zeyi-default"
         assert data["data"][0]["object"] == "model"
 
 
 class TestChatCompletionsNonStreaming:
-    @patch("unione.channels.web.openai_compat.run_agent_stream")
+    @patch("zeyi.channels.web.openai_compat.run_agent_stream")
     def test_returns_openai_format(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 
@@ -115,7 +115,7 @@ class TestChatCompletionsNonStreaming:
 
 
 class TestChatCompletionsStreaming:
-    @patch("unione.channels.web.openai_compat.run_agent_stream")
+    @patch("zeyi.channels.web.openai_compat.run_agent_stream")
     def test_streaming_returns_sse_chunks(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 
@@ -155,7 +155,7 @@ class TestChatCompletionsStreaming:
 
         assert data_lines[-1] == "data: [DONE]"
 
-    @patch("unione.channels.web.openai_compat.run_agent_stream")
+    @patch("zeyi.channels.web.openai_compat.run_agent_stream")
     def test_streaming_skips_non_text_events(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 
@@ -188,7 +188,7 @@ class TestChatCompletionsStreaming:
 
 
 class TestChatCompletionsUserField:
-    @patch("unione.channels.web.openai_compat.run_agent_stream")
+    @patch("zeyi.channels.web.openai_compat.run_agent_stream")
     def test_user_field_ignored_uses_jwt_user(self, mock_stream: MagicMock) -> None:
         app, _ = _make_app()
 

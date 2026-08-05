@@ -1,7 +1,7 @@
 # MCP 服务器（Model Context Protocol）
 
-Unione 支持 Anthropic [Model Context Protocol](https://modelcontextprotocol.io)
-生态。在 `unione.json` 加几行配置即可让 agent 用上
+Zeyi 支持 Anthropic [Model Context Protocol](https://modelcontextprotocol.io)
+生态。在 `zeyi.json` 加几行配置即可让 agent 用上
 `@modelcontextprotocol/server-filesystem`、`@modelcontextprotocol/server-github`
 以及任何 MCP 兼容服务器的工具——和内置工具同等地位，由 Sprint 1 的权限分级
 系统统一管控。
@@ -22,7 +22,7 @@ Unione 支持 Anthropic [Model Context Protocol](https://modelcontextprotocol.io
 }
 ```
 
-重启 Unione。约 5 秒后 agent 即可看到 ~11 个 filesystem 工具
+重启 Zeyi。约 5 秒后 agent 即可看到 ~11 个 filesystem 工具
 （`filesystem:read_file`、`filesystem:write_file`、`filesystem:list_directory` 等）。
 在任意 channel 跑 `/mcp list` 确认。
 
@@ -54,7 +54,7 @@ Unione 支持 Anthropic [Model Context Protocol](https://modelcontextprotocol.io
 |---|---|---|---|
 | `command` | string | 必填 | 启动的可执行文件（`npx` / `uvx` / 完整路径）。 |
 | `args` | string[] | `[]` | 传给 `command` 的参数。 |
-| `env` | object | `{}` | 子进程的环境变量。值可使用 `{env:VAR}` 占位符（从 Unione 进程环境解析）。 |
+| `env` | object | `{}` | 子进程的环境变量。值可使用 `{env:VAR}` 占位符（从 Zeyi 进程环境解析）。 |
 | `transport` | `"stdio"` | `"stdio"` | 传输方式。Sprint 2 仅支持 `stdio`。SSE / streamable-http 计入 Sprint 2.1。 |
 | `enabled` | bool | `true` | 单 server 开关，无需删配置即可禁用。 |
 | `trust_annotations` | bool | `true` | 为 `true` 时，从 MCP 服务器声明的 `ToolAnnotations.readOnlyHint` 推导 `tool_class`。为 `false` 时，无视 server 声明，所有工具一律视为 `tool_class="write"`。 |
@@ -69,8 +69,8 @@ Unione 支持 Anthropic [Model Context Protocol](https://modelcontextprotocol.io
 
 ## 凭证使用 `{env:VAR}` 占位符
 
-把密钥嵌进 `unione.json` 不安全（会被 commit、会泄露）。`env` 字段支持
-`{env:VAR_NAME}` 整字符串占位符，启动时从 Unione 进程环境解析：
+把密钥嵌进 `zeyi.json` 不安全（会被 commit、会泄露）。`env` 字段支持
+`{env:VAR_NAME}` 整字符串占位符，启动时从 Zeyi 进程环境解析：
 
 ```jsonc
 {
@@ -99,7 +99,7 @@ GITHUB_TOKEN=ghp_xxx ./scripts/start.sh
 
 env 变量缺失时，对应 server 标记为 `failed` 且消息清晰：
 `MCP server 'github' failed: env var referenced in 'GITHUB_TOKEN' is not set`。
-其他 server 继续连接，Unione 进程不挂。
+其他 server 继续连接，Zeyi 进程不挂。
 
 ## 与权限分级的集成
 
@@ -145,7 +145,7 @@ forced_tool_class（operator 设置）            # 优先
 
 ## 非阻塞启动
 
-Unione 把 MCP server 连接放进**后台 supervisor task**——FastAPI lifespan
+Zeyi 把 MCP server 连接放进**后台 supervisor task**——FastAPI lifespan
 **不会**为单 server 连接阻塞。`/health` 端点立即 200 OK，body 含 advisory
 `mcp` 字段：
 
@@ -163,10 +163,10 @@ Unione 把 MCP server 连接放进**后台 supervisor task**——FastAPI lifesp
 }
 ```
 
-k8s readiness probe 不应把 MCP 连通性当 gate——MCP server 全挂 Unione 仍然
+k8s readiness probe 不应把 MCP 连通性当 gate——MCP server 全挂 Zeyi 仍然
 存活。完整论证见 `design.md` D7（6 个部署场景 + 6 个 trade-off）。
 
-一个直接后果：Unione 启动后**第一条聊天**可能看到**部分工具集**（如 8 个
+一个直接后果：Zeyi 启动后**第一条聊天**可能看到**部分工具集**（如 8 个
 builtin + 11 个快 server 的工具，慢 server 还没连完）。后续 iteration 自动
 看到新连上的工具。要确定性等待，可以 poll `/health` 直到 `mcp.n_pending == 0`，
 或跑 `/mcp list`。
@@ -212,12 +212,12 @@ builtin + 11 个快 server 的工具，慢 server 还没连完）。后续 itera
 | 症状 | 可能原因 | 修复 |
 |---|---|---|
 | `/mcp list` server `failed`，原因 `connect timeout (30s)` | 首次启动正在下载 npm 包 | 等一下，再 `/mcp restart <name>`。或预热 npm 缓存：`npx @modelcontextprotocol/server-foo --help`。 |
-| `/mcp list` `failed`，原因 `env var referenced in 'X' is not set` | env var 缺失 | 在 Unione 进程环境设置（systemd `EnvironmentFile=`、docker `--env-file`、k8s Secret） |
+| `/mcp list` `failed`，原因 `env var referenced in 'X' is not set` | env var 缺失 | 在 Zeyi 进程环境设置（systemd `EnvironmentFile=`、docker `--env-file`、k8s Secret） |
 | `/mcp list` `failed`，原因含 `tool name collision` | 两个 server 暴露了同名 remote tool | 禁用其中一个（`enabled: false`），或用 `forced_tool_class` 重命名（计入 Sprint 2.1） |
 | Agent 找不到 LLM 调用的 MCP tool | 工具名跟现有 builtin 撞名，或 server 的 tool list 含 `:`（这些会被跳过） | 跑 `/mcp logs <name>` 找 "rejected: tool name contains ':'" |
 | `/mcp restart` 报成功但 `/mcp list` 仍是 failed | Race 窗口：新连接其实又失败了。跑 `/mcp logs <name>`。 | 排查根因；规范的"更安全默认"语义会在 restart 失败时移除 adapter |
 | Web UI approval modal 显示丑陋的 `__`-form 名字（`filesystem__read_file`）而非 `:`-form | Bug：runner 应该把 canonical 名传给 hook | v4 之后不应该出现——发 issue |
-| `/health` `mcp.n_pending=N` 长时间不下降 | 慢 npm registry / 网络抖动 | 等，或 `/mcp restart`。Unione 始终保持可用。 |
+| `/health` `mcp.n_pending=N` 长时间不下降 | 慢 npm registry / 网络抖动 | 等，或 `/mcp restart`。Zeyi 始终保持可用。 |
 
 参见：[权限与工具审批](permissions.md)、[配置参考](configuration.md)、
 [部署指南](deployment.md)。

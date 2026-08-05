@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from unione.core.agent.subagent import AgentManifest
-from unione.core.agent.tools.registry import ToolContext
-from unione.models.agent import SubagentProgressItem
+from zeyi.core.agent.subagent import AgentManifest
+from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.models.agent import SubagentProgressItem
 
 from .test_executor import (
     _CaptureTool,
@@ -28,7 +28,7 @@ from .test_executor import (
     _ctx,
     _llm_tool_call,
 )
-from unione.core.agent.tools.registry import ToolRegistry
+from zeyi.core.agent.tools.registry import ToolRegistry
 
 
 class _RecordingEmitter:

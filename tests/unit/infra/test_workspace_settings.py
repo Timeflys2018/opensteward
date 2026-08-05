@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unione.infra.settings import Settings, WorkspaceSettings
+from zeyi.infra.settings import Settings, WorkspaceSettings
 
 
 def test_workspace_settings_default_backend() -> None:

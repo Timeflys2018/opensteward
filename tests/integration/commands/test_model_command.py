@@ -6,22 +6,22 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from unione.channels.session_router import SessionRouter
-from unione.core.commands.builtin import cmd_model
-from unione.core.commands.context import CommandContext
-from unione.infra.settings import (
+from zeyi.channels.session_router import SessionRouter
+from zeyi.core.commands.builtin import cmd_model
+from zeyi.core.commands.context import CommandContext
+from zeyi.infra.settings import (
     AgentSettings,
     ModelEntry,
     ModelModalities,
     ProviderSettings,
     Settings,
 )
-from unione.models import (
+from zeyi.models import (
     ModelChangeEntry,
     SessionHeader,
     SessionTree,
 )
-from unione.storage.session.base import InMemorySessionStore
+from zeyi.storage.session.base import InMemorySessionStore
 
 
 def _text_only_entry() -> ModelEntry:
@@ -194,7 +194,7 @@ async def test_model_dry_run_state_not_polluted_after_rejection() -> None:
 
 @pytest.mark.asyncio
 async def test_model_runner_three_level_fallback_priority() -> None:
-    from unione.core.agent.runner import RunRequest
+    from zeyi.core.agent.runner import RunRequest
 
     settings = _make_settings_with_models()
     _, _, store = await _make_ctx(agent_settings=settings)

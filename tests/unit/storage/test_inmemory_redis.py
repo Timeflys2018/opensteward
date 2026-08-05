@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from unione.storage.inmemory_redis import InMemoryRedis
+from zeyi.storage.inmemory_redis import InMemoryRedis
 
 
 @pytest.fixture
@@ -120,11 +120,11 @@ class TestInMemoryRedisIntegrationWithComponents:
     async def test_works_with_working_memory_hook(self, r: InMemoryRedis) -> None:
         from pathlib import Path
 
-        from unione.core.agent.hooks.working_memory_hook import WorkingMemoryHook
-        from unione.core.agent.run_control import RunControl
-        from unione.core.agent.tools.registry import ToolContext
-        from unione.core.agent.tools.update_working_memory import UpdateWorkingMemoryTool
-        from unione.core.hooks import PromptBuildContext
+        from zeyi.core.agent.hooks.working_memory_hook import WorkingMemoryHook
+        from zeyi.core.agent.run_control import RunControl
+        from zeyi.core.agent.tools.registry import ToolContext
+        from zeyi.core.agent.tools.update_working_memory import UpdateWorkingMemoryTool
+        from zeyi.core.hooks import PromptBuildContext
 
         hook = WorkingMemoryHook(r)
         ctx = PromptBuildContext(
@@ -150,7 +150,7 @@ class TestInMemoryRedisIntegrationWithComponents:
         assert "deploy v2" in build_result.append
 
     async def test_works_with_curator_state_store(self, r: InMemoryRedis) -> None:
-        from unione.core.curator_state import CuratorStateStore
+        from zeyi.core.curator_state import CuratorStateStore
 
         store = CuratorStateStore(r)
         assert await store.get_last_scan_at() is None

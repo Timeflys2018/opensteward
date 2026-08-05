@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from unione.core.agent.subagent import AgentManifest
-from unione.core.agent.subagent.executor import SubAgentExecutor
-from unione.core.agent.tools.registry import ToolContext, ToolRegistry
-from unione.core.agent.tools.request_handoff import RequestHandoffTool
-from unione.infra.settings import SubAgentSettings
+from zeyi.core.agent.subagent import AgentManifest
+from zeyi.core.agent.subagent.executor import SubAgentExecutor
+from zeyi.core.agent.tools.registry import ToolContext, ToolRegistry
+from zeyi.core.agent.tools.request_handoff import RequestHandoffTool
+from zeyi.infra.settings import SubAgentSettings
 
 
 @dataclass
@@ -216,7 +216,7 @@ class TestExecutorWiresPendingHandoffToMetadata:
     async def test_handoff_in_mixed_batch_still_terminates_loop(
         self, tmp_path: Path
     ) -> None:
-        from unione.core.agent.tools.registry import text_result
+        from zeyi.core.agent.tools.registry import text_result
 
         class _NoOpTool:
             name = "noop"

@@ -6,17 +6,17 @@ SDK client 作为 FastAPI 应用的依赖注入。
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 
-import unione
-from unione.events import Done, ErrorEvent, TextChunk
+import zeyi
+from zeyi.events import Done, ErrorEvent, TextChunk
 
 app = FastAPI()
-client: unione.AsyncUnione | None = None
+client: zeyi.AsyncZeyi | None = None
 
 
 @app.on_event("startup")
 async def startup():
     global client
-    client = unione.AsyncUnione(api_key="sk-xxx", model="gpt-4o")
+    client = zeyi.AsyncZeyi(api_key="sk-xxx", model="gpt-4o")
 
 
 @app.on_event("shutdown")

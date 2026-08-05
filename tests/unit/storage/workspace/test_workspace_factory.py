@@ -5,17 +5,17 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from unione.infra.settings import Settings
-from unione.storage.workspace.factory import create_workspace_store
-from unione.storage.workspace.file import FileWorkspaceStore
-from unione.storage.workspace.redis import RedisWorkspaceStore
+from zeyi.infra.settings import Settings
+from zeyi.storage.workspace.factory import create_workspace_store
+from zeyi.storage.workspace.file import FileWorkspaceStore
+from zeyi.storage.workspace.redis import RedisWorkspaceStore
 
 
-def _settings(backend: str = "file", default: str = "~/.unione/workspace") -> Settings:
+def _settings(backend: str = "file", default: str = "~/.zeyi/workspace") -> Settings:
     return Settings.model_validate(
         {
             "workspaces": {"backend": backend, "default": default},
-            "redis": {"keyPrefix": "unione:"},
+            "redis": {"keyPrefix": "zeyi:"},
         }
     )
 

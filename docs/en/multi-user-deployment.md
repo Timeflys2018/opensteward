@@ -1,14 +1,14 @@
 # Multi-User Deployment
 
-Sprint 3 upgrades Unione's isolation model from "personal/trusted-team only"
+Sprint 3 upgrades Zeyi's isolation model from "personal/trusted-team only"
 (D26) to **configurable multi-user with role + sandbox isolation**. This guide
-covers the operator workflow for running Unione as a shared service.
+covers the operator workflow for running Zeyi as a shared service.
 
 ## Concepts
 
 | Concept | What it controls | Storage |
 |---|---|---|
-| **Role** (`admin` / `member`) | Whether the user can run `/admin user set/list/show` and `/admin sandbox check` | Redis-live (`unione:userprofile:{channel}:{user_id}`) + JSON fallback |
+| **Role** (`admin` / `member`) | Whether the user can run `/admin user set/list/show` and `/admin sandbox check` | Redis-live (`zeyi:userprofile:{channel}:{user_id}`) + JSON fallback |
 | **`tier_default`** | Per-user default of the 4-layer tier resolution chain (per-message > sessionKey > **user** > deployment) | Same as above |
 | **`tools_requiring_approval`** | REPLACES (not unions) the channel default list when set; `[]` means "gate nothing" | Same as above |
 | **`env_allowlist`** | Extra env vars allowed into BashTool subprocess (subject to hardcoded deny floor) | Same as above |
@@ -20,8 +20,8 @@ Web `alice` and Feishu `ou_alice` are **independent profiles**. They live
 under separate Redis keys and JSON arrays:
 
 ```
-unione:userprofile:web:alice
-unione:userprofile:feishu:ou_a1b2c3
+zeyi:userprofile:web:alice
+zeyi:userprofile:feishu:ou_a1b2c3
 ```
 
 Cross-channel mapping (e.g. "this Feishu user IS the Web alice") is on the
