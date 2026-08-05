@@ -24,6 +24,7 @@ interface MessageHistoryEntry {
   id?: string
   timestamp?: string
   tool_calls?: RawToolCall[] | null
+  tool_call_id?: string | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -83,34 +84,64 @@ export function useSessionLoader(token: string | null, wsState: WSState) {
         if (!res.ok) return
         const entries: MessageHistoryEntry[] = await res.json()
         if (!Array.isArray(entries)) return
-        const serverMsgs: Message[] = entries.map((e) => {
-          const toolCalls: ToolCallInfo[] | undefined =
-            e.tool_calls && e.tool_calls.length > 0
-              ? e.tool_calls.map((tc) => ({
-                  id: tc.id,
-                  name: tc.name,
-                  arguments: tc.arguments,
-                  result: tc.result,
-                  status: 'done' as const,
-                }))
+        const serverMsgs: Message[] = []
+        let pendingAssistant: Message | null = null
+
+        for (const e of entries) {
+          if (e.role === 'user') {
+            if (pendingAssistant) {
+              serverMsgs.push(pendingAssistant)
+              pendingAssistant = null
+            }
+            serverMsgs.push({
+              id: e.id ?? `msg_${Math.random().toString(36).slice(2)}`,
+              role: 'user',
+              content: normalizeContent(e.content),
+              timestamp: e.timestamp ? new Date(e.timestamp).getTime() : Date.now(),
+            })
+          } else if (e.role === 'assistant') {
+            if (pendingAssistant) {
+              serverMsgs.push(pendingAssistant)
+            }
+            const toolCalls: ToolCallInfo[] | undefined =
+              e.tool_calls && e.tool_calls.length > 0
+                ? e.tool_calls.map((tc) => ({
+                    id: tc.id,
+                    name: tc.name,
+                    arguments: tc.arguments,
+                    result: tc.result,
+                    status: 'done' as const,
+                  }))
+                : undefined
+            const rawMeta = e.metadata as Record<string, unknown> | null | undefined
+            const metadata: MessageMetadata | undefined = rawMeta?.usage
+              ? {
+                  usage: rawMeta.usage as MessageMetadata['usage'],
+                  model: (rawMeta.model as string | undefined) ?? undefined,
+                  durationMs: (rawMeta.durationMs as number | undefined) ?? undefined,
+                }
               : undefined
-          const rawMeta = e.metadata as Record<string, unknown> | null | undefined
-          const metadata: MessageMetadata | undefined = rawMeta?.usage
-            ? {
-                usage: rawMeta.usage as MessageMetadata['usage'],
-                model: (rawMeta.model as string | undefined) ?? undefined,
-                durationMs: (rawMeta.durationMs as number | undefined) ?? undefined,
+            pendingAssistant = {
+              id: e.id ?? `msg_${Math.random().toString(36).slice(2)}`,
+              role: 'assistant',
+              content: normalizeContent(e.content),
+              timestamp: e.timestamp ? new Date(e.timestamp).getTime() : Date.now(),
+              toolCalls,
+              metadata,
+            }
+          } else if (e.role === 'tool') {
+            if (pendingAssistant && pendingAssistant.toolCalls && e.tool_call_id) {
+              const tc = pendingAssistant.toolCalls.find((t) => t.id === e.tool_call_id)
+              if (tc) {
+                const rawContent = typeof e.content === 'string' ? e.content : ''
+                tc.result = rawContent
               }
-            : undefined
-          return {
-            id: e.id ?? `msg_${Math.random().toString(36).slice(2)}`,
-            role: e.role === 'user' ? 'user' : 'assistant',
-            content: normalizeContent(e.content),
-            timestamp: e.timestamp ? new Date(e.timestamp).getTime() : Date.now(),
-            toolCalls,
-            metadata,
+            }
           }
-        })
+        }
+        if (pendingAssistant) {
+          serverMsgs.push(pendingAssistant)
+        }
         const local = useChatStore.getState().messagesByConv[convId] ?? []
         if (serverMsgs.length === 0 && local.length > 0) return
         setMessages(convId, serverMsgs)
