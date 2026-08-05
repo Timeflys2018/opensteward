@@ -91,3 +91,6 @@ class InMemoryRedis:
     async def expire(self, key: str, ttl: int) -> bool:
         # No-op: in-memory data is process-scoped, TTL not enforced
         return True
+
+    async def ping(self) -> bool:
+        return True

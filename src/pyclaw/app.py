@@ -73,7 +73,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         from pyclaw.infra.settings import StorageSettings
 
         app.state.session_store = create_session_store(
-            StorageSettings(session_backend="memory")
+            StorageSettings(session_backend=session_backend)
         )
     app.state.redis_client = redis_client
 
@@ -113,6 +113,11 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     workspace_store = create_workspace_store(settings, redis_client=redis_client)
     app.state.workspace_store = workspace_store
 
+    if redis_client is None:
+        from pyclaw.storage.inmemory_redis import InMemoryRedis
+
+        redis_client = InMemoryRedis()
+
     memory_store = None
     try:
         from pyclaw.storage.memory.factory import create_memory_store
@@ -127,6 +132,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.exception("failed to create memory_store; agent will run without memory")
         memory_store = None
     app.state.memory_store = memory_store
+    app.state.redis_client = redis_client
 
     mcp_manager = None
     mcp_death_handler = None
@@ -387,14 +393,13 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     ):
         from pyclaw.core.curator import create_curator_loop
 
-        if redis_client is None:
-            from pyclaw.storage.inmemory_redis import InMemoryRedis
+        from pyclaw.storage.inmemory_redis import InMemoryRedis
 
-            if not isinstance(redis_client, InMemoryRedis):
-                logger.warning(
-                    "Curator running without distributed lock (no Redis); "
-                    "do not run multiple workers in this mode."
-                )
+        if isinstance(redis_client, InMemoryRedis):
+            logger.warning(
+                "Curator running without distributed lock (no Redis); "
+                "do not run multiple workers in this mode."
+            )
 
         memory_base_dir = Path(settings.memory.base_dir).expanduser()
         _l1_index = getattr(memory_store, "_l1", None) if memory_store else None
