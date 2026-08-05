@@ -249,6 +249,13 @@
         "trust_annotations": false,
         "forced_tool_class": "write",
         "forced_tier": "approval"
+      },
+      "office-cli": {
+        "command": "officecli",
+        "args": ["mcp"],
+        "trust_annotations": true,
+        "connect_timeout_seconds": 30.0,
+        "call_timeout_seconds": 120.0
       }
     }
   }
