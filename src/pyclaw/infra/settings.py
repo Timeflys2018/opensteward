@@ -25,6 +25,7 @@ def _default_mcp_settings() -> McpSettings:
 CONFIG_SEARCH_PATHS = [
     "pyclaw.json",
     "configs/pyclaw.json",
+    "~/.pyclaw/configs/pyclaw.json",
     "~/.pyclaw/pyclaw.json",
 ]
 
@@ -632,14 +633,42 @@ def find_config_file() -> Path | None:
     return None
 
 
+def _ensure_example_config() -> Path:
+    """Copy bundled example config to ~/.pyclaw/configs/ if not present.
+
+    Returns the path to the example config (either user-local or bundled).
+    """
+    import shutil
+
+    import pyclaw
+
+    pkg_dir = Path(pyclaw.__file__).parent
+    bundled = pkg_dir / "configs" / "pyclaw.example.json"
+
+    if not bundled.is_file():
+        dev_candidate = pkg_dir.parent.parent / "configs" / "pyclaw.example.json"
+        if dev_candidate.is_file():
+            bundled = dev_candidate
+
+    user_example = Path("~/.pyclaw/configs/pyclaw.example.json").expanduser()
+
+    if not user_example.is_file() and bundled.is_file():
+        user_example.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(bundled, user_example)
+
+    return user_example if user_example.is_file() else bundled
+
+
 def load_settings() -> Settings:
     config_file = find_config_file()
     if config_file is None:
+        example_path = _ensure_example_config()
         logging.getLogger("pyclaw.settings").info(
             "No config file found (searched: %s). Using defaults. "
-            "To customize, create a config file or pass config= to AsyncPyClaw(). "
-            "See: https://github.com/Timeflys2018/pyclaw/blob/main/configs/pyclaw.example.json",
+            "To customize, copy the example to ~/.pyclaw/configs/pyclaw.json "
+            "and fill in your API key. Example: %s",
             ", ".join(CONFIG_SEARCH_PATHS),
+            example_path,
         )
         return Settings()
     data = json.loads(config_file.read_text(encoding="utf-8"))
