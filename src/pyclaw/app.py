@@ -36,21 +36,46 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     settings = load_settings()
     redis_client = None
-    lock_manager: RedisLockManager | None = None
+    lock_manager = None
 
-    if settings.storage.session_backend == "redis":
+    redis_enabled = settings.redis.enabled
+    if not redis_enabled and settings.storage.session_backend == "redis":
+        redis_enabled = True
+        logger.info(
+            "session_backend='redis' implicitly enables Redis; "
+            "prefer setting redis.enabled=true explicitly"
+        )
+
+    if redis_enabled:
         redis_client = await get_client(settings.redis)
         lock_manager = RedisLockManager(redis_client, key_prefix=settings.redis.key_prefix)
+    else:
+        from pyclaw.storage.lock.noop import NoOpLockManager
+
+        lock_manager = NoOpLockManager()
+
+    session_backend = settings.storage.session_backend
+    if session_backend == "redis" and redis_client is None:
+        logger.warning(
+            "session_backend='redis' but Redis is disabled; "
+            "falling back to in-memory sessions"
+        )
+        session_backend = "memory"
+
+    if session_backend == "redis":
         app.state.session_store = create_session_store(
             settings.storage,
             redis_client,
             lock_manager,
             ttl_seconds=settings.redis.ttl_seconds,
         )
-        app.state.redis_client = redis_client
     else:
-        app.state.session_store = create_session_store(settings.storage)
-        app.state.redis_client = None
+        from pyclaw.infra.settings import StorageSettings
+
+        app.state.session_store = create_session_store(
+            StorageSettings(session_backend="memory")
+        )
+    app.state.redis_client = redis_client
 
     from pyclaw.sandbox import resolve_sandbox_state
 
@@ -89,19 +114,18 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.workspace_store = workspace_store
 
     memory_store = None
-    if redis_client is not None:
-        try:
-            from pyclaw.storage.memory.factory import create_memory_store
+    try:
+        from pyclaw.storage.memory.factory import create_memory_store
 
-            memory_store = create_memory_store(
-                settings.storage,
-                settings.memory,
-                settings.embedding,
-                redis_client,
-            )
-        except Exception:
-            logger.exception("failed to create memory_store; agent will run without memory")
-            memory_store = None
+        memory_store = create_memory_store(
+            settings.storage,
+            settings.memory,
+            settings.embedding,
+            redis_client,
+        )
+    except Exception:
+        logger.exception("failed to create memory_store; agent will run without memory")
+        memory_store = None
     app.state.memory_store = memory_store
 
     mcp_manager = None
@@ -277,7 +301,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                 category="archive",
                 owner=archive_owner,
             )
-            if redis_client is not None and settings.evolution.enabled:
+            if settings.evolution.enabled:
                 from pyclaw.core.sop_extraction import maybe_spawn_extraction
 
                 await maybe_spawn_extraction(
@@ -359,10 +383,18 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     if (
         settings.evolution.enabled
         and settings.evolution.curator.enabled
-        and redis_client is not None
-        and lock_manager is not None
+        and memory_store is not None
     ):
         from pyclaw.core.curator import create_curator_loop
+
+        if redis_client is None:
+            from pyclaw.storage.inmemory_redis import InMemoryRedis
+
+            if not isinstance(redis_client, InMemoryRedis):
+                logger.warning(
+                    "Curator running without distributed lock (no Redis); "
+                    "do not run multiple workers in this mode."
+                )
 
         memory_base_dir = Path(settings.memory.base_dir).expanduser()
         _l1_index = getattr(memory_store, "_l1", None) if memory_store else None

@@ -71,6 +71,7 @@ def _maybe_warn_legacy_home_dir(
 
 
 class RedisSettings(BaseSettings):
+    enabled: bool = False
     host: str = "localhost"
     port: int = 6379
     password: str | None = None
@@ -407,9 +408,11 @@ class SkillSettings(BaseSettings):
 class BuiltinToolSettings(BaseSettings):
     """Per-tool feature flags for the Tier 2 builtin expansion (Sprint 4').
 
-    All four tools default to enabled except ``fetch_mcp_resource`` which
-    ships disabled (BT-D11): the code path is present and tested, but the
-    tool is not registered with ``ToolRegistry`` until operators light it up.
+    All four tools default to enabled except ``fetch_mcp_resource`` and
+    ``office_read`` which ship disabled: the code path is present and tested,
+    but the tool is not registered with ``ToolRegistry`` until operators light
+    it up. ``office_read`` requires the ``[office]`` extras (MarkItDown + 73 MB
+    ONNX from magika), so it is opt-in.
     """
 
     web_fetch_enabled: bool = Field(default=True, alias="webFetchEnabled")
@@ -417,6 +420,23 @@ class BuiltinToolSettings(BaseSettings):
     glob_enabled: bool = Field(default=True, alias="globEnabled")
     fetch_mcp_resource_enabled: bool = Field(
         default=False, alias="fetchMcpResourceEnabled"
+    )
+    office_read_enabled: bool = Field(default=False, alias="officeReadEnabled")
+
+    model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
+
+
+class OfficeReadSettings(BaseSettings):
+    """Configuration for the in-process ``office_read`` builtin tool.
+
+    Converts .docx/.xlsx/.pptx files to Markdown via MarkItDown. Requires the
+    ``[office]`` extras (``pip install pyclaw[office]``).
+    """
+
+    max_chars: int = Field(default=200_000, gt=0, alias="maxChars")
+    allowed_extensions: list[str] = Field(
+        default_factory=lambda: [".docx", ".xlsx", ".pptx"],
+        alias="allowedExtensions",
     )
 
     model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
@@ -579,6 +599,9 @@ class Settings(BaseSettings):
     )
     web_fetch: WebFetchSettings = Field(
         default_factory=lambda: WebFetchSettings(), alias="webFetch"
+    )
+    office_read: OfficeReadSettings = Field(
+        default_factory=lambda: OfficeReadSettings(), alias="officeRead"
     )
     admin_user_ids: list[str] = Field(default_factory=list)
     # Graceful shutdown timeout in seconds.  Matches the default K8s

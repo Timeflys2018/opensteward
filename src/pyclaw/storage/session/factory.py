@@ -13,11 +13,21 @@ def create_session_store(
     lock_manager: LockManager | None = None,
     *,
     ttl_seconds: int = 604_800,
+    base_dir: str | None = None,
 ) -> SessionStore:
     backend = settings.session_backend
 
     if backend == "memory":
         return InMemorySessionStore()
+
+    if backend == "sqlite":
+        from pathlib import Path
+
+        from pyclaw.storage.session.sqlite import SqliteSessionStore
+
+        session_dir = Path(base_dir or "~/.pyclaw/sessions").expanduser()
+        session_dir.mkdir(parents=True, exist_ok=True)
+        return SqliteSessionStore(session_dir / "sessions.db")
 
     if backend == "redis":
         if redis_client is None or lock_manager is None:

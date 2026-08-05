@@ -69,6 +69,7 @@ async def create_agent_runner_deps(
         settings.builtin_tools,
         settings.web_fetch,
         mcp_manager=mcp_manager,
+        office_read_settings=settings.office_read,
     )
 
     config = AgentRunConfig.model_validate(
@@ -113,21 +114,25 @@ async def create_agent_runner_deps(
         tools.register(MemorizeTool(memory_store, session_store))
         tools.register(ForgetTool(memory_store, session_store))
 
-        if redis_client is not None:
-            from pyclaw.core.agent.hooks.working_memory_hook import WorkingMemoryHook
-            from pyclaw.core.agent.tools.update_working_memory import (
-                UpdateWorkingMemoryTool,
-            )
+        if redis_client is None:
+            from pyclaw.storage.inmemory_redis import InMemoryRedis
 
-            tools.register(UpdateWorkingMemoryTool(redis_client))
-            hooks.register(WorkingMemoryHook(redis_client))
+            redis_client = InMemoryRedis()
+
+        from pyclaw.core.agent.hooks.working_memory_hook import WorkingMemoryHook
+        from pyclaw.core.agent.tools.update_working_memory import (
+            UpdateWorkingMemoryTool,
+        )
+
+        tools.register(UpdateWorkingMemoryTool(redis_client))
+        hooks.register(WorkingMemoryHook(redis_client))
 
         from pyclaw.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
 
         nudge_hook = MemoryNudgeHook(interval=10)
         hooks.register(nudge_hook)
 
-        if redis_client is not None and settings.evolution.enabled:
+        if settings.evolution.enabled:
             from pyclaw.core.agent.hooks.sop_tracker_hook import SopCandidateTracker
 
             hooks.register(

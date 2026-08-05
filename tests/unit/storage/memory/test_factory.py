@@ -26,12 +26,14 @@ def test_unknown_backend_raises_value_error() -> None:
         create_memory_store(storage, memory, embedding)
 
 
-def test_none_redis_client_raises_value_error() -> None:
+def test_none_redis_client_uses_inmemory_l1() -> None:
     from pyclaw.storage.memory.factory import create_memory_store
+    from pyclaw.storage.memory.inmemory_l1 import InMemoryL1Index
 
     storage, memory, embedding = _make_settings()
-    with pytest.raises(ValueError, match="requires a Redis client"):
-        create_memory_store(storage, memory, embedding, redis_client=None)
+    result = create_memory_store(storage, memory, embedding, redis_client=None)
+    assert result is not None
+    assert isinstance(result._l1, InMemoryL1Index)
 
 
 def test_sqlite_backend_creates_composite() -> None:

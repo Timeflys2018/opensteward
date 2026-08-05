@@ -32,10 +32,10 @@ async def test_memorize_registered_with_memory_store_only() -> None:
     )
 
     assert "memorize" in deps.tools
-    assert "update_working_memory" not in deps.tools
+    assert "update_working_memory" in deps.tools
 
     hook_types = {type(h) for h in deps.hooks.hooks()}
-    assert WorkingMemoryHook not in hook_types
+    assert WorkingMemoryHook in hook_types
     assert MemoryNudgeHook in hook_types
 
 
