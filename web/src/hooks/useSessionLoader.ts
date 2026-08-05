@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useSessionStore } from '../stores/session'
 import { useChatStore } from '../stores/chat'
-import type { ContentBlock, Conversation, Message, WSState } from '../types'
+import type { ContentBlock, Conversation, Message, ToolCallInfo, WSState } from '../types'
 
 interface SessionListResponse {
   id: string
@@ -11,11 +11,19 @@ interface SessionListResponse {
   last_interaction_at?: string | null
 }
 
+interface RawToolCall {
+  id: string
+  name: string
+  arguments: Record<string, unknown>
+  result?: string
+}
+
 interface MessageHistoryEntry {
   role: string
   content?: string | ContentBlock[]
   id?: string
   timestamp?: string
+  tool_calls?: RawToolCall[] | null
 }
 
 function normalizeContent(raw: unknown): string | ContentBlock[] {
@@ -74,12 +82,25 @@ export function useSessionLoader(token: string | null, wsState: WSState) {
         if (!res.ok) return
         const entries: MessageHistoryEntry[] = await res.json()
         if (!Array.isArray(entries)) return
-        const serverMsgs: Message[] = entries.map((e) => ({
-          id: e.id ?? `msg_${Math.random().toString(36).slice(2)}`,
-          role: e.role === 'user' ? 'user' : 'assistant',
-          content: normalizeContent(e.content),
-          timestamp: e.timestamp ? new Date(e.timestamp).getTime() : Date.now(),
-        }))
+        const serverMsgs: Message[] = entries.map((e) => {
+          const toolCalls: ToolCallInfo[] | undefined =
+            e.tool_calls && e.tool_calls.length > 0
+              ? e.tool_calls.map((tc) => ({
+                  id: tc.id,
+                  name: tc.name,
+                  arguments: tc.arguments,
+                  result: tc.result,
+                  status: 'done' as const,
+                }))
+              : undefined
+          return {
+            id: e.id ?? `msg_${Math.random().toString(36).slice(2)}`,
+            role: e.role === 'user' ? 'user' : 'assistant',
+            content: normalizeContent(e.content),
+            timestamp: e.timestamp ? new Date(e.timestamp).getTime() : Date.now(),
+            toolCalls,
+          }
+        })
         const local = useChatStore.getState().messagesByConv[convId] ?? []
         if (serverMsgs.length === 0 && local.length > 0) return
         setMessages(convId, serverMsgs)

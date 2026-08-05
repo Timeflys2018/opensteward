@@ -191,6 +191,7 @@ async def get_messages(
             "role": e.role,
             "content": e.content,
             "timestamp": e.timestamp,
+            "tool_calls": e.tool_calls,
         }
         for e in page
     ]
