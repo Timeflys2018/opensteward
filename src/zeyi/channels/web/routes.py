@@ -102,6 +102,41 @@ async def get_web_settings(request: Request) -> WebSettingsResponse:
     )
 
 
+@web_router.get("/models")
+async def get_models(
+    request: Request,
+    session_id: str | None = None,
+    user_id: str = Depends(get_current_user),
+) -> dict:
+    from zeyi.core.commands._helpers import list_available_models
+
+    web_deps = getattr(request.app.state, "web_deps", None)
+    agent_settings = getattr(web_deps, "agent_settings", None) if web_deps else None
+    available = list_available_models(agent_settings) if agent_settings else {}
+
+    current = None
+    if session_id:
+        try:
+            tree = await _load_and_verify(session_id, user_id)
+            current = tree.header.model_override if tree else None
+        except HTTPException:
+            pass
+    if current is None and web_deps:
+        runner_deps = getattr(web_deps, "runner_deps", None)
+        current = getattr(runner_deps.llm, "default_model", None) if runner_deps else None
+
+    models_flat: list[str] = []
+    for provider, mids in sorted(available.items()):
+        for mid in mids:
+            models_flat.append(mid)
+
+    return {
+        "current": current,
+        "available": models_flat,
+        "grouped": dict(sorted(available.items())),
+    }
+
+
 async def _load_and_verify(session_id: str, user_id: str) -> SessionTree:
     store = _get_store()
     tree = await store.load(session_id)
@@ -213,6 +248,7 @@ async def delete_session(
 
 class PatchSessionRequest(BaseModel):
     title: str | None = None
+    model: str | None = None
 
 
 @web_router.patch("/sessions/{session_id}")
@@ -228,6 +264,9 @@ async def patch_session(
         if len(title) > 200:
             raise HTTPException(status_code=400, detail="Title too long (max 200 chars)")
         tree.header.title = title or None
+        await store.save_header(tree)
+    if body.model is not None:
+        tree.header.model_override = body.model or None
         await store.save_header(tree)
     return {
         "id": tree.header.id,

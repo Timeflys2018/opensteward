@@ -18,6 +18,7 @@ import {
   Shield,
   Zap,
   ChevronDown,
+  Cpu,
 } from 'lucide-react'
 import type { ImageBlock, Message } from '../types'
 import { isProtocolOp } from '../protocol'
@@ -31,6 +32,8 @@ import {
   MAX_IMAGES_PER_MESSAGE,
 } from '../lib/image'
 import { usePermissionStore, type PermissionTier } from '../stores'
+import { useAuth } from '../context/AuthContext'
+import { useSessionStore } from '../stores/session'
 
 const TIER_OPTIONS: ReadonlyArray<{
   tier: PermissionTier
@@ -142,6 +145,120 @@ function PermissionTierDropdown() {
                   {selected && (
                     <span className="ml-auto text-[10px] opacity-60">●</span>
                   )}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function ModelSelector() {
+  const { token } = useAuth()
+  const activeConvId = useSessionStore((s) => s.activeConvId)
+  const [models, setModels] = useState<string[]>([])
+  const [current, setCurrent] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const wrapperRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!token || !activeConvId) return
+    let cancelled = false
+    fetch(`/api/models?session_id=${encodeURIComponent(activeConvId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return
+        setModels(data.available ?? [])
+        setCurrent(data.current ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [token, activeConvId])
+
+  useEffect(() => {
+    if (!open) return
+    function onDoc(e: MouseEvent) {
+      const t = e.target
+      if (!(t instanceof Node)) return
+      if (wrapperRef.current && !wrapperRef.current.contains(t)) setOpen(false)
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const switchModel = async (model: string) => {
+    if (!token || !activeConvId) return
+    setOpen(false)
+    setCurrent(model)
+    try {
+      await fetch(`/api/sessions/${encodeURIComponent(activeConvId)}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model }),
+      })
+    } catch {}
+  }
+
+  const display = current ?? 'default'
+  const shortName = display.includes('/') ? display.split('/').slice(-2).join('/') : display
+
+  return (
+    <div ref={wrapperRef} className="relative" data-testid="model-selector">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1.5 px-2 py-1 rounded-md border border-[var(--c-border)]
+                   bg-[var(--c-surface)] hover:bg-[var(--c-bg)] text-[11px] cursor-pointer
+                   transition-colors text-[var(--c-text-secondary)]"
+        title={`Model: ${display}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        <Cpu size={12} />
+        <span className="font-medium max-w-[120px] truncate">{shortName}</span>
+        <ChevronDown size={11} className="opacity-60" />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label="Model"
+          className="absolute bottom-full left-0 mb-1 min-w-[200px] max-h-[240px] overflow-y-auto z-20
+                     bg-[var(--c-surface)] border border-[var(--c-border)] rounded-md
+                     shadow-lg"
+        >
+          {models.length === 0 && (
+            <li className="px-3 py-2 text-[11px] text-[var(--c-text-secondary)]">
+              No models configured
+            </li>
+          )}
+          {models.map((m) => {
+            const selected = m === current
+            const sn = m.includes('/') ? m.split('/').slice(-2).join('/') : m
+            return (
+              <li key={m} role="option" aria-selected={selected}>
+                <button
+                  type="button"
+                  onClick={() => switchModel(m)}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-[12px]
+                              hover:bg-[var(--c-bg)] cursor-pointer text-left
+                              ${selected ? 'bg-[var(--c-bg)] font-medium text-[var(--c-accent)]' : 'text-[var(--c-text)]'}`}
+                >
+                  <span className="truncate">{sn}</span>
+                  {selected && <span className="ml-auto text-[10px] opacity-60">●</span>}
                 </button>
               </li>
             )
@@ -538,7 +655,10 @@ export default function ChatArea({
             />
 
             <div className="flex items-center justify-between px-2 pb-2">
-              <PermissionTierDropdown />
+              <div className="flex items-center gap-2">
+                <PermissionTierDropdown />
+                <ModelSelector />
+              </div>
 
               <input
                 ref={fileInputRef}
