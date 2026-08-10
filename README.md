@@ -92,30 +92,53 @@ OpenClaw 是一个优秀的多通道 AI 助手 — 但它的 TypeScript 单体�
 
 > **超出 2 分钟上手范围？** 跳到 [§ 配置 & 部署](#️-配置--部署) 查阅完整指南：本地 dev、单实例 Docker、3-worker active-active、多用户隔离、沙箱、MCP 服务器、工具审批。
 
-### 作为飞书机器人 — 2 分钟
-
-```bash
-git clone https://github.com/Timeflys2018/zeyi.git && cd zeyi
-python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-
-# 在 configs/zeyi.json 配置飞书 App 凭证
-./scripts/start.sh
-```
-
-> 📖 **更多**：完整 `zeyi.json` schema 见 [配置参考](./docs/zh/configuration.md), 或直接复制 [`configs/zeyi.example.json`](./configs/zeyi.example.json)。生产单实例部署：[部署指南 § 单 Docker](./docs/zh/deployment.md)。
-
 ### 作为 Web Agent — 2 分钟
 
 ```bash
-./scripts/start.sh                # 启动后端 + 自动构建 React 前端
-open http://localhost:8000        # 登录（默认 admin / changeme）
+pip install zeyi -i https://pypi.org/simple/
+export OPENAI_API_KEY=sk-xxx          # 或在 zeyi.json 里配
+zeyi                                  # 启动后端 + Web UI
+open http://localhost:8000            # 登录（默认 admin / changeme）
 ```
 
-Web 渠道开箱即用：流式聊天（含执行轨迹面板：工具调用 + 记忆命中 + token 用量） · 多模态输入（粘贴 / 拖拽 / 选择图片） · `⌘K` 命令面板 · 全局快捷键 · 会话重命名 + 删除 · 双主题（明暗） · 工具审批 UI · OpenAI 兼容 API（可对接第三方客户端）。
+> 端口被占？`zeyi --port 8001`。查看版本？`zeyi --version`。
 
-> 📖 **更多**：调整三档权限模型（`read-only` / `approval` / `yolo`）见 [权限指南](./docs/zh/permissions.md)。挂 MCP 服务器（GitHub、filesystem 等）见 [MCP 指南](./docs/zh/mcp.md)。多用户团队部署 + per-user tier 隔离见 [多用户部署](./docs/zh/multi-user-deployment.md)。
+Web 渠道开箱即用：流式聊天（含执行轨迹面板：工具调用 + 记忆命中 + token 用量） · 多模态输入（粘贴 / 拖拽 / 选择图片） · `⌘K` 命令面板 · 全局快捷键 · 会话重命名 + 删除 · 双主题（明暗） · 工具审批 UI · 模型选择器 · OpenAI 兼容 API（可对接第三方客户端）。
+
+> 📖 **更多**：调整三档权限模型（`read-only` / `approval` / `yolo`）见 [权限指南](./docs/zh/permissions.md)。挂 MCP 服务器（GitHub、filesystem 等）见 [MCP 指南](./docs/zh/mcp.md)。多用户团队部署 + per-user tier 隔离见 [多用户部署](./docs/zh/multi-user-deployment.md)。完整安装指南见 [安装使用指南](./docs/zh/installation-guide.md)。
+
+### 作为飞书机器人 — 2 分钟
+
+```bash
+pip install "zeyi[feishu]" -i https://pypi.org/simple/
+
+# 配置飞书 App 凭证
+mkdir -p ~/.zeyi/configs
+cat > ~/.zeyi/configs/zeyi.json << 'EOF'
+{
+  "agent": {
+    "providers": { "openai": { "apiKey": "sk-xxx" } }
+  },
+  "channels": {
+    "feishu": {
+      "enabled": true,
+      "appId": "cli_你的App-ID",
+      "appSecret": "你的App-Secret"
+    }
+  }
+}
+EOF
+
+zeyi
+```
+
+> 📖 **更多**：群聊 session 隔离（`chat` 群共享 / `user` 用户隔离 / `thread` 话题隔离）在 `channels.feishu.sessionScope` 配置。完整 `zeyi.json` schema 见 [配置参考](./docs/zh/configuration.md)。
 
 ### 作为库使用（SDK）
+
+```bash
+pip install zeyi -i https://pypi.org/simple/
+```
 
 ```python
 import zeyi
