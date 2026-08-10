@@ -95,7 +95,7 @@ OpenClaw 是一个优秀的多通道 AI 助手 — 但它的 TypeScript 单体�
 ### 作为 Web Agent — 2 分钟
 
 ```bash
-pip install zeyi -i https://pypi.org/simple/
+pip install zeyi
 export OPENAI_API_KEY=sk-xxx          # 或在 zeyi.json 里配
 zeyi                                  # 启动后端 + Web UI
 open http://localhost:8000            # 登录（默认 admin / changeme）
@@ -110,7 +110,7 @@ Web 渠道开箱即用：流式聊天（含执行轨迹面板：工具调用 + �
 ### 作为飞书机器人 — 2 分钟
 
 ```bash
-pip install "zeyi[feishu]" -i https://pypi.org/simple/
+pip install "zeyi[feishu]"
 
 # 配置飞书 App 凭证
 mkdir -p ~/.zeyi/configs
@@ -137,7 +137,7 @@ zeyi
 ### 作为库使用（SDK）
 
 ```bash
-pip install zeyi -i https://pypi.org/simple/
+pip install zeyi
 ```
 
 ```python

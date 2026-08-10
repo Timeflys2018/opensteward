@@ -20,7 +20,7 @@
 
 ```bash
 # 阿里云镜像可能未同步，建议用官方源
-pip install zeyi -i https://pypi.org/simple/
+pip install zeyi
 ```
 
 装完后自带完整 Web UI（React SPA 打包在 wheel 里）。
@@ -392,7 +392,7 @@ docker run -d \
 
 ### Q: `pip install zeyi` 报 `No matching distribution found`
 
-阿里云镜像可能未同步。用官方源：`pip install zeyi -i https://pypi.org/simple/`
+阿里云镜像可能未同步。用官方源：`pip install zeyi`
 
 ### Q: 安装时卡在 `litellm` 的 `Preparing metadata`
 
@@ -406,7 +406,7 @@ pip install zeyi --prefer-binary -i https://pypi.org/simple/
 
 ```bash
 pip install litellm -i https://pypi.org/simple/
-pip install zeyi -i https://pypi.org/simple/
+pip install zeyi
 ```
 
 ### Q: `zeyi` 命令启动后 `ModuleNotFoundError: No module named 'redis'`
@@ -453,7 +453,7 @@ zeyi -V
 ### Q: 如何升级
 
 ```bash
-pip install --upgrade zeyi -i https://pypi.org/simple/
+pip install --upgrade zeyi
 ```
 
 ---
