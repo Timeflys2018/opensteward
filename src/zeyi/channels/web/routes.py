@@ -142,7 +142,8 @@ async def _load_and_verify(session_id: str, user_id: str) -> SessionTree:
     tree = await store.load(session_id)
     if tree is None:
         raise HTTPException(status_code=404, detail="Session not found")
-    if not tree.header.session_key.startswith(f"web:{user_id}"):
+    key = tree.header.session_key
+    if key != f"web:{user_id}" and not key.startswith(f"web:{user_id}:"):
         raise HTTPException(status_code=403, detail="Access denied")
     return tree
 

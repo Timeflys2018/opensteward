@@ -102,6 +102,7 @@ class AgentRunnerDeps:
     workspace_store: WorkspaceStore | None = field(default=None)
     skill_provider: SkillProvider | None = field(default=None)
     persona: PersonaParts | None = field(default=None)
+    owner: Any = field(default=None)
     memory_store: Any = field(default=None)
     tool_approval_hook: ToolApprovalHook | None = field(default=None)
     task_manager: TaskManager | None = field(default=None)

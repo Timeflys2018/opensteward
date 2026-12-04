@@ -17,6 +17,7 @@ from zeyi.core.agent.system_prompt import PersonaParts
 from zeyi.infra.redis import close_client, get_client, ping
 from zeyi.infra.settings import Settings, load_settings
 from zeyi.infra.task_manager import TaskManager
+from zeyi.memory_scope import resolve_owner
 from zeyi.storage.lock.redis import RedisLockManager
 from zeyi.storage.protocols import SessionStore
 from zeyi.storage.session.factory import create_session_store
@@ -47,6 +48,12 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s")
 
     settings = app.state.settings
+    owner = resolve_owner(
+        web_user_ids=settings.owner.web_user_ids or None,
+        configured_web_users=[u.id for u in settings.channels.web.users],
+        identity=settings.owner.identity,
+    )
+    app.state.owner = owner
     redis_client = None
     lock_manager = None
 
@@ -175,6 +182,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         persona=extensions.persona,
         skill_provider=extensions.skill_provider,
         tool_registrar=extensions.tool_registrar,
+        owner=owner,
     )
     app.state.runner_deps = runner_deps
 
@@ -318,7 +326,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             archive_owner = old_session_id.split(":s:", 1)[0] if ":s:" in old_session_id else None
             task_manager.spawn(
                 f"archive:{old_session_id}",
-                archive_session_background(memory_store, app.state.session_store, old_session_id),
+                archive_session_background(
+                    memory_store, app.state.session_store, old_session_id, owner=owner
+                ),
                 category="archive",
                 owner=archive_owner,
             )
@@ -334,6 +344,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                     session_id=old_session_id,
                     settings=settings.evolution,
                     nudge_hook=web_nudge_hook,
+                    owner=owner,
                 )
 
         # TODO: Web channel does not currently support idle-reset session rotation.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from zeyi.core.commands.context import CommandContext
+from zeyi.memory_scope import OwnerSpec, memory_scope_of
 from zeyi.storage.memory.base import MemoryEntry
 from zeyi.storage.memory.inspection import (
     list_for_user,
@@ -16,6 +17,26 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_LIMIT = 50
 _PREVIEW_CHARS = 120
+
+
+def memory_command_key(ctx: CommandContext) -> tuple[str | None, str | None]:
+    """(键, 拒绝原因)。键为 ``None`` 表示本会话不能使用记忆命令。
+
+    三档分流：所有者读个人键；非所有者账号拒绝；作用域未覆盖的渠道（飞书等）
+    维持改动前的行为——用会话自己的键原样查。
+    """
+    owner = getattr(ctx.deps, "owner", None)
+    if not isinstance(owner, OwnerSpec):
+        return ctx.session_key, None
+    try:
+        scope = memory_scope_of(ctx.session_id, owner=owner)
+    except (TypeError, ValueError):
+        return ctx.session_key, None
+    if scope.kind == "guest":
+        return None, "❌ 非所有者账号不能查看个人记忆；本会话的记忆是隔离的"
+    if scope.kind == "legacy":
+        return ctx.session_key, None
+    return scope.key, None
 
 
 def _format_ts(ts: float | None) -> str:
@@ -94,8 +115,13 @@ async def _cmd_memory_list(rest: list[str], ctx: CommandContext) -> None:
     kind = _parse_kind(rest)
     limit = _parse_limit(rest)
 
+    key, refusal = memory_command_key(ctx)
+    if key is None:
+        await ctx.reply(refusal or "❌ 当前会话不能查看记忆")
+        return
+
     try:
-        entries = await list_for_user(ctx.memory_store, ctx.session_key, kind=kind, limit=limit)
+        entries = await list_for_user(ctx.memory_store, key, kind=kind, limit=limit)
     except ValueError as exc:
         await ctx.reply(f"❌ {exc}")
         return
@@ -121,8 +147,13 @@ async def _cmd_memory_search(rest: list[str], ctx: CommandContext) -> None:
         await ctx.reply("用法: /memory search <query>")
         return
 
+    key, refusal = memory_command_key(ctx)
+    if key is None:
+        await ctx.reply(refusal or "❌ 当前会话不能查看记忆")
+        return
+
     try:
-        entries = await search_for_user(ctx.memory_store, ctx.session_key, query)
+        entries = await search_for_user(ctx.memory_store, key, query)
     except ValueError as exc:
         await ctx.reply(f"❌ {exc}")
         return
@@ -143,8 +174,13 @@ async def _cmd_memory_stats(ctx: CommandContext) -> None:
         await ctx.reply("❌ Memory store 未初始化（可能是配置问题）")
         return
 
+    key, refusal = memory_command_key(ctx)
+    if key is None:
+        await ctx.reply(refusal or "❌ 当前会话不能查看记忆")
+        return
+
     try:
-        stats = await stats_for_user(ctx.memory_store, ctx.session_key)
+        stats = await stats_for_user(ctx.memory_store, key)
     except ValueError as exc:
         await ctx.reply(f"❌ {exc}")
         return

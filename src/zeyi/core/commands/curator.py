@@ -8,6 +8,7 @@ from typing import Any
 
 from zeyi.core.commands._helpers import check_idle
 from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.memory import memory_command_key
 from zeyi.core.curator_admin import (
     ArchivedSopRow,
     SopRow,
@@ -87,7 +88,10 @@ async def _cmd_curator_list(rest: list[str], ctx: CommandContext) -> None:
         await ctx.reply("❌ Settings 未注入")
         return
 
-    session_key = ctx.session_key
+    session_key, refusal = memory_command_key(ctx)
+    if session_key is None:
+        await ctx.reply(refusal or "❌ 当前会话不能查看 SOP")
+        return
 
     if "--auto" in rest:
         rows = list_auto_sops(settings, session_key=session_key)
@@ -131,7 +135,12 @@ async def _cmd_curator_preview(ctx: CommandContext) -> None:
         await ctx.reply("❌ Settings 未注入")
         return
 
-    rows = preview_graduation(settings, session_key=ctx.session_key)
+    session_key, refusal = memory_command_key(ctx)
+    if session_key is None:
+        await ctx.reply(refusal or "❌ 当前会话不能查看 SOP")
+        return
+
+    rows = preview_graduation(settings, session_key=session_key)
     if not rows:
         await ctx.reply("📭 当前会话无符合毕业条件的 SOP")
         return
@@ -157,14 +166,19 @@ async def _cmd_curator_restore(rest: list[str], ctx: CommandContext) -> None:
     entry_id = rest[0]
     confirm = "--confirm" in rest[1:]
 
+    scope_key, refusal = memory_command_key(ctx)
+    if scope_key is None:
+        await ctx.reply(refusal or "❌ 当前会话不能操作 SOP")
+        return
+
     if not confirm:
         await ctx.reply(
-            f"将恢复 archived entry `{entry_id}` (session_key={ctx.session_key})；"
+            f"将恢复 archived entry `{entry_id}` (session_key={scope_key})；"
             f"用 `/curator restore {entry_id} --confirm` 执行"
         )
         return
 
-    result = restore_sop(entry_id, settings, session_key=ctx.session_key)
+    result = restore_sop(entry_id, settings, session_key=scope_key)
     if result.count == 0:
         await ctx.reply(f"❌ 未找到归档条目: `{entry_id}` (当前会话 scope)")
         return

@@ -19,6 +19,7 @@ from zeyi.core.agent.compaction import (
     strip_tool_result_details,
     summarize_in_stages,
 )
+from zeyi.memory_scope import OwnerSpec, scope_key_for
 from zeyi.models import AssembleResult, CompactResult
 from zeyi.storage.workspace.base import WorkspaceStore
 
@@ -80,6 +81,7 @@ class DefaultContextEngine:
         bootstrap_files: list[str] | None = None,
         memory_store: Any = None,
         memory_settings: Any = None,
+        owner: OwnerSpec | None = None,
     ) -> None:
         self._threshold = threshold
         self._keep_recent_tokens = keep_recent_tokens
@@ -99,10 +101,10 @@ class DefaultContextEngine:
 
             memory_settings = MemorySettings()
         self._memory_settings = memory_settings
+        self._owner = owner
 
     def _derive_session_key(self, session_id: str) -> str:
-        idx = session_id.find(":s:")
-        return session_id[:idx] if idx != -1 else session_id
+        return scope_key_for(session_id, self._owner)
 
     async def get_bootstrap(self, session_id: str) -> str | None:
         if self._workspace_store is None:

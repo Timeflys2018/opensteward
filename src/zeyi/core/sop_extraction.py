@@ -20,6 +20,7 @@ import jieba
 
 from zeyi.core.agent.llm import LLMClient
 from zeyi.infra.settings import EvolutionSettings
+from zeyi.memory_scope import OwnerSpec, scope_key_for
 from zeyi.models import MessageEntry, SessionTree
 from zeyi.storage.memory.base import MemoryEntry, MemoryStore
 from zeyi.storage.protocols import SessionStore
@@ -406,6 +407,8 @@ async def extract_sop_background(
     llm_client: LLMClient,
     session_id: str,
     settings: EvolutionSettings,
+    *,
+    owner: OwnerSpec | None = None,
 ) -> ExtractionResult:
     """Background SOP extraction triggered at session boundaries.
 
@@ -489,7 +492,7 @@ async def extract_sop_background(
             await _cleanup(redis_client, candidates_key)
             return result
 
-        session_key = _derive_session_key(session_id)
+        session_key = scope_key_for(session_id, owner)
         threshold = getattr(settings, "dedup_overlap_threshold", 0.6)
         for sop in sops[:max_sops]:
             is_valid, reason = _validate_sop(
@@ -563,6 +566,7 @@ async def maybe_spawn_extraction(
     settings: Any,  # noqa: ANN401
     min_tool_calls: int | None = None,
     nudge_hook: Any = None,  # noqa: ANN401
+    owner: OwnerSpec | None = None,
 ) -> bool:
     """Conditionally spawn extract_sop_background with SETNX distributed lock.
 
@@ -630,6 +634,7 @@ async def maybe_spawn_extraction(
         settings,
         nudge_hook,
         lock_key,
+        owner,
     )
     try:
         task_manager.spawn(
@@ -657,6 +662,7 @@ async def extract_sops_sync(
     settings: Any,  # noqa: ANN401
     min_tool_calls: int | None = None,
     nudge_hook: Any = None,  # noqa: ANN401
+    owner: OwnerSpec | None = None,
 ) -> ExtractionResult:
     """Run SOP extraction synchronously and return its outcome.
 
@@ -735,6 +741,7 @@ async def extract_sops_sync(
             llm_client,
             session_id,
             settings,
+            owner=owner,
         )
         if nudge_hook is not None:
             try:
@@ -758,6 +765,7 @@ async def _extract_then_reset(
     settings: Any,  # noqa: ANN401
     nudge_hook: Any,  # noqa: ANN401
     lock_key: str,
+    owner: OwnerSpec | None = None,
 ) -> None:
     """Run extraction, reset nudge counter, release distributed lock."""
     try:
@@ -768,6 +776,7 @@ async def _extract_then_reset(
             llm_client,
             session_id,
             settings,
+            owner=owner,
         )
         if nudge_hook is not None:
             try:

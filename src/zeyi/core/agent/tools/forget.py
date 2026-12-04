@@ -6,6 +6,7 @@ import asyncio
 from typing import Any
 
 from zeyi.core.agent.tools.registry import ToolContext, error_result, text_result
+from zeyi.memory_scope import OwnerSpec, scope_key_for
 from zeyi.models import MessageEntry, ToolResult
 from zeyi.storage.memory.base import MemoryStore
 from zeyi.storage.protocols import SessionStore
@@ -35,9 +36,16 @@ class ForgetTool:
     side_effect = True
     tool_class = "write"
 
-    def __init__(self, memory_store: MemoryStore, session_store: SessionStore) -> None:
+    def __init__(
+        self,
+        memory_store: MemoryStore,
+        session_store: SessionStore,
+        *,
+        owner: OwnerSpec | None = None,
+    ) -> None:
         self._memory_store = memory_store
         self._session_store = session_store
+        self._owner = owner
 
     async def execute(self, args: dict[str, Any], context: ToolContext) -> ToolResult:
         call_id = args.get("_call_id", "")
@@ -65,7 +73,7 @@ class ForgetTool:
                 "forget: 需要先在当前 session 成功执行过至少一次工具",
             )
 
-        session_key = _derive_session_key(context.session_id)
+        session_key = scope_key_for(context.session_id, self._owner)
         full_id, content_preview = await self._resolve_entry_id(session_key, entry_id)
         if full_id is None:
             return error_result(call_id, content_preview)

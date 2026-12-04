@@ -583,6 +583,19 @@ class SubAgentSettings(BaseSettings):
         )
 
 
+class OwnerSettings(BaseSettings):
+    """谁是"这个人"。
+
+    留空 ``web_user_ids`` 时取唯一配置的网页账号；配了多个却不指定所有者，
+    启动时拒绝而不是猜。
+    """
+
+    identity: str = "me"
+    web_user_ids: list[str] = Field(default_factory=list, alias="webUserIds")
+
+    model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
+
+
 class Settings(BaseSettings):
     server: ServerSettings = Field(default_factory=lambda: ServerSettings())
     redis: RedisSettings = Field(default_factory=lambda: RedisSettings())
@@ -609,6 +622,7 @@ class Settings(BaseSettings):
         default_factory=lambda: OfficeReadSettings(), alias="officeRead"
     )
     admin_user_ids: list[str] = Field(default_factory=list)
+    owner: OwnerSettings = Field(default_factory=lambda: OwnerSettings())
     # Graceful shutdown timeout in seconds.  Matches the default K8s
     # SIGTERM→SIGKILL window (30 s) so that TaskManager drain completes
     # before the orchestrator force-kills the process.

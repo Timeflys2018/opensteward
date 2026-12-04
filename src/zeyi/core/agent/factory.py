@@ -17,6 +17,7 @@ from zeyi.core.context_engine import DefaultContextEngine
 from zeyi.core.hooks import HookRegistry, SkillProvider, ToolApprovalHook
 from zeyi.infra.settings import Settings
 from zeyi.infra.task_manager import TaskManager
+from zeyi.memory_scope import OwnerSpec
 from zeyi.models import AgentRunConfig, WorkspaceConfig
 from zeyi.storage.memory.base import MemoryStore
 from zeyi.storage.protocols import SessionStore
@@ -48,6 +49,7 @@ async def create_agent_runner_deps(
     persona: PersonaParts | None = None,
     skill_provider: SkillProvider | None = None,
     tool_registrar: Callable[[ToolRegistry, AgentRunnerDeps], None] | None = None,
+    owner: OwnerSpec | None = None,
 ) -> AgentRunnerDeps:
     llm = LLMClient(
         default_model=settings.agent.default_model,
@@ -109,6 +111,7 @@ async def create_agent_runner_deps(
         bootstrap_files=bootstrap_files,
         memory_store=memory_store,
         memory_settings=settings.memory,
+        owner=owner,
     )
 
     if skill_provider is None:
@@ -129,8 +132,8 @@ async def create_agent_runner_deps(
         from zeyi.core.agent.tools.forget import ForgetTool
         from zeyi.core.agent.tools.memorize import MemorizeTool
 
-        tools.register(MemorizeTool(memory_store, session_store))
-        tools.register(ForgetTool(memory_store, session_store))
+        tools.register(MemorizeTool(memory_store, session_store, owner=owner))
+        tools.register(ForgetTool(memory_store, session_store, owner=owner))
 
         if redis_client is None:
             from zeyi.storage.inmemory_redis import InMemoryRedis
@@ -234,6 +237,7 @@ async def create_agent_runner_deps(
         workspace_store=workspace_store,
         skill_provider=skill_provider,
         persona=persona,
+        owner=owner,
         memory_store=memory_store,
         task_manager=task_manager,
         lock_manager=lock_manager,

@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from zeyi.memory_scope import OwnerSpec, scope_key_for
 from zeyi.models import MessageEntry
 from zeyi.storage.memory.base import MemoryStore
 from zeyi.storage.protocols import SessionStore
@@ -49,6 +50,8 @@ async def archive_session_background(
     memory_store: MemoryStore,
     session_store: SessionStore,
     old_session_id: str,
+    *,
+    owner: OwnerSpec | None = None,
 ) -> None:
     try:
         tree = await session_store.load(old_session_id)
@@ -71,7 +74,7 @@ async def archive_session_background(
             logger.info("archive skipped: session %s has no summarizable content", old_session_id)
             return
 
-        session_key = _derive_session_key(old_session_id)
+        session_key = scope_key_for(old_session_id, owner)
         await memory_store.archive_session(session_key, old_session_id, summary)
         logger.info("archived session %s to L4", old_session_id)
     except Exception:

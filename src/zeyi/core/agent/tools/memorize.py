@@ -5,6 +5,7 @@ import uuid
 from typing import Any
 
 from zeyi.core.agent.tools.registry import ToolContext, error_result, text_result
+from zeyi.memory_scope import OwnerSpec, scope_key_for
 from zeyi.models import ToolResult
 from zeyi.storage.memory.base import MemoryEntry, MemoryStore
 from zeyi.storage.protocols import SessionStore
@@ -39,9 +40,16 @@ class MemorizeTool:
     side_effect = True
     tool_class = "memory-write-safe"
 
-    def __init__(self, memory_store: MemoryStore, session_store: SessionStore) -> None:
+    def __init__(
+        self,
+        memory_store: MemoryStore,
+        session_store: SessionStore,
+        *,
+        owner: OwnerSpec | None = None,
+    ) -> None:
         self._memory_store = memory_store
         self._session_store = session_store
+        self._owner = owner
 
     async def execute(self, args: dict[str, Any], context: ToolContext) -> ToolResult:
         call_id = args.get("_call_id", "")
@@ -72,7 +80,7 @@ class MemorizeTool:
                 "memorize: requires at least one successful tool execution before memorizing",
             )
 
-        session_key = _derive_session_key(context.session_id)
+        session_key = scope_key_for(context.session_id, self._owner)
         now = time.time()
         entry = MemoryEntry(
             id=str(uuid.uuid4()),
