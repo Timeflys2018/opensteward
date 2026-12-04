@@ -4,10 +4,10 @@ services:
   pyclaw:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
-      - PYCLAW_STORAGE_SESSION_BACKEND=redis
-      - PYCLAW_REDIS_HOST=redis
+      - ZEYI_STORAGE_SESSION_BACKEND=redis
+      - ZEYI_REDIS_HOST=redis
     volumes:
       - ./configs:/app/configs:ro
       - pyclaw-workspaces:/app/workspaces

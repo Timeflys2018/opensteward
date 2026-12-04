@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 
 from openmuse.config import default_agent_settings, validate_default_model
+from openmuse.credentials import apply_credentials
 from zeyi.infra.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -21,7 +22,9 @@ CONFIG_ENV_VAR = "OPENMUSE_CONFIG"
 DEFAULT_CONFIG_PATH = Path("~/.openmuse/openmuse.json")
 LEGACY_HOME_NAME = "zeyi"
 
-MINIMAL_CONFIG: dict[str, object] = {}
+MINIMAL_CONFIG: dict[str, object] = {
+    "channels": {"web": {"enabled": True}},
+}
 
 
 def default_config_path() -> Path:
@@ -56,10 +59,26 @@ def load(
 def _read(path: Path) -> Settings:
     if not path.is_file():
         raise FileNotFoundError(f"配置文件不存在: {path}")
-    settings = Settings.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    settings = Settings.model_validate(data)
+    _apply_product_defaults(settings, data)
     _apply_agent_defaults(settings)
+    apply_credentials(settings)
     warn_about_legacy_data(settings)
     return settings
+
+
+def _apply_product_defaults(settings: Settings, data: dict[str, object]) -> None:
+    """用户没显式写网页通道开关时默认启用。
+
+    P0 的产品形态就是"网页通道里的个人助理"；默认关掉它等于发布一个没有界面的产品。
+    显式写 ``channels.web.enabled=false`` 仍然被尊重。
+    """
+    channels = data.get("channels")
+    web = channels.get("web") if isinstance(channels, dict) else None
+    if isinstance(web, dict) and "enabled" in web:
+        return
+    settings.channels.web.enabled = True
 
 
 def _apply_agent_defaults(settings: Settings) -> None:

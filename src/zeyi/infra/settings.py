@@ -256,7 +256,7 @@ class AgentSettings(BaseSettings):
 
 
 class ServerSettings(BaseSettings):
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: int = 8000
 
     model_config = SettingsConfigDict(env_prefix="ZEYI_SERVER_")
@@ -365,7 +365,7 @@ class WebSettings(BaseSettings):
     )
     users: list[WebUserConfig] = Field(
         default_factory=lambda: [
-            WebUserConfig(id="admin", password="changeme", role="admin", tier_default="yolo")
+            WebUserConfig(id="admin", password="changeme", role="admin", tier_default="approval")
         ]
     )
 

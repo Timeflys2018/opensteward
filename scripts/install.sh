@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ZEYI_HOME="${ZEYI_HOME:-$HOME/.zeyi}"
-VENV_DIR="$ZEYI_HOME/venv"
-BIN_DIR="${ZEYI_BIN_DIR:-$HOME/.local/bin}"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OPENMUSE_HOME="${OPENMUSE_HOME:-$HOME/.openmuse}"
+VENV_DIR="$OPENMUSE_HOME/venv"
+BIN_DIR="${OPENMUSE_BIN_DIR:-$HOME/.local/bin}"
 PY_MIN_MAJOR=3
 PY_MIN_MINOR=12
 
@@ -30,6 +31,13 @@ PYTHON_BIN=$(find_python) || {
   exit 1
 }
 
+if [ ! -f "$REPO_ROOT/web/dist/index.html" ]; then
+  echo "ERROR: 前端产物缺失：$REPO_ROOT/web/dist/index.html" >&2
+  echo "安装前必须先构建前端（pyproject 的 force-include 依赖它）：" >&2
+  echo "  cd \"$REPO_ROOT/web\" && npm ci && npm run build" >&2
+  exit 1
+fi
+
 echo "Using Python: $($PYTHON_BIN --version)"
 
 if [ ! -d "$VENV_DIR" ]; then
@@ -37,23 +45,24 @@ if [ ! -d "$VENV_DIR" ]; then
   "$PYTHON_BIN" -m venv "$VENV_DIR"
 fi
 
-echo "Installing zeyi..."
-"$VENV_DIR/bin/pip" install --upgrade zeyi
+echo "Installing openmuse from $REPO_ROOT..."
+"$VENV_DIR/bin/pip" install --upgrade "$REPO_ROOT"
 
 mkdir -p "$BIN_DIR"
-cat > "$BIN_DIR/zeyi" <<'WRAPPER'
+cat > "$BIN_DIR/openmuse" <<WRAPPER
 #!/usr/bin/env bash
-exec "$HOME/.zeyi/venv/bin/zeyi" "$@"
+exec "$VENV_DIR/bin/openmuse" "\$@"
 WRAPPER
-chmod +x "$BIN_DIR/zeyi"
+chmod +x "$BIN_DIR/openmuse"
 
 echo ""
-echo "Installed: zeyi $($VENV_DIR/bin/pip show zeyi 2>/dev/null | grep Version || echo 'unknown')"
-echo "Binary: $BIN_DIR/zeyi"
+echo "Installed: openmuse $($VENV_DIR/bin/pip show openmuse 2>/dev/null | grep Version || echo 'unknown')"
+echo "Data root: $OPENMUSE_HOME"
+echo "Binary: $BIN_DIR/openmuse"
 echo ""
 if ! echo "$PATH" | grep -q "$BIN_DIR"; then
   echo "NOTE: $BIN_DIR is not in your PATH."
   echo "Add this line to your shell profile (~/.bashrc / ~/.zshrc):"
   echo "  export PATH=\"$BIN_DIR:\$PATH\""
 fi
-echo "Run: zeyi webui"
+echo "Run: openmuse serve"
