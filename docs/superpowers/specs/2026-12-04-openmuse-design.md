@@ -368,3 +368,60 @@ Tauri 客户端：
 2. **飞书应用**：已有可用的自建应用，P2 按原计划在飞书上验收离线提醒。
 3. **默认模型**：DeepSeek；本机从 opencode.json 的 `Mify-DeepSeek` 导入（§13）。
 4. **Gmail**：推迟到 P4。
+
+## 21. 被本变更取代的内容（`p0-merge-zeyi-and-skeleton`）
+
+本文件早于四轮审查写成。P0 的实际实现以 `openspec/changes/p0-merge-zeyi-and-skeleton/` 的
+`design.md`（E 表）与 8 个 spec 为准；本节明确哪些旧表述已经作废，避免照着旧表改错地方。
+
+### 21.1 引擎改动编号：旧 E1–E7 → 新 E1–E10
+
+旧的编号表（§5 中段）在同一篇文档里对应完全不同的文件集合，**不要再按旧编号施工**：
+
+| 旧编号 | 旧含义 | 现在落点 |
+|---|---|---|
+| E1 | `create_app` / `_lifespan` 注入 | 新 E1（`app.py`），并新增"会话存储改读真实 `settings.storage`、目录钉在数据根" |
+| E2 | `core/agent/factory.py` 注入 | 新 E2（同文件） |
+| E3 | `core/hooks.py` 协议 | 新 E3（`hooks.py` + `skill_view.py`） |
+| E4 | `system_prompt.py` + `runner.py` | 新 E4，另并入 `compaction/hardening.py` 的按 token 比较 |
+| E5 | 新增 `zeyi/agent_service.py`（无头运行） | **推迟**：不在 P0，随 P2 定时与提醒一起做 |
+| E6 | `DeliverySink` / `chat.notify` / 飞书投递 | **推迟**：不在 P0，随 P2 |
+| E7 | `pyproject.toml` | 新 E9（改名、MIT、三入口、compose 回环） |
+
+新增（本文件原先没有）：新 E5 `core/tokens.py`、新 E6 `memory_scope.py` 及 6 处调用点收敛、
+新 E7 记忆类命令三档分流、新 E8 数据根与 Bear（`infra/settings.py` 等）、新 E10 SPA 缓存策略。
+完整清单以 change 的 `design.md` E 表为准，`AGENTS.md` 维护一份同构副本。
+
+### 21.2 P0 新增的四项（及理由）
+
+1. **数据根（E8）**：默认 `~/.openmuse`，各路径由它派生。理由：原引擎把会话、工作区、记忆分别
+   硬编码在 `~/.zeyi/*` 与多处旁路 Settings 的位置上，换产品名后这些路径既割裂又会与旧引擎
+   数据混写。
+2. **记忆作用域（E6/E7）**：`memory_scope_of` 分 `personal` / `guest` / `legacy` 三档；记忆命令
+   按档分流。理由：引擎原来的 `_derive_session_key` 只按会话前缀推键，非所有者账号与未纳入
+   作用域的渠道（飞书）都会落到一个会被误读成"我记得你"的键上。
+3. **首次启动安全（E9）**：默认只监听 `127.0.0.1`、管理员口令与 JWT 密钥随机生成并 `0600`；
+   compose 发布端口绑回环。理由：原默认 `0.0.0.0` + 公开字面量口令，装完就暴露在网络上。
+4. **前端品牌**：品牌串收敛到 `web/src/lib/brand.ts`；`localStorage` 的两个键（`zeyi-theme` /
+   `zeyi-permission-tier`）**刻意保留旧值**——它们是用户浏览器里的存储契约，改名会让已登录
+   用户的主题与权限档一夜回到默认。另新增两项在验证阶段发现并修掉的缺陷：刷新即登出
+   （token 未持久化）、入口文档无缓存策略（部署后长期跑旧 bundle，见 E10）。
+
+### 21.3 §8 的"explain 返回被替代链"作废
+
+§8 工具表原来写 `memory_explain` "返回来源与被替代链"。**这条被本变更取代**：底层
+`MemoryEntry` 没有"被哪条记忆替代"的链，声称有就是伪造能力。现在的 `memory_explain` 只报
+既有字段（层、来源会话、创建/更新/最近使用时间、使用次数、状态），并且描述里明说不提供
+替代链。`memory_search` / `memory_get` / `memory_explain` 三者都只在所有者作用域可用，
+非所有者与未覆盖渠道返回**明确的不可用原因**，不是空结果——空结果会被模型读成"我没有关于
+你的记忆"。
+
+### 21.4 明确推迟到后续阶段
+
+- **飞书记忆语义**：P0 不定义飞书会话的记忆归属。未知前缀按既有 `_derive_session_key` 原样
+  透传，归入 `legacy`，记忆命令维持改动前行为。真正的飞书连接器与语义在 P2 另开 change。
+- **容器形态**：P0 只把 compose 的发布端口绑回环、把 `PYCLAW_*` 死变量清掉，不定义生产容器
+  编排、横向扩容与 Redis 拓扑。
+- **无头运行与后台投递**（旧 E5/E6）：随 P2 定时与提醒一起做。
+- **多用户账号体系**：仍按 §3 做单用户；`guest` 档只是"非所有者账号不继承个人记忆"，不是
+  多租户隔离。

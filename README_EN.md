@@ -1,5 +1,10 @@
 <div align="center">
 
+> **Superseded.** This is the pre-rename English README (`PyClaw`, an earlier name of the
+> engine now published as `zeyi`). The product README is [README.md](./README.md); the repo
+> name, clone URL, import paths and config filenames quoted below are **out of date** and kept
+> only as a historical record. Do not follow the install instructions below.
+
 # 🐍 PyClaw
 
 **A production-grade Python AI Agent framework with persistent memory, hooks-driven architecture, and compute-storage separation.**

@@ -56,7 +56,7 @@ class TestPolicySrt:
                 )
 
 
-class TestPyclawSandboxOverrideEnv:
+class TestSandboxOverrideEnv:
     """4-slot review F9 — emergency env override."""
 
     def test_disable_overrides_srt_policy(self, monkeypatch: pytest.MonkeyPatch) -> None:

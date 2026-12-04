@@ -1,5 +1,7 @@
 # Zeyi 文档（中文）
 
+> 产品是 OpenMuse；仓库里的引擎包名 `zeyi` 保持不变（上游历史合并而来）。本目录是引擎文档。
+
 ## 上手与运维
 
 - [configuration.md](./configuration.md) — 配置参考（按场景组织 + 完整字段表）

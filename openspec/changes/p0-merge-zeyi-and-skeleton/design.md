@@ -30,15 +30,16 @@
 
 | # | 位置 | 改动 |
 |---|---|---|
-| E1 | `src/zeyi/app.py` + 新增 `src/openmuse/app.py` | 引擎 `create_app(extensions=None)` 用注入的 `Settings` 注册路由并把同一对象存进 `app.state`；`load_settings()` 不再在引擎运行路径被隐式调用。产品层提供 `build_extensions` / `create_app_ext` / `create_app`（零参数）/ `serve` / `dev` / `main` |
+| E1 | `src/zeyi/app.py` + 新增 `src/openmuse/app.py` | 引擎 `create_app(extensions=None)` 用注入的 `Settings` 注册路由并把同一对象存进 `app.state`；`load_settings()` 不再在引擎运行路径被隐式调用。产品层提供 `build_extensions` / `create_app_ext` / `create_app`（零参数）/ `serve` / `dev` / `main`；**会话存储改读真实 `settings.storage`（原先就地新建只带 backend 的 `StorageSettings`，丢掉其余存储配置）并把目录钉在 `settings.data_root/sessions`** |
 | E2 | `core/agent/factory.py` | 接受 `persona` / `skill_provider` / `tool_registrar(tools, deps)`；`SkillViewTool` 绑定注入后的提供者；**无条件**校验 `get_skill_detail`（不依赖 `progressive_disclosure`） |
 | E3 | `core/hooks.py` + `core/agent/tools/skill_view.py` | `SkillProvider` 协议补 `get_skill_detail`；区分"空正文"与"不存在" |
 | E4 | `core/agent/system_prompt.py` + `core/agent/runner.py` + `core/agent/compaction/hardening.py` | 人格拆 core/appendix；身份由注入提供；估算与裁剪改调 `tokens.py`；`hardening.py:78` 的超长阈值改为**按估算 token 比较** |
 | E5 | 新增 `core/tokens.py` + `core/agent/compaction/planning.py` | `estimate_tokens` / `truncate_to_tokens`；`planning.py:37` 改调它 |
 | E6 | 新增 `memory_scope.py` + `core/agent/tools/memorize.py` + `core/agent/tools/forget.py` + `core/memory_archive.py` + `core/sop_extraction.py` + `core/context_engine.py` + `_resources.py` | 作用域解析；6 处调用点收敛到 `memory_scope`；SDK 按标识解析 |
 | E7 | `core/commands/memory.py` + `core/commands/curator.py` | 记忆类命令按作用域分流：所有者读所有者键、非所有者拒绝、未覆盖渠道保持原样（D5 读写规则表） |
-| E8 | `infra/settings.py` + `storage/workspace/file.py` + `storage/session/factory.py` + `core/agent/factory.py` | `data_root` 派生；2 处旁路 Settings 的硬编码与 `factory.py:59` 改读 Settings；`CONFIG_SEARCH_PATHS` 去掉两条 `~/.zeyi`（**不加入产品配置路径**）；`_ensure_example_config` 写数据根 |
+| E8 | `infra/settings.py` + `storage/workspace/file.py` + `storage/session/factory.py` + `core/agent/factory.py` | `data_root` 派生；2 处旁路 Settings 的硬编码与 `factory.py:59` 改读 Settings；`CONFIG_SEARCH_PATHS` 去掉两条 `~/.zeyi`（**不加入产品配置路径**）；`_ensure_example_config` 写数据根；**`storage.session_backend` 默认 `memory` → `sqlite`**（原默认等于重启即丢对话历史，且与 SDK 侧 `_client.py` 的默认不一致） |
 | E9 | `pyproject.toml` + `scripts/start.sh` + `scripts/install.sh` + `docker-compose.yml` | 名称/许可/`all` extra/入口；两个脚本都启动产品形态；`install.sh` 改为从源码树安装到数据根、包装器叫 `openmuse`；compose 发布端口绑回环 |
+| E10 | `channels/web/spa.py` | 入口文档 `no-cache`、`assets/*` 长期不可变缓存。原先两者都不发 `Cache-Control`，浏览器按启发式缓存 `index.html`，部署后会长期跑旧 bundle（12.3 的 CDP 验证正是被它挡住：页面跑的是上一次构建的 `index-*.js`） |
 
 ### D1. 带历史合并 + 保留 upstream remote
 

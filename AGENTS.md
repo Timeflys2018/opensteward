@@ -37,7 +37,7 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 
 | # | 文件 | 改动内容 |
 |---|---|---|
-| E1 | `src/zeyi/app.py` | `create_app(extensions=None)` 用注入的 `Settings` 注册路由并存入 `app.state`；运行路径不再隐式调用 `load_settings()` |
+| E1 | `src/zeyi/app.py` | `create_app(extensions=None)` 用注入的 `Settings` 注册路由并存入 `app.state`；运行路径不再隐式调用 `load_settings()`；**会话存储是否落盘改读真实 `settings.storage`（原处新建只带 backend 的 `StorageSettings`，丢掉其余存储配置）并把目录钉在 `settings.data_root/sessions`** |
 | E1 | `src/openmuse/app.py`（新增） | `build_extensions` / `create_app_ext` / `create_app`（零参数）/ `serve` / `dev` / `main` |
 | E2 | `src/zeyi/core/agent/factory.py` | 接受 `persona` / `skill_provider` / `tool_registrar(tools, deps)`；`SkillViewTool` 绑定注入后的提供者；**无条件**校验 `get_skill_detail` |
 | E3 | `src/zeyi/core/hooks.py` | `SkillProvider` 协议补 `get_skill_detail` |
@@ -56,12 +56,13 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 | E6 | `src/zeyi/_resources.py` | SDK 按标识解析（`sdk:` → 个人） |
 | E7 | `src/zeyi/core/commands/memory.py` | 记忆命令按作用域分流：个人读所有者键，非所有者拒绝，未覆盖渠道保持原样 |
 | E7 | `src/zeyi/core/commands/curator.py` | 同上 |
-| E8 | `src/zeyi/infra/settings.py` | `data_root` 派生各路径；`CONFIG_SEARCH_PATHS` 去掉两条 `~/.zeyi`；`_ensure_example_config` 写数据根 |
+| E8 | `src/zeyi/infra/settings.py` | `data_root` 派生各路径；`CONFIG_SEARCH_PATHS` 去掉两条 `~/.zeyi`；`_ensure_example_config` 写数据根；**`storage.session_backend` 默认 `memory` → `sqlite`**（原默认等于重启即丢历史，与 SDK 侧默认不一致） |
 | E8 | `src/zeyi/storage/workspace/file.py` | 路径改读 Settings（原硬编码 `~/.zeyi/workspaces`） |
 | E8 | `src/zeyi/storage/session/factory.py` | 路径改读 Settings（原硬编码 `~/.zeyi/sessions`） |
 | E9 | `pyproject.toml` | 名称 `openmuse`、license MIT、`all` extra 指向自身、入口 `openmuse` 并保留 `zeyi`/`zeyi-skill`、packages 含 `src/openmuse` |
 | E9 | `scripts/start.sh` | 改为启动产品形态 |
 | E9 | `scripts/install.sh` | 改为从源码树安装到数据根，包装器名 `openmuse` |
 | E9 | `docker-compose.yml` | 发布端口绑回环 `127.0.0.1:8000:8000` |
+| E10 | `src/zeyi/channels/web/spa.py` | 入口文档 `no-cache`、`assets/*` 长期不可变缓存（原两者都不发 `Cache-Control`，浏览器会启发式缓存 `index.html`，部署后长期跑旧 bundle） |
 
-`src/zeyi/` 下共 **21 个文件**（19 个既有 + 2 个新增）。`channels/feishu/*` **不在表内**：P0 不改它的任何文件（`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）。
+`src/zeyi/` 下共 **22 个文件**（19 个既有 + 2 个新增 + 1 个既有文件的额外改动只在 E10 的 `spa.py`）。`channels/feishu/*` **不在表内**：P0 不改它的任何文件（`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）。
