@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from zeyi.infra.settings import default_data_root
+
 
 class FileWorkspaceStore:
-    def __init__(self, base_dir: Path = Path.home() / ".zeyi/workspaces") -> None:
-        self._base = base_dir
+    def __init__(self, base_dir: Path | None = None) -> None:
+        self._base = base_dir or default_data_root() / "workspaces"
 
     async def get_file(self, workspace_id: str, filename: str) -> str | None:
         p = self._base / workspace_id / filename

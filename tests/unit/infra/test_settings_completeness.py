@@ -53,7 +53,7 @@ def test_feishu_group_context_size_default() -> None:
 
 def test_workspaces_default() -> None:
     s = _parse({})
-    assert s.workspaces.default == "~/.zeyi/workspaces"
+    assert s.workspaces.default.endswith("/.openmuse/workspaces")
 
 
 def test_full_zeyi_json_parses_without_error(tmp_path) -> None:

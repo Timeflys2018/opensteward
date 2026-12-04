@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 from zeyi.core.agent.llm import LLMClient, LLMError, resolve_provider_for_model
@@ -15,7 +14,7 @@ from zeyi.core.agent.tools.registry import ToolRegistry
 from zeyi.core.agent.tools.workspace import WorkspaceResolver
 from zeyi.core.context_engine import DefaultContextEngine
 from zeyi.core.hooks import HookRegistry, SkillProvider, ToolApprovalHook
-from zeyi.infra.settings import Settings
+from zeyi.infra.settings import Settings, default_data_root
 from zeyi.infra.task_manager import TaskManager
 from zeyi.memory_scope import OwnerSpec
 from zeyi.models import AgentRunConfig, WorkspaceConfig
@@ -73,7 +72,7 @@ async def create_agent_runner_deps(
             ) from exc
 
     workspace_default = getattr(getattr(settings, "workspaces", None), "default", None) or str(
-        Path.home() / "zeyi-workspace"
+        default_data_root() / "workspace"
     )
     workspace_config = WorkspaceConfig(workspaces={"default": workspace_default})
     resolver = WorkspaceResolver(workspace_config)

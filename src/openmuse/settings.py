@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 CONFIG_ENV_VAR = "OPENMUSE_CONFIG"
 DEFAULT_CONFIG_PATH = Path("~/.openmuse/openmuse.json")
+LEGACY_HOME_NAME = "zeyi"
 
 MINIMAL_CONFIG: dict[str, object] = {}
 
@@ -54,7 +55,33 @@ def load(
 def _read(path: Path) -> Settings:
     if not path.is_file():
         raise FileNotFoundError(f"配置文件不存在: {path}")
-    return Settings.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    settings = Settings.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    warn_about_legacy_data(settings)
+    return settings
+
+
+_LEGACY_SUBDIRS = ("memory", "sessions")
+
+
+def warn_about_legacy_data(settings: Settings) -> None:
+    """旧引擎数据目录存在、而新数据根为空时提示一次。只提示，不搬动任何东西。"""
+    legacy_home = Path(f"~/.{LEGACY_HOME_NAME}").expanduser()
+    if not legacy_home.is_dir():
+        return
+    root = Path(settings.data_root).expanduser()
+    for sub in _LEGACY_SUBDIRS:
+        old = legacy_home / sub
+        if not (old.is_dir() and any(old.iterdir())):
+            continue
+        new = root / sub
+        if new.is_dir() and any(new.iterdir()):
+            continue
+        logger.warning(
+            "检测到旧数据目录 %s（非空），新数据根 %s 为空；"
+            "不会自动迁移。如需沿用，请手工复制后再启动。",
+            old,
+            new,
+        )
 
 
 def _write_minimal(path: Path) -> None:

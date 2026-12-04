@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from zeyi.infra.settings import StorageSettings
+from zeyi.infra.settings import StorageSettings, default_data_root
 from zeyi.storage.protocols import LockManager, SessionStore
 from zeyi.storage.session.base import InMemorySessionStore
 
@@ -25,7 +25,9 @@ def create_session_store(
 
         from zeyi.storage.session.sqlite import SqliteSessionStore
 
-        session_dir = Path(base_dir or "~/.zeyi/sessions").expanduser()
+        session_dir = (
+            Path(base_dir).expanduser() if base_dir else default_data_root() / "sessions"
+        )
         session_dir.mkdir(parents=True, exist_ok=True)
         return SqliteSessionStore(session_dir / "sessions.db")
 

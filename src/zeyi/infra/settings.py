@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -25,9 +26,17 @@ def _default_mcp_settings() -> McpSettings:
 CONFIG_SEARCH_PATHS = [
     "zeyi.json",
     "configs/zeyi.json",
-    "~/.zeyi/configs/zeyi.json",
-    "~/.zeyi/zeyi.json",
 ]
+
+DEFAULT_DATA_ROOT = "~/.openmuse"
+
+DATA_ROOT_ENV_VAR = "ZEYI_DATA_ROOT"
+
+
+def default_data_root() -> Path:
+    """不构造整个 ``Settings`` 就能拿到的数据根，供各处兜底默认值使用。"""
+    raw = os.environ.get(DATA_ROOT_ENV_VAR) or DEFAULT_DATA_ROOT
+    return Path(raw).expanduser()
 
 
 _DEPRECATION_WARNING_FIRED: dict[str, bool] = {}
@@ -112,7 +121,7 @@ class StorageSettings(BaseSettings):
 
 
 class MemorySettings(BaseSettings):
-    base_dir: str = "~/.zeyi/memory"
+    base_dir: str = Field("~/.openmuse/memory", alias="baseDir")
     l1_max_entries: int = 30
     l1_max_chars: int = 3000
     l1_ttl_seconds: int = 2_592_000  # 30 days
@@ -125,7 +134,7 @@ class MemorySettings(BaseSettings):
     archive_enabled: bool = True
     naming_policy: Literal["human", "hash"] = Field("human", alias="namingPolicy")
 
-    model_config = SettingsConfigDict(env_prefix="ZEYI_MEMORY_")
+    model_config = SettingsConfigDict(env_prefix="ZEYI_MEMORY_", populate_by_name=True)
 
 
 class CuratorSettings(BaseSettings):
@@ -371,7 +380,7 @@ class ChannelsSettings(BaseSettings):
 
 
 class WorkspaceSettings(BaseSettings):
-    default: str = "~/.zeyi/workspaces"
+    default: str = "~/.openmuse/workspaces"
     backend: str = Field("file", alias="backend")
     bootstrap_files: list[str] = Field(
         default_factory=lambda: ["AGENTS.md"], alias="bootstrapFiles"
@@ -384,7 +393,7 @@ class SkillSettings(BaseSettings):
     workspace_skills_dir: str = "skills"
     project_agents_skills_dir: str = ".agents/skills"
     project_claude_skills_dir: str = ".claude/skills"
-    managed_skills_dir: str = "~/.zeyi/skills"
+    managed_skills_dir: str = "~/.openmuse/skills"
     personal_agents_skills_dir: str = "~/.agents/skills"
     personal_claude_skills_dir: str = "~/.claude/skills"
     bundled_skills_dir: str | None = None
@@ -405,7 +414,7 @@ class SkillSettings(BaseSettings):
         _maybe_warn_legacy_home_dir(
             setting_name="managedSkillsDir",
             effective_path=self.managed_skills_dir,
-            default_path="~/.zeyi/skills",
+            default_path="~/.openmuse/skills",
             legacy_path="~/.openclaw/skills",
         )
 
@@ -543,7 +552,7 @@ class SubAgentSettings(BaseSettings):
         "~/.agents/agents", alias="personalSubagentsDir"
     )
     managed_subagents_dir: str = Field(
-        "~/.zeyi/agents", alias="managedSubagentsDir"
+        "~/.openmuse/agents", alias="managedSubagentsDir"
     )
     model_routing: dict[str, str] = Field(
         default_factory=dict, alias="modelRouting"
@@ -578,7 +587,7 @@ class SubAgentSettings(BaseSettings):
         _maybe_warn_legacy_home_dir(
             setting_name="managedSubagentsDir",
             effective_path=self.managed_subagents_dir,
-            default_path="~/.zeyi/agents",
+            default_path="~/.openmuse/agents",
             legacy_path="~/.openclaw/agents",
         )
 
@@ -623,12 +632,28 @@ class Settings(BaseSettings):
     )
     admin_user_ids: list[str] = Field(default_factory=list)
     owner: OwnerSettings = Field(default_factory=lambda: OwnerSettings())
+    data_root: str = Field("~/.openmuse", alias="dataRoot")
     # Graceful shutdown timeout in seconds.  Matches the default K8s
     # SIGTERM→SIGKILL window (30 s) so that TaskManager drain completes
     # before the orchestrator force-kills the process.
     shutdown_grace_seconds: int = Field(30, alias="shutdownGraceSeconds")
 
     model_config = SettingsConfigDict(env_prefix="ZEYI_")
+
+    def model_post_init(self, __context: object) -> None:
+        """把仍处于默认值的路径改由配置的 ``data_root`` 派生。
+
+        只改"还是默认值"的字段：用户显式配过的路径必须保持原样。
+        """
+        root = Path(self.data_root).expanduser()
+        for suffix, holder, attr in (
+            ("memory", self.memory, "base_dir"),
+            ("workspaces", self.workspaces, "default"),
+            ("skills", self.skills, "managed_skills_dir"),
+            ("agents", self.subagent, "managed_subagents_dir"),
+        ):
+            if getattr(holder, attr) == f"{DEFAULT_DATA_ROOT}/{suffix}":
+                setattr(holder, attr, str(root / suffix))
 
     @model_validator(mode="before")
     @classmethod
@@ -651,10 +676,10 @@ def find_config_file() -> Path | None:
     return None
 
 
-def _ensure_example_config() -> Path:
-    """Copy bundled example config to ~/.zeyi/configs/ if not present.
+def _ensure_example_config(settings: Settings | None = None) -> Path:
+    """把内置示例配置复制到数据根下的 configs/。
 
-    Returns the path to the example config (either user-local or bundled).
+    返回示例配置路径（数据根内的副本，或内置的那份）。
     """
     import shutil
 
@@ -668,9 +693,10 @@ def _ensure_example_config() -> Path:
         if dev_candidate.is_file():
             bundled = dev_candidate
 
-    user_example = Path("~/.zeyi/configs/zeyi.example.json").expanduser()
+    root = Path(settings.data_root).expanduser() if settings else default_data_root()
+    user_example = root / "configs" / "zeyi.example.json"
 
-    if not user_example.is_file() and bundled.is_file():
+    if not user_example.is_file() and bundled.is_file() and root.is_dir():
         user_example.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(bundled, user_example)
 
@@ -690,9 +716,9 @@ def load_settings(config_path: str | Path | None = None) -> Settings:
         example_path = _ensure_example_config()
         logging.getLogger("zeyi.settings").info(
             "No config file found (searched: %s). Using defaults. "
-            "To customize, copy the example to ~/.zeyi/configs/zeyi.json "
-            "and fill in your API key. Example: %s",
+            "To customize, copy the example to %s and fill in your API key. Example: %s",
             ", ".join(CONFIG_SEARCH_PATHS),
+            default_data_root() / "configs" / "zeyi.json",
             example_path,
         )
         return Settings()

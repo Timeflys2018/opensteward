@@ -36,14 +36,14 @@ def _reset_deprecation_guard():
 
 
 class TestDefaultsMigrated:
-    def test_managed_subagents_dir_default_is_zeyi(self):
-        assert SubAgentSettings().managed_subagents_dir == "~/.zeyi/agents"
+    def test_managed_subagents_dir_default_under_data_root(self):
+        assert SubAgentSettings().managed_subagents_dir == "~/.openmuse/agents"
 
-    def test_managed_skills_dir_default_is_zeyi(self):
-        assert SkillSettings().managed_skills_dir == "~/.zeyi/skills"
+    def test_managed_skills_dir_default_under_data_root(self):
+        assert SkillSettings().managed_skills_dir == "~/.openmuse/skills"
 
-    def test_config_search_path_includes_zeyi_fallback(self):
-        assert "~/.zeyi/zeyi.json" in CONFIG_SEARCH_PATHS
+    def test_config_search_path_excludes_legacy_homes(self):
+        assert "~/.zeyi/zeyi.json" not in CONFIG_SEARCH_PATHS
         assert "~/.openclaw/zeyi.json" not in CONFIG_SEARCH_PATHS
 
 

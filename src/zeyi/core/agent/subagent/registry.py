@@ -6,7 +6,7 @@ ADDED Requirement "SubAgentRegistry discovers manifests from five layers...".
 The merge order (lowest priority first; later wins) is:
 
 1. ``~/.agents/agents/`` (personal cross-agent — broadest fallback)
-2. ``~/.zeyi/agents/`` (managed; was ``~/.openclaw/agents/`` before
+2. ``~/.openmuse/agents/`` (managed; was ``~/.openclaw/agents/`` before
    the cleanup-home-dir-naming change. The legacy path is still honored
    if explicitly set via ``managedSubagentsDir``.)
 3. ``<workspace>/.claude/agents/`` (project-level Claude Code ecosystem compat)

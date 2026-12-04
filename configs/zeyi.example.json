@@ -16,7 +16,7 @@
   "_comment_admin_user_ids": "Optional list of user IDs (web user.id or feishu openId) granted admin role globally. Per-channel users[].role='admin' takes precedence.",
   "admin_user_ids": [],
   "memory": {
-    "base_dir": "~/.zeyi/memory",
+    "base_dir": "~/.openmuse/memory",
     "l1_max_entries": 30,
     "l1_max_chars": 3000,
     "l1_ttl_seconds": 2592000,
@@ -99,12 +99,12 @@
     },
     "tools": { "max_output_chars": 25000, "enable_output_compression": true, "bash_approval_mode": "smart" }
   },
-  "workspaces": { "default": "~/.zeyi/workspaces", "backend": "file", "bootstrapFiles": ["AGENTS.md"] },
+  "workspaces": { "default": "~/.openmuse/workspaces", "backend": "file", "bootstrapFiles": ["AGENTS.md"] },
   "skills": {
     "workspaceSkillsDir": "skills",
     "projectAgentsSkillsDir": ".agents/skills",
     "projectClaudeSkillsDir": ".claude/skills",
-    "managedSkillsDir": "~/.zeyi/skills",
+    "managedSkillsDir": "~/.openmuse/skills",
     "personalAgentsSkillsDir": "~/.agents/skills",
     "personalClaudeSkillsDir": "~/.claude/skills",
     "bundledSkillsDir": null,
@@ -217,7 +217,7 @@
     "policy": "none",
     "productionRequireSandbox": false,
     "defaultFilesystem": {
-      "allowWrite": ["~/.zeyi/workspaces"],
+      "allowWrite": ["~/.openmuse/workspaces"],
       "denyRead": ["~/.ssh", "~/.aws", "~/.config"],
       "denyWrite": []
     },
