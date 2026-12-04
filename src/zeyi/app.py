@@ -3,8 +3,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +14,7 @@ os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 from fastapi import FastAPI, Request
 
 from zeyi.infra.redis import close_client, get_client, ping
-from zeyi.infra.settings import load_settings
+from zeyi.infra.settings import Settings, load_settings
 from zeyi.infra.task_manager import TaskManager
 from zeyi.storage.lock.redis import RedisLockManager
 from zeyi.storage.protocols import SessionStore
@@ -29,12 +30,22 @@ logging.getLogger("LiteLLM").setLevel(logging.WARNING)
 logging.getLogger("litellm").setLevel(logging.WARNING)
 
 
+@dataclass
+class AppExtensions:
+    """产品层向引擎注入的全部内容。"""
+
+    settings: Settings | None = None
+    persona: Any = None
+    skill_provider: Any = None
+    tool_registrar: Callable[[Any, Any], None] | None = None
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     if not logging.root.handlers:
         logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s")
 
-    settings = load_settings()
+    settings = app.state.settings
     redis_client = None
     lock_manager = None
 
@@ -286,7 +297,6 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         from zeyi.channels.web.routes import set_web_deps
 
         app.state.web_settings = settings.channels.web
-        app.state.settings = settings
 
         from zeyi.core.agent.hooks.memory_nudge_hook import MemoryNudgeHook
 
@@ -532,10 +542,13 @@ async def get_session_store(request: Request) -> SessionStore:
     return request.app.state.session_store
 
 
-def create_app() -> FastAPI:
+def create_app(extensions: AppExtensions | None = None) -> FastAPI:
     _install_access_log_filter()
-    settings = load_settings()
+    extensions = extensions or AppExtensions()
+    settings = extensions.settings if extensions.settings is not None else load_settings()
     app = FastAPI(title="Zeyi", version="0.1.0", lifespan=_lifespan)
+    app.state.settings = settings
+    app.state.extensions = extensions
 
     @app.get("/health")
     async def health(request: Request) -> dict:

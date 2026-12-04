@@ -1,0 +1,67 @@
+"""产品层配置装载：唯一入口，位置固定。
+
+配置位置是确定的——环境变量显式指定优先，否则是数据根旁的固定路径。
+产品层不走引擎的配置搜索（``CONFIG_SEARCH_PATHS`` 里含工作目录相对路径），
+因为那会让"在某个目录下启动"意外改变读到的配置。
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+from pathlib import Path
+
+from zeyi.infra.settings import Settings
+
+logger = logging.getLogger(__name__)
+
+CONFIG_ENV_VAR = "OPENMUSE_CONFIG"
+DEFAULT_CONFIG_PATH = Path("~/.openmuse/openmuse.json")
+
+MINIMAL_CONFIG: dict[str, object] = {}
+
+
+def default_config_path() -> Path:
+    return DEFAULT_CONFIG_PATH.expanduser()
+
+
+def load(
+    config_path: str | Path | None = None,
+    *,
+    default_config: Path | None = None,
+) -> Settings:
+    """装载产品配置。
+
+    :param config_path: 显式指定的配置文件；缺失即失败，不回落默认。
+    :param default_config: 默认配置文件路径（测试用；生产走 ``~/.openmuse/openmuse.json``）。
+    :raises FileNotFoundError: 显式指定的文件不存在。
+    :raises RuntimeError: 首次启动时无法写出最小默认配置。
+    """
+    if config_path is not None:
+        return _read(Path(config_path).expanduser())
+
+    env_value = os.environ.get(CONFIG_ENV_VAR)
+    if env_value:
+        return _read(Path(env_value).expanduser())
+
+    path = (default_config or default_config_path()).expanduser()
+    if not path.is_file():
+        _write_minimal(path)
+    return _read(path)
+
+
+def _read(path: Path) -> Settings:
+    if not path.is_file():
+        raise FileNotFoundError(f"配置文件不存在: {path}")
+    return Settings.model_validate(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _write_minimal(path: Path) -> None:
+    body = json.dumps(MINIMAL_CONFIG, ensure_ascii=False, indent=2) + "\n"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+    except OSError as exc:
+        raise RuntimeError(f"无法写入默认配置 {path}: {exc}") from exc
+    logger.info("已创建默认配置: %s", path)
