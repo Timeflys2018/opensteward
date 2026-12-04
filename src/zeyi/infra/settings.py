@@ -113,7 +113,9 @@ class DatabaseSettings(BaseSettings):
 
 
 class StorageSettings(BaseSettings):
-    session_backend: str = "memory"
+    #: 会话必须落盘。默认内存意味着服务重启就丢光对话历史——对"长期记住你"的产品
+    #: 是数据丢失，不是配置口味。SDK 侧（zeyi._client）的默认本来就是 sqlite。
+    session_backend: str = "sqlite"
     memory_backend: str = "sqlite"
     lock_backend: str = "file"
 

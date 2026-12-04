@@ -11,7 +11,7 @@
   "_comment_redis": "Set enabled=true for multi-worker deployment with shared L1 memory, distributed Curator lock, and Redis sessions. Single-process dev: leave disabled — full 4-layer memory works on local SQLite/in-memory. session_backend='redis' implicitly enables Redis for backward compat.",
   "_comment_affinity": "Session Affinity Gateway (Sprint 8). Set enabled=true for multi-worker active-active deployment. Single-worker dev: leave disabled.",
   "affinity": { "enabled": false },
-  "storage": { "session_backend": "memory", "memory_backend": "sqlite", "lock_backend": "file" },
+  "storage": { "session_backend": "sqlite", "memory_backend": "sqlite", "lock_backend": "file" },
   "_comment_storage": "session_backend: 'memory' (volatile, default) | 'sqlite' (persistent, no Redis needed) | 'redis' (distributed, requires redis.enabled=true). For single-process with session persistence, use 'sqlite'.",
   "_comment_admin_user_ids": "Optional list of user IDs (web user.id or feishu openId) granted admin role globally. Per-channel users[].role='admin' takes precedence.",
   "admin_user_ids": [],

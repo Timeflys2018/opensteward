@@ -25,6 +25,13 @@ from zeyi.storage.workspace.factory import create_workspace_store
 
 logger = logging.getLogger(__name__)
 
+
+def _sessions_dir(data_root: str) -> Path:
+    """会话库目录。放在同步函数里：async 上下文中的 pathlib 调用会被 ASYNC240 标记。"""
+    return Path(data_root).expanduser() / "sessions"
+
+
+
 import litellm
 
 litellm.suppress_debug_info = True
@@ -89,10 +96,15 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             ttl_seconds=settings.redis.ttl_seconds,
         )
     else:
-        from zeyi.infra.settings import StorageSettings
-
+        # 用生效后的 backend（Redis 不可用时会降级），但保留其余存储配置：
+        # 早先这里新建了一个只带 backend 的 StorageSettings，等于把用户配置丢掉。
+        # 目录必须落在配置的数据根下，而不是硬回落到默认数据根。
+        effective = settings.storage.model_copy(
+            update={"session_backend": session_backend}
+        )
         app.state.session_store = create_session_store(
-            StorageSettings(session_backend=session_backend)
+            effective,
+            base_dir=str(_sessions_dir(settings.data_root)),
         )
     app.state.redis_client = redis_client
 
