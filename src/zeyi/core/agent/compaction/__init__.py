@@ -30,7 +30,6 @@ from zeyi.core.agent.compaction.planning import (
     compact_with_safety_timeout,
     estimate_message_tokens,
     estimate_messages_tokens,
-    estimate_tokens,
     find_cut_point,
     plan_compaction,
     should_compact,
@@ -39,6 +38,7 @@ from zeyi.core.agent.compaction.reasons import (
     ALL_REASON_CODES,
     classify_compaction_reason,
 )
+from zeyi.core.tokens import estimate_tokens
 
 __all__ = [
     "ALL_REASON_CODES",

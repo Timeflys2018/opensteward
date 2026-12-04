@@ -17,10 +17,14 @@ class TestPromptSection:
         section = PromptSection(name="identity", text="hello", truncatable=False)
         assert section.truncatable is False
 
-    def test_estimated_tokens_uses_integer_division(self) -> None:
+    def test_estimated_tokens_rounds_up(self) -> None:
         text = "a" * 7
         section = PromptSection(name="short", text=text)
-        assert section.estimated_tokens == 1
+        assert section.estimated_tokens == 2
+
+    def test_estimated_tokens_counts_cjk_per_char(self) -> None:
+        section = PromptSection(name="zh", text="中" * 7)
+        assert section.estimated_tokens == 7
 
 
 class TestSystemPromptResult:

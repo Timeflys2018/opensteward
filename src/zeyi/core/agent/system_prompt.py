@@ -5,10 +5,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-logger = logging.getLogger(__name__)
-
 from zeyi.core.hooks import HookRegistry, PromptBuildContext
+from zeyi.core.tokens import estimate_tokens, truncate_to_tokens
 from zeyi.core.utils.xml import xml_escape
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -44,7 +45,7 @@ class PromptSection:
     estimated_tokens: int = field(init=False)
 
     def __post_init__(self) -> None:
-        self.estimated_tokens = len(self.text) // 4
+        self.estimated_tokens = estimate_tokens(self.text)
 
 
 @dataclass
@@ -220,13 +221,13 @@ def enforce_system_budget(sections: list[PromptSection], budget: int) -> list[Pr
                     name=section.name, text="", truncatable=section.truncatable
                 )
             else:
-                keep_chars = max(0, len(section.text) - overflow * 4)
-                truncated_text = section.text[:keep_chars]
+                keep_tokens = max(0, section.estimated_tokens - overflow)
+                truncated_text = truncate_to_tokens(section.text, keep_tokens)
                 logger.warning(
                     "system_zone over budget: truncated %s from %d to %d tokens",
                     section.name,
                     section.estimated_tokens,
-                    len(truncated_text) // 4,
+                    estimate_tokens(truncated_text),
                 )
                 result[i] = PromptSection(
                     name=section.name, text=truncated_text, truncatable=section.truncatable

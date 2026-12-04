@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from zeyi.core.tokens import estimate_tokens
+
 IDENTIFIER_PRESERVATION_INSTRUCTIONS = (
     "Preserve identifiers verbatim in the summary: UUIDs, hashes, IDs, hostnames, "
     "IP addresses, ports, URLs, filenames, file paths, model names, session IDs, "
@@ -75,11 +77,11 @@ def filter_oversized_messages(
 ) -> list[dict[str, Any]]:
     if context_window <= 0:
         return messages
-    threshold_chars = int(context_window * oversized_fraction * 4)
+    threshold_tokens = context_window * oversized_fraction
     result: list[dict[str, Any]] = []
     for msg in messages:
         text = _extract_text(msg.get("content"))
-        if len(text) > threshold_chars:
+        if estimate_tokens(text) > threshold_tokens:
             role = msg.get("role", "unknown")
             result.append(
                 {

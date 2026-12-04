@@ -5,6 +5,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
+from zeyi.core.tokens import estimate_tokens
+
 DEFAULT_KEEP_RECENT_TOKENS = 20_000
 DEFAULT_THRESHOLD = 0.8
 DEFAULT_COMPACTION_SAFETY_TIMEOUT_S = 900.0
@@ -29,12 +31,6 @@ async def compact_with_safety_timeout(
         on_cancel=on_cancel,
         kind="compaction",
     )
-
-
-def estimate_tokens(text: str) -> int:
-    if not text:
-        return 0
-    return max(1, len(text) // 4)
 
 
 def estimate_message_tokens(msg: dict[str, Any]) -> int:

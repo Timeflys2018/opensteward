@@ -52,6 +52,7 @@ from zeyi.core.hooks import (
     SkillProvider,
     ToolApprovalHook,
 )
+from zeyi.core.tokens import estimate_tokens
 from zeyi.infra.task_manager import TaskManager
 from zeyi.models import (
     AgentRunConfig,
@@ -556,7 +557,7 @@ async def run_agent_stream(
             frozen_tokens = sum(frozen_result.token_breakdown.values())
             bootstrap_tokens = frozen_result.token_breakdown.get("bootstrap", 0)
             l1_tokens = frozen_result.token_breakdown.get("l1_snapshot", 0)
-            memory_context_tokens = len(assembled.system_prompt_addition or "") // 4
+            memory_context_tokens = estimate_tokens(assembled.system_prompt_addition or "")
             per_turn_tokens = sum(per_turn_result.token_breakdown.values())
             history_tokens = estimate_messages_tokens(assembled.messages)
             logger.info(
@@ -1271,7 +1272,7 @@ def _build_effective_system(
     if not _is_anthropic_model(model):
         full = "\n\n".join([frozen_text, rest]) if rest else frozen_text
         return full
-    frozen_tokens_est = len(frozen_text) // 4
+    frozen_tokens_est = estimate_tokens(frozen_text)
     if frozen_tokens_est < _MIN_CACHE_TOKENS:
         full = "\n\n".join([frozen_text, rest]) if rest else frozen_text
         return full
