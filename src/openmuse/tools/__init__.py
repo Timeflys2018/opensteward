@@ -17,9 +17,20 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from openmuse.tools.memory import MEMORY_TOOLS
+
 CapabilityRegistrar = Callable[[Any, Any], list[Any]]
 
-_CAPABILITY_REGISTRARS: list[CapabilityRegistrar] = []
+
+def _register_memory_tools(tools: Any, deps: Any) -> list[Any]:
+    store = getattr(deps, "memory_store", None)
+    if store is None:
+        return []
+    owner = getattr(deps, "owner", None)
+    return [tool_cls(store, owner=owner) for tool_cls in MEMORY_TOOLS]
+
+
+_CAPABILITY_REGISTRARS: list[CapabilityRegistrar] = [_register_memory_tools]
 
 
 def register_product_tools(tools: Any, deps: Any) -> None:
