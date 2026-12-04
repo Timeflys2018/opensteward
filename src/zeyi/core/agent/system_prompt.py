@@ -14,6 +14,18 @@ logger = logging.getLogger(__name__)
 DEFAULT_IDENTITY = "You are Zeyi, a multi-channel AI assistant with tool access."
 
 
+@dataclass(frozen=True)
+class PersonaParts:
+    """人格分两段：``core`` 永不裁剪，``appendix`` 是最先被裁剪的一段。"""
+
+    core: str
+    appendix: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.core.strip():
+            raise ValueError("persona core must not be empty or whitespace-only")
+
+
 @dataclass
 class SkillSummary:
     name: str
@@ -33,6 +45,7 @@ class PromptInputs:
     workspace_path: str | None = None
     now_iso: str | None = None
     identity: str = DEFAULT_IDENTITY
+    persona_appendix: str | None = None
     subagent_registry_size: int = 0
     handoff_enabled: bool = False
     any_manifest_has_can_handoff_to: bool = False
@@ -190,6 +203,7 @@ def subagent_advisory_section(inputs: PromptInputs) -> str | None:
 
 
 _TRUNCATION_PRIORITY = [
+    "persona_appendix",
     "skills",
     "bootstrap",
     "l1_snapshot",
@@ -259,6 +273,11 @@ def build_frozen_prefix(
     identity_text = identity_section(inputs)
     if identity_text:
         sections.append(PromptSection(name="identity", text=identity_text, truncatable=False))
+
+    if inputs.persona_appendix and inputs.persona_appendix.strip():
+        sections.append(
+            PromptSection(name="persona_appendix", text=inputs.persona_appendix, truncatable=True)
+        )
 
     tools_text = tooling_section(inputs)
     if tools_text:

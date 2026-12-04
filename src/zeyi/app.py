@@ -13,6 +13,7 @@ os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 from fastapi import FastAPI, Request
 
+from zeyi.core.agent.system_prompt import PersonaParts
 from zeyi.infra.redis import close_client, get_client, ping
 from zeyi.infra.settings import Settings, load_settings
 from zeyi.infra.task_manager import TaskManager
@@ -35,7 +36,7 @@ class AppExtensions:
     """产品层向引擎注入的全部内容。"""
 
     settings: Settings | None = None
-    persona: Any = None
+    persona: PersonaParts | None = None
     skill_provider: Any = None
     tool_registrar: Callable[[Any, Any], None] | None = None
 

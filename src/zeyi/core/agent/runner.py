@@ -29,6 +29,7 @@ from zeyi.core.agent.runtime_util import (
 )
 from zeyi.core.agent.system_prompt import (
     DEFAULT_IDENTITY,
+    PersonaParts,
     PromptInputs,
     build_frozen_prefix,
     build_per_turn_suffix,
@@ -100,7 +101,7 @@ class AgentRunnerDeps:
     config: AgentRunConfig = field(default_factory=AgentRunConfig)
     workspace_store: WorkspaceStore | None = field(default=None)
     skill_provider: SkillProvider | None = field(default=None)
-    persona: str | None = field(default=None)
+    persona: PersonaParts | None = field(default=None)
     memory_store: Any = field(default=None)
     tool_approval_hook: ToolApprovalHook | None = field(default=None)
     task_manager: TaskManager | None = field(default=None)
@@ -359,7 +360,8 @@ async def run_agent_stream(
             tools=tool_summaries,
             skills_prompt=skills_prompt_str,
             workspace_path=str(tool_workspace_path),
-            identity=deps.persona or DEFAULT_IDENTITY,
+            identity=deps.persona.core if deps.persona else DEFAULT_IDENTITY,
+            persona_appendix=deps.persona.appendix if deps.persona else None,
             subagent_registry_size=subagent_registry_size,
             handoff_enabled=handoff_enabled,
             any_manifest_has_can_handoff_to=any_manifest_has_can_handoff_to,

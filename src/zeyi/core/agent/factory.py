@@ -6,6 +6,7 @@ from typing import Any
 
 from zeyi.core.agent.llm import LLMClient, LLMError, resolve_provider_for_model
 from zeyi.core.agent.runner import AgentRunnerDeps
+from zeyi.core.agent.system_prompt import PersonaParts
 from zeyi.core.agent.tools.builtin import (
     register_builtin_tools,
     register_tier2_builtin_tools,
@@ -44,7 +45,7 @@ async def create_agent_runner_deps(
     mcp_death_handler=None,
     external_tool_registrar=None,
     mcp_manager=None,
-    persona: str | None = None,
+    persona: PersonaParts | None = None,
     skill_provider: SkillProvider | None = None,
     tool_registrar: Callable[[ToolRegistry, AgentRunnerDeps], None] | None = None,
 ) -> AgentRunnerDeps:

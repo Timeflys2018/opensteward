@@ -47,7 +47,8 @@ def _prompt(deps: Any, **overrides: Any) -> str:
         "model": MODEL,
     }
     if deps.persona:
-        kwargs["identity"] = deps.persona
+        kwargs["identity"] = deps.persona.core
+        kwargs["persona_appendix"] = deps.persona.appendix
     kwargs.update(overrides)
     return build_frozen_prefix(PromptInputs(**kwargs)).text
 
@@ -107,12 +108,20 @@ class _FakeStore:
 
 
 class TestIdentityInjection:
-    async def test_injected_identity_reaches_prompt(self) -> None:
-        deps = await _deps(persona=IDENTITY_CN)
+    async def test_injected_persona_core_reaches_prompt(self) -> None:
+        from zeyi.core.agent.system_prompt import PersonaParts
+
+        deps = await _deps(persona=PersonaParts(core=IDENTITY_CN, appendix="写作细则"))
         text = _prompt(deps)
 
         assert IDENTITY_CN in text
         assert DEFAULT_IDENTITY not in text
+
+    async def test_injected_appendix_also_reaches_prompt(self) -> None:
+        from zeyi.core.agent.system_prompt import PersonaParts
+
+        deps = await _deps(persona=PersonaParts(core=IDENTITY_CN, appendix="细则甲乙丙"))
+        assert "细则甲乙丙" in _prompt(deps)
 
     async def test_no_injection_falls_back_to_engine_default(self) -> None:
         deps = await _deps()
@@ -120,14 +129,15 @@ class TestIdentityInjection:
         assert deps.persona is None
         assert DEFAULT_IDENTITY in _prompt(deps)
 
-    def test_runner_passes_identity_from_deps(self) -> None:
+    def test_runner_reads_core_and_appendix_from_persona(self) -> None:
         import inspect
 
         from zeyi.core.agent import runner as runner_module
 
         source = inspect.getsource(runner_module)
-        args = source[source.find("prompt_inputs = PromptInputs(") :][:900]
-        assert "identity=deps.persona" in args, "runner 构造 PromptInputs 时没有取注入的身份"
+        args = source[source.find("prompt_inputs = PromptInputs(") :][:1200]
+        assert "deps.persona.core" in args, "runner 没有从 persona 取核心段"
+        assert "deps.persona.appendix" in args, "runner 没有从 persona 取附录段"
 
 
 class TestSkillProviderInjection:

@@ -13,14 +13,20 @@ import sys
 import uvicorn
 from fastapi import FastAPI
 
+from openmuse.persona import PERSONA
 from openmuse.settings import load
+from openmuse.tools import register_product_tools
 from zeyi.app import AppExtensions
 from zeyi.app import create_app as _create_engine_app
 from zeyi.infra.settings import Settings
 
 
 def build_extensions(settings: Settings) -> AppExtensions:
-    return AppExtensions(settings=settings)
+    return AppExtensions(
+        settings=settings,
+        persona=PERSONA,
+        tool_registrar=register_product_tools,
+    )
 
 
 def create_app_ext(extensions: AppExtensions) -> FastAPI:
