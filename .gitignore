@@ -1,12 +1,56 @@
-.DS_Store
-node_modules/
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+.eggs/
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 构建产物（dist/ 匹配任意层级，含 web/dist —— pyproject 的 force-include 依赖它在安装前存在）
 dist/
 build/
+web/.vite/
+
+# 依赖
+node_modules/
+
+# 环境与密钥
 .env
 .env.*
 !.env.example
 *.log
-__pycache__/
-.venv/
+logs/
+
+# 用户本地配置（含密钥，绝不入库）
+configs/zeyi.json
+zeyi.json
+configs/*.bak-*
+
+# 工作区与工具状态
+.worktrees/
+.opencode/
+.sisyphus/
+.superpowers/
+.omo/run-continuation/
+.omo/ulw-research/
+# 注意：此处刻意不忽略整个 .omo/ —— 上游已入库 .omo/plans/*（5 个文件），
+# 整目录规则会与这些已跟踪文件冲突，只会让人误以为它们被忽略。
+
+# openspec/ 必须入库：本仓的变更提案与规格都在这里。
+# 上游 .gitignore 忽略它，取并集时排除该条规则（否则本次变更的产物无法提交）。
+
+# 历史遗留目录
+DailyWork/
+
+# OS / IDE junk
+.DS_Store
+Thumbs.db
 .idea/
 .vscode/
