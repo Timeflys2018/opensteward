@@ -1,0 +1,20 @@
+#!/bin/sh
+. "$(dirname "$0")/identity.sh"
+
+if command -v gh >/dev/null 2>&1; then
+  login=$(gh api user --jq .login 2>/dev/null) || fail "无法通过 gh 确认当前 GitHub 账号"
+  [ "$login" = "$ALLOWED_NAME" ] || fail "gh 当前账号是 $login"
+fi
+
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then
+    range="$local_sha --not --remotes=origin"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  bad=$(git log --format='%h %an <%ae> / %cn <%ce>' $range | grep -v -F "$ALLOWED_NAME <$ALLOWED_EMAIL> / $ALLOWED_NAME <$ALLOWED_EMAIL>")
+  [ -z "$bad" ] || fail "以下提交的作者或提交者不是 $ALLOWED_NAME:
+$bad"
+done
