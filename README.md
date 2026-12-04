@@ -14,8 +14,8 @@ P0 阶段：合并引擎、打通产品层注入、统一 token 计量、建立�
 **前端必须先构建，再安装 Python 包。** `pyproject.toml` 用 force-include 把 `web/dist` 打进包里，而 `web/dist` 是构建产物、不入库——跳过这一步安装会直接失败。
 
 ```bash
-# 1. 构建前端（需要 bun；产出 web/dist）
-cd web && bun install && bun run build && cd ..
+# 1. 构建前端（需要 Node/npm；产出 web/dist）
+cd web && npm ci && npm run build && cd ..
 
 # 2. 安装（含 dev 依赖：pytest / ruff / mypy 都在 dev extra 里）
 python -m venv .venv
