@@ -12,6 +12,7 @@ import logging
 import os
 from pathlib import Path
 
+from openmuse.config import default_agent_settings, validate_default_model
 from zeyi.infra.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -56,8 +57,16 @@ def _read(path: Path) -> Settings:
     if not path.is_file():
         raise FileNotFoundError(f"配置文件不存在: {path}")
     settings = Settings.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    _apply_agent_defaults(settings)
     warn_about_legacy_data(settings)
     return settings
+
+
+def _apply_agent_defaults(settings: Settings) -> None:
+    """用户没配供应商时用产品默认（DeepSeek），并校验默认模型确实被声明过。"""
+    if not settings.agent.providers:
+        settings.agent = default_agent_settings()
+    validate_default_model(settings.agent)
 
 
 _LEGACY_SUBDIRS = ("memory", "sessions")
