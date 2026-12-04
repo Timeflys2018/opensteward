@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { Theme } from '../types'
+import { STORAGE_KEYS } from '../lib/brand'
 
-const THEME_KEY = 'zeyi-theme'
+const THEME_KEY = STORAGE_KEYS.theme
 
 function loadInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'light'

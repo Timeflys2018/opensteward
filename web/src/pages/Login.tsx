@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Terminal, ArrowRight, Loader2 } from 'lucide-react'
+import { BRAND } from '../lib/brand'
 
 export default function Login() {
   const { login, loginError, loading } = useAuth()
@@ -23,12 +24,12 @@ export default function Login() {
             <Terminal size={22} strokeWidth={2.5} />
           </div>
           <h1 className="text-2xl font-display font-semibold tracking-tight text-[var(--c-text)]">
-            Zeyi
+            {BRAND.appName}
           </h1>
         </div>
 
         <p className="text-sm text-[var(--c-text-secondary)] leading-relaxed">
-          Sign in to your agent workspace.
+          Sign in to your personal agent workspace.
         </p>
 
         {loginError && (

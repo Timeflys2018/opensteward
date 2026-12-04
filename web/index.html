@@ -4,8 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zeyi</title>
+    <title>OpenMuse</title>
     <script>
+      // 键名须与 web/src/lib/brand.ts 的 STORAGE_KEYS.theme 一致（此处无法 import）。
+      // 保留旧键名是刻意的：改名会让已登录用户的主题一夜回到默认。
       document.documentElement.setAttribute('data-theme',
         localStorage.getItem('zeyi-theme') || 'light'
       );

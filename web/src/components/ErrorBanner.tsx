@@ -4,25 +4,34 @@ interface Props {
   visible: boolean
   onReconnect: () => void
   onDismiss?: () => void
+  message?: string
+  actionLabel?: string
 }
 
-export default function ErrorBanner({ visible, onReconnect, onDismiss }: Props) {
+const DEFAULT_MESSAGE =
+  'Connection lost. Auto-reconnect failed multiple times.'
+
+export default function ErrorBanner({
+  visible,
+  onReconnect,
+  onDismiss,
+  message = DEFAULT_MESSAGE,
+  actionLabel = 'Reconnect',
+}: Props) {
   if (!visible) return null
   return (
     <div className="absolute top-0 left-0 right-0 z-30 mx-auto max-w-3xl mt-3 px-4">
       <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--c-error)]/40
                       bg-[var(--c-error)]/10 text-sm text-[var(--c-text)] shadow-md">
         <AlertTriangle size={14} className="text-[var(--c-error)] shrink-0" />
-        <span className="flex-1">
-          Connection lost. Auto-reconnect failed multiple times.
-        </span>
+        <span className="flex-1">{message}</span>
         <button
           type="button"
           onClick={onReconnect}
           className="text-xs font-medium px-2 py-1 rounded bg-[var(--c-error)]/20 hover:bg-[var(--c-error)]/30
                      transition-colors cursor-pointer"
         >
-          Reconnect
+          {actionLabel}
         </button>
         {onDismiss && (
           <button

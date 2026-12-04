@@ -1,8 +1,9 @@
 import { create } from 'zustand'
+import { STORAGE_KEYS } from '../lib/brand'
 
 export type PermissionTier = 'read-only' | 'approval' | 'yolo'
 
-const STORAGE_KEY = 'zeyi-permission-tier'
+const STORAGE_KEY = STORAGE_KEYS.permissionTier
 const VALID_TIERS: readonly PermissionTier[] = [
   'read-only',
   'approval',

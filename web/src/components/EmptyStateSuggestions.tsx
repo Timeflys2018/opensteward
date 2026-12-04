@@ -1,4 +1,5 @@
 import { Sparkles, Brain, HelpCircle } from 'lucide-react'
+import { BRAND } from '../lib/brand'
 
 interface SuggestionPrompt {
   label: string
@@ -13,8 +14,8 @@ const SUGGESTIONS: SuggestionPrompt[] = [
     icon: Sparkles,
   },
   {
-    label: 'Explain Zeyi memory',
-    prompt: '解释一下 Zeyi 的 4 层记忆系统是怎么工作的。',
+    label: `Explain ${BRAND.appName} memory`,
+    prompt: `解释一下 ${BRAND.appName} 的 4 层记忆系统是怎么工作的。`,
     icon: Brain,
   },
   {

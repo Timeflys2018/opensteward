@@ -20,7 +20,26 @@ import CommandPalette, { type PaletteSelection } from '../components/CommandPale
 import ShortcutsModal from '../components/ShortcutsModal'
 import ConfirmModal from '../components/ConfirmModal'
 import { purgeConversation } from '../stores'
+import { agentDisplayName } from '../lib/brand'
 import type { ContentBlock, ImageBlock, Message } from '../types'
+
+async function createSessionId(token: string | null): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (res.ok) {
+        const data = await res.json()
+        if (data?.session_id) return data.session_id as string
+      }
+    } catch {
+      // 网络异常与 5xx 同等对待：再试一次，仍失败就交给调用方报错。
+    }
+  }
+  return null
+}
 
 function splitContent(content: string | ContentBlock[]): {
   text: string
@@ -47,6 +66,7 @@ export default function Chat() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [pendingInputPrefill, setPendingInputPrefill] = useState<{ text: string; nonce: number } | null>(null)
+  const [sessionError, setSessionError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null)
   const handleNewSessionRef = useRef<() => void>(() => {})
   const toggleThemeFn = useUiStore((s) => s.toggleTheme)
@@ -86,19 +106,18 @@ export default function Chat() {
     async (text: string, attachments: ImageBlock[] = []) => {
       let convId = activeConvId
       if (!convId) {
-        try {
-          const res = await fetch('/api/sessions', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-          })
-          if (res.ok) {
-            const data = await res.json()
-            convId = data.session_id
-          }
-        } catch {}
-        if (!convId) {
-          convId = `conv_${Date.now()}`
+        // 会话必须由服务端真实建立：伪造 id 会把每条消息发往服务端从未创建的会话，
+        // 历史与跨会话记忆随之静默丢失。建不出来就明确报错并保住用户已输入的文字。
+        const created = await createSessionId(token)
+        if (!created) {
+          setSessionError(
+            '无法开始新会话：服务端没有创建成功。消息仍留在输入框里，请重试。',
+          )
+          setPendingInputPrefill({ text, nonce: Date.now() })
+          return
         }
+        convId = created
+        setSessionError(null)
         setActiveConvId(convId)
         prependConversation({
           id: convId,
@@ -132,7 +151,14 @@ export default function Chat() {
         ...(attachments.length > 0 ? { attachments } : {}),
       })
     },
-    [activeConvId, appendMessage, prependConversation, send, setActiveConvId, token],
+    [
+      activeConvId,
+      appendMessage,
+      prependConversation,
+      send,
+      setActiveConvId,
+      token,
+    ],
   )
 
   const handleAbort = useCallback(() => {
@@ -363,7 +389,7 @@ export default function Chat() {
     <div className="h-screen flex flex-col bg-[var(--c-bg)] text-[var(--c-text)]">
       <header className="flex items-center justify-between h-13 px-4 shrink-0 bg-[var(--c-bg)]">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-display font-semibold tracking-tight">🐾 Zeyi</span>
+          <span className="text-sm font-display font-semibold tracking-tight">{agentDisplayName}</span>
           {wsIndicator}
         </div>
         <div className="flex items-center gap-1">
@@ -385,10 +411,17 @@ export default function Chat() {
       </header>
 
       <div className="flex flex-1 overflow-hidden relative">
-        <ErrorBanner
-          visible={failedReconnects >= FAILED_RECONNECTS_BEFORE_BANNER}
-          onReconnect={forceReconnect}
-        />
+        {(() => {
+          const reconnecting = failedReconnects >= FAILED_RECONNECTS_BEFORE_BANNER
+          return (
+            <ErrorBanner
+              visible={reconnecting || sessionError !== null}
+              message={reconnecting ? undefined : (sessionError ?? undefined)}
+              actionLabel={reconnecting ? undefined : 'Dismiss'}
+              onReconnect={reconnecting ? forceReconnect : () => setSessionError(null)}
+            />
+          )
+        })()}
         <SessionSidebar
           conversations={conversations}
           activeId={activeConvId}
