@@ -1,4 +1,9 @@
 #!/bin/sh
+# 校验即将推送的提交都来自本仓库允许的身份。
+#
+# 关键：本仓合并了上游引擎的完整历史（371 个提交，其中 370 个作者不是本仓身份），
+# 所以必须排除「已存在于任何 remote 的提交」，而不是只排除 origin——
+# 否则 $remote_sha..$local_sha 这段范围会把上游历史全部卷进来，任何推送都会被拒。
 . "$(dirname "$0")/identity.sh"
 
 if command -v gh >/dev/null 2>&1; then
@@ -6,15 +11,29 @@ if command -v gh >/dev/null 2>&1; then
   [ "$login" = "$ALLOWED_NAME" ] || fail "gh 当前账号是 $login"
 fi
 
+# 已在任何 remote 上的提交无需再校验：要么是上游历史，要么早已推送过。
+# 用 --not 显式减去这些 ref；--not 一旦漏掉，git log 会算并集而不是差集，
+# 结果恰好相反——上游历史全部被判违规，任何推送都过不去。
+# refname 不含空白，下面的无引号展开是安全的。
+excl=$(git for-each-ref --format='%(refname)' refs/remotes 2>/dev/null)
+
 zero=0000000000000000000000000000000000000000
 while read -r local_ref local_sha remote_ref remote_sha; do
-  [ "$local_sha" = "$zero" ] && continue
-  if [ "$remote_sha" = "$zero" ]; then
-    range="$local_sha --not --remotes=origin"
+  [ "$local_sha" = "$zero" ] && continue        # 删除远端分支，没有提交要校验
+  case "$remote_ref" in
+    refs/heads/*) ;;                            # 只校验分支推送
+    *) continue ;;
+  esac
+  if [ -n "$excl" ]; then
+    # shellcheck disable=SC2086  # 需要按空白拆成多个 ref
+    bad=$(git log --format='%h %an <%ae> / %cn <%ce>' "$local_sha" --not $excl |
+      grep -v -F "$ALLOWED_NAME <$ALLOWED_EMAIL> / $ALLOWED_NAME <$ALLOWED_EMAIL>")
   else
-    range="$remote_sha..$local_sha"
+    bad=$(git log --format='%h %an <%ae> / %cn <%ce>' "$local_sha" |
+      grep -v -F "$ALLOWED_NAME <$ALLOWED_EMAIL> / $ALLOWED_NAME <$ALLOWED_EMAIL>")
   fi
-  bad=$(git log --format='%h %an <%ae> / %cn <%ce>' $range | grep -v -F "$ALLOWED_NAME <$ALLOWED_EMAIL> / $ALLOWED_NAME <$ALLOWED_EMAIL>")
   [ -z "$bad" ] || fail "以下提交的作者或提交者不是 $ALLOWED_NAME:
 $bad"
 done
+
+exit 0
