@@ -11,6 +11,8 @@ from zeyi.core.utils.xml import xml_escape
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_IDENTITY = "You are Zeyi, a multi-channel AI assistant with tool access."
+
 
 @dataclass
 class SkillSummary:
@@ -30,7 +32,7 @@ class PromptInputs:
     skills_prompt: str | None = None
     workspace_path: str | None = None
     now_iso: str | None = None
-    identity: str = "You are Zeyi, a multi-channel AI assistant with tool access."
+    identity: str = DEFAULT_IDENTITY
     subagent_registry_size: int = 0
     handoff_enabled: bool = False
     any_manifest_has_can_handoff_to: bool = False

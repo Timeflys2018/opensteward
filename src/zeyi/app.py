@@ -159,6 +159,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         external_tool_registrar = mcp_manager.attach_and_register
     app.state.mcp_manager = mcp_manager
 
+    extensions: AppExtensions = getattr(app.state, "extensions", None) or AppExtensions()
     runner_deps = await create_agent_runner_deps(
         settings,
         app.state.session_store,
@@ -170,6 +171,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         mcp_death_handler=mcp_death_handler,
         external_tool_registrar=external_tool_registrar,
         mcp_manager=mcp_manager,
+        persona=extensions.persona,
+        skill_provider=extensions.skill_provider,
+        tool_registrar=extensions.tool_registrar,
     )
     app.state.runner_deps = runner_deps
 

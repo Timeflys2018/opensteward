@@ -29,6 +29,8 @@ class SkillViewTool:
         call_id = args.get("_call_id", "")
         name = args.get("name", "")
         detail = self._provider.get_skill_detail(name)
-        if not detail:
+        if detail is None:
             return error_result(call_id, f"Skill '{name}' not found.")
+        if not detail.strip():
+            return text_result(call_id, f"Skill '{name}' has an empty body.")
         return text_result(call_id, detail)

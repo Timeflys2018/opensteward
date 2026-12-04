@@ -28,6 +28,7 @@ from zeyi.core.agent.runtime_util import (
     iterate_with_deadline,
 )
 from zeyi.core.agent.system_prompt import (
+    DEFAULT_IDENTITY,
     PromptInputs,
     build_frozen_prefix,
     build_per_turn_suffix,
@@ -76,6 +77,19 @@ from zeyi.storage.workspace.base import WorkspaceStore
 logger = logging.getLogger(__name__)
 
 
+def _resolve_skills_prompt(deps: AgentRunnerDeps, workspace_path: str) -> str | None:
+    """取技能索引；提供者出错时降级为"本轮没有技能段"，而不是打断会话。"""
+    if deps.skill_provider is None:
+        return None
+    try:
+        return deps.skill_provider.resolve_skills_prompt(workspace_path)
+    except Exception:
+        logger.warning(
+            "skill provider failed to resolve index; continuing without skills", exc_info=True
+        )
+        return None
+
+
 @dataclass
 class AgentRunnerDeps:
     llm: LLMClient
@@ -86,6 +100,8 @@ class AgentRunnerDeps:
     config: AgentRunConfig = field(default_factory=AgentRunConfig)
     workspace_store: WorkspaceStore | None = field(default=None)
     skill_provider: SkillProvider | None = field(default=None)
+    persona: str | None = field(default=None)
+    memory_store: Any = field(default=None)
     tool_approval_hook: ToolApprovalHook | None = field(default=None)
     task_manager: TaskManager | None = field(default=None)
     lock_manager: Any = field(default=None)
@@ -313,8 +329,8 @@ async def run_agent_stream(
         tool_ctx.extras.setdefault("channel", deps.channel)
 
         skills_prompt_str: str | None = None
-        if tool_workspace_path and deps.skill_provider:
-            skills_prompt_str = deps.skill_provider.resolve_skills_prompt(str(tool_workspace_path))
+        if tool_workspace_path:
+            skills_prompt_str = _resolve_skills_prompt(deps, str(tool_workspace_path))
 
         tool_summaries = [
             (t.name, t.description)
@@ -343,6 +359,7 @@ async def run_agent_stream(
             tools=tool_summaries,
             skills_prompt=skills_prompt_str,
             workspace_path=str(tool_workspace_path),
+            identity=deps.persona or DEFAULT_IDENTITY,
             subagent_registry_size=subagent_registry_size,
             handoff_enabled=handoff_enabled,
             any_manifest_has_can_handoff_to=any_manifest_has_can_handoff_to,

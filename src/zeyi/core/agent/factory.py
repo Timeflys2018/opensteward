@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -12,13 +13,23 @@ from zeyi.core.agent.tools.builtin import (
 from zeyi.core.agent.tools.registry import ToolRegistry
 from zeyi.core.agent.tools.workspace import WorkspaceResolver
 from zeyi.core.context_engine import DefaultContextEngine
-from zeyi.core.hooks import HookRegistry, ToolApprovalHook
+from zeyi.core.hooks import HookRegistry, SkillProvider, ToolApprovalHook
 from zeyi.infra.settings import Settings
 from zeyi.infra.task_manager import TaskManager
 from zeyi.models import AgentRunConfig, WorkspaceConfig
 from zeyi.storage.memory.base import MemoryStore
 from zeyi.storage.protocols import SessionStore
 from zeyi.storage.workspace.base import WorkspaceStore
+
+
+def _require_skill_detail(provider: Any) -> None:
+    """缺失即启动失败，且不受 ``skills.progressive_disclosure`` 影响。"""
+    detail = getattr(provider, "get_skill_detail", None)
+    if not callable(detail):
+        raise TypeError(
+            f"skill provider {type(provider).__name__} is missing required method "
+            f"'get_skill_detail'; cannot serve skill bodies"
+        )
 
 
 async def create_agent_runner_deps(
@@ -33,6 +44,9 @@ async def create_agent_runner_deps(
     mcp_death_handler=None,
     external_tool_registrar=None,
     mcp_manager=None,
+    persona: str | None = None,
+    skill_provider: SkillProvider | None = None,
+    tool_registrar: Callable[[ToolRegistry, AgentRunnerDeps], None] | None = None,
 ) -> AgentRunnerDeps:
     llm = LLMClient(
         default_model=settings.agent.default_model,
@@ -96,9 +110,12 @@ async def create_agent_runner_deps(
         memory_settings=settings.memory,
     )
 
-    from zeyi.skills.provider import DefaultSkillProvider
+    if skill_provider is None:
+        from zeyi.skills.provider import DefaultSkillProvider
 
-    skill_provider = DefaultSkillProvider(settings=settings.skills)
+        skill_provider = DefaultSkillProvider(settings=settings.skills)
+
+    _require_skill_detail(skill_provider)
 
     if settings.skills.progressive_disclosure:
         from zeyi.core.agent.tools.skill_view import SkillViewTool
@@ -206,7 +223,7 @@ async def create_agent_runner_deps(
                     max_handoff_chain_length=settings.subagent.max_handoff_chain_length,
                 )
 
-    return AgentRunnerDeps(
+    deps = AgentRunnerDeps(
         llm=llm,
         tools=tools,
         context_engine=engine,
@@ -215,9 +232,16 @@ async def create_agent_runner_deps(
         config=config,
         workspace_store=workspace_store,
         skill_provider=skill_provider,
+        persona=persona,
+        memory_store=memory_store,
         task_manager=task_manager,
         lock_manager=lock_manager,
         tool_approval_hook=tool_approval_hook,
         mcp_death_handler=mcp_death_handler,
         handoff_supervisor=handoff_supervisor,
     )
+
+    if tool_registrar is not None:
+        tool_registrar(tools, deps)
+
+    return deps

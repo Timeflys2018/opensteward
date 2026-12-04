@@ -69,6 +69,8 @@ Defined by spec ``tool-approval-tiers``:
 class SkillProvider(Protocol):
     def resolve_skills_prompt(self, workspace_path: str) -> str | None: ...
 
+    def get_skill_detail(self, name: str) -> str | None: ...
+
 
 @runtime_checkable
 class ToolApprovalHook(Protocol):
