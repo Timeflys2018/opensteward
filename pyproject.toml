@@ -1,12 +1,12 @@
 [project]
-name = "zeyi"
+name = "openmuse"
 version = "0.2.12"
-description = "Python rewrite of OpenClaw - a multi-channel AI assistant gateway with compute-storage separation"
+description = "OpenMuse - 面向中国用户的个人助理，引擎基于 zeyi"
 readme = "README.md"
-license = "AGPL-3.0-or-later"
+license = "MIT"
 requires-python = ">=3.12"
 authors = [
-    { name = "Zeyi Contributors" },
+    { name = "OpenMuse Contributors" },
 ]
 
 dependencies = [
@@ -39,7 +39,7 @@ postgres = [
     "pgvector>=0.3.0",
 ]
 all = [
-    "zeyi[redis,feishu]",
+    "openmuse[redis,feishu]",
 ]
 dev = [
     "pytest>=8.0.0",
@@ -52,6 +52,7 @@ dev = [
 ]
 
 [project.scripts]
+openmuse = "openmuse.app:main"
 zeyi = "zeyi.app:main"
 zeyi-skill = "zeyi.cli.skills:main"
 
@@ -60,7 +61,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/zeyi"]
+packages = ["src/zeyi", "src/openmuse"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "configs/zeyi.example.json" = "zeyi/configs/zeyi.example.json"
