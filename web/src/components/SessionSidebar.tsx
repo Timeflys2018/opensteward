@@ -187,7 +187,9 @@ export default function SessionSidebar({
     <aside
       className={clsx(
         'flex flex-col bg-[var(--c-sidebar)] border-r border-[var(--c-border)] transition-all duration-200',
-        collapsed ? 'w-0 overflow-hidden md:w-14' : 'w-64',
+        collapsed
+          ? 'w-0 overflow-hidden md:w-14'
+          : 'absolute inset-y-0 left-0 z-20 w-64 shadow-xl md:relative md:z-auto md:shadow-none',
       )}
     >
       <div className="flex items-center justify-between h-13 px-3 border-b border-[var(--c-border)] shrink-0">

@@ -178,6 +178,9 @@ class TestGuestIsRefused:
         text = result.content[0].text
         assert "美式" not in text, "非所有者拿到了所有者的记忆"
         assert "无个人记忆" in text, "空结果会被误读成'没有记忆'"
+        # 两档不可用理由必须区分：guest 说的是账号作用域，不是渠道未覆盖。
+        assert "非所有者账号" in text, f"guest 没给出账号作用域的理由：{text}"
+        assert "该渠道" not in text, f"guest 被误判成渠道未覆盖：{text}"
 
     async def test_guest_get_is_refused(
         self, store: CompositeMemoryStore, tmp_path: Path
@@ -189,8 +192,11 @@ class TestGuestIsRefused:
             {"_call_id": "c1", "entry_id": "e" * 32}, _ctx("web:bob", tmp_path)
         )
 
-        assert "美式" not in result.content[0].text
-        assert "无个人记忆" in result.content[0].text
+        text = result.content[0].text
+        assert "美式" not in text
+        assert "无个人记忆" in text
+        assert "非所有者账号" in text, f"guest 没给出账号作用域的理由：{text}"
+        assert "该渠道" not in text, f"guest 被误判成渠道未覆盖：{text}"
 
 
 class TestLegacyChannelIsRefused:
@@ -206,10 +212,13 @@ class TestLegacyChannelIsRefused:
             _ctx("feishu:cli:app:oc_chat", tmp_path),
         )
 
-        assert "群里的约定" not in result.content[0].text, (
+        text = result.content[0].text
+        assert "群里的约定" not in text, (
             "记忆工具在未覆盖渠道里退化成按该渠道自己的键检索了"
         )
-        assert "无个人记忆" in result.content[0].text
+        assert "无个人记忆" in text
+        assert "该渠道" in text, f"未覆盖渠道没给出渠道层面的理由：{text}"
+        assert "非所有者账号" not in text, f"渠道会话被误判成非所有者账号：{text}"
 
     async def test_feishu_get_is_refused(
         self, store: CompositeMemoryStore, tmp_path: Path
@@ -223,8 +232,11 @@ class TestLegacyChannelIsRefused:
             _ctx("feishu:cli:app:oc_chat", tmp_path),
         )
 
-        assert "群里的约定" not in result.content[0].text
-        assert "无个人记忆" in result.content[0].text
+        text = result.content[0].text
+        assert "群里的约定" not in text
+        assert "无个人记忆" in text
+        assert "该渠道" in text, f"未覆盖渠道没给出渠道层面的理由：{text}"
+        assert "非所有者账号" not in text, f"渠道会话被误判成非所有者账号：{text}"
 
 
 class TestDescriptionsAreHonest:

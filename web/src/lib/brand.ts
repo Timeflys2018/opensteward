@@ -17,6 +17,8 @@ export const BRAND = {
 export const STORAGE_KEYS = {
   theme: 'zeyi-theme',
   permissionTier: 'zeyi-permission-tier',
+  /** 新增键，没有存量包袱，用产品名。放 sessionStorage：随标签页消失，不长期留在磁盘。 */
+  authToken: 'openmuse-auth-token',
+  authUserId: 'openmuse-auth-user',
 } as const
 
-export const agentDisplayName = `${BRAND.agentEmoji} ${BRAND.agentLabel}`

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { Terminal, ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2 } from 'lucide-react'
 import { BRAND } from '../lib/brand'
 
 export default function Login() {
@@ -21,7 +21,7 @@ export default function Login() {
       >
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2.5 rounded-xl bg-[var(--c-accent)] text-white">
-            <Terminal size={22} strokeWidth={2.5} />
+            <span className="text-[22px] leading-none">{BRAND.agentEmoji}</span>
           </div>
           <h1 className="text-2xl font-display font-semibold tracking-tight text-[var(--c-text)]">
             {BRAND.appName}

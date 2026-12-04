@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { LogOut, Wifi, WifiOff } from 'lucide-react'
+import { LogOut, Wifi, WifiOff, PanelLeftOpen } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useChatSocket, FAILED_RECONNECTS_BEFORE_BANNER } from '../hooks/useChatSocket'
 import { useSessionLoader } from '../hooks/useSessionLoader'
@@ -20,7 +20,7 @@ import CommandPalette, { type PaletteSelection } from '../components/CommandPale
 import ShortcutsModal from '../components/ShortcutsModal'
 import ConfirmModal from '../components/ConfirmModal'
 import { purgeConversation } from '../stores'
-import { agentDisplayName } from '../lib/brand'
+import { BRAND } from '../lib/brand'
 import type { ContentBlock, ImageBlock, Message } from '../types'
 
 async function createSessionId(token: string | null): Promise<string | null> {
@@ -170,6 +170,10 @@ export default function Chat() {
   const handleSelectSession = useCallback(
     async (convId: string) => {
       setActiveConvId(convId)
+      // 窄屏下侧栏是浮层：选完就把浮层收掉，否则它一直盖住聊天列。
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        useUiStore.getState().setSidebarCollapsed(true)
+      }
       const cached = useChatStore.getState().messagesByConv[convId]
       if (cached && cached.length > 0) return
       setLoadingHistoryFor(convId)
@@ -389,7 +393,21 @@ export default function Chat() {
     <div className="h-screen flex flex-col bg-[var(--c-bg)] text-[var(--c-text)]">
       <header className="flex items-center justify-between h-13 px-4 shrink-0 bg-[var(--c-bg)]">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-display font-semibold tracking-tight">{agentDisplayName}</span>
+          {sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label="Open sessions"
+              title="Open sessions"
+              className="md:hidden p-1.5 -ml-1 rounded-md hover:bg-[var(--c-surface)] text-[var(--c-text-secondary)] cursor-pointer"
+            >
+              <PanelLeftOpen size={16} />
+            </button>
+          )}
+          <span className="inline-flex items-center gap-2 text-sm font-display font-semibold tracking-tight">
+            <span aria-hidden="true">{BRAND.agentEmoji}</span>
+            <span>{BRAND.agentLabel}</span>
+          </span>
           {wsIndicator}
         </div>
         <div className="flex items-center gap-1">
@@ -411,17 +429,6 @@ export default function Chat() {
       </header>
 
       <div className="flex flex-1 overflow-hidden relative">
-        {(() => {
-          const reconnecting = failedReconnects >= FAILED_RECONNECTS_BEFORE_BANNER
-          return (
-            <ErrorBanner
-              visible={reconnecting || sessionError !== null}
-              message={reconnecting ? undefined : (sessionError ?? undefined)}
-              actionLabel={reconnecting ? undefined : 'Dismiss'}
-              onReconnect={reconnecting ? forceReconnect : () => setSessionError(null)}
-            />
-          )
-        })()}
         <SessionSidebar
           conversations={conversations}
           activeId={activeConvId}
@@ -434,18 +441,32 @@ export default function Chat() {
           isCreatingSession={isCreatingSession}
         />
 
-        <ChatArea
-          messages={currentMessages}
-          streamingText={streamingText}
-          isStreaming={isStreaming}
-          isQueued={isQueued}
-          queuePosition={queuePosition}
-          isLoadingHistory={loadingHistoryFor === activeConvId}
-          prefillInput={pendingInputPrefill}
-          onSend={handleSend}
-          onAbort={handleAbort}
-          onRetryMessage={handleRetryMessage}
-        />
+        <div className="flex flex-1 flex-col min-h-0 min-w-0">
+          {(() => {
+            const reconnecting = failedReconnects >= FAILED_RECONNECTS_BEFORE_BANNER
+            return (
+              <ErrorBanner
+                visible={reconnecting || sessionError !== null}
+                message={reconnecting ? undefined : (sessionError ?? undefined)}
+                actionLabel={reconnecting ? undefined : 'Dismiss'}
+                onReconnect={reconnecting ? forceReconnect : () => setSessionError(null)}
+              />
+            )
+          })()}
+
+          <ChatArea
+            messages={currentMessages}
+            streamingText={streamingText}
+            isStreaming={isStreaming}
+            isQueued={isQueued}
+            queuePosition={queuePosition}
+            isLoadingHistory={loadingHistoryFor === activeConvId}
+            prefillInput={pendingInputPrefill}
+            onSend={handleSend}
+            onAbort={handleAbort}
+            onRetryMessage={handleRetryMessage}
+          />
+        </div>
       </div>
 
       {pendingApproval && (

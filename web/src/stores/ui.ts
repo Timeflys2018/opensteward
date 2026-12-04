@@ -35,12 +35,26 @@ interface UiActions {
 
 type UiStore = UiState & UiActions
 
+const MOBILE_BREAKPOINT = 768
+
+/**
+ * 窄屏默认收起侧栏。
+ *
+ * 展开态在桌面是 256px 的常驻列；在 375px 的手机上同样占 256px，会把聊天列压到
+ * 85px，附件与发送按钮直接跑到视口外（实测 right=590 > 375）。收起态在窄屏是 w-0，
+ * 聊天列拿回全部宽度。
+ */
+function shouldStartCollapsed(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.innerWidth < MOBILE_BREAKPOINT
+}
+
 const initialTheme = loadInitialTheme()
 applyThemeToDOM(initialTheme)
 
 export const useUiStore = create<UiStore>((set, get) => ({
   theme: initialTheme,
-  sidebarCollapsed: false,
+  sidebarCollapsed: shouldStartCollapsed(),
 
   setTheme: (theme) => {
     applyThemeToDOM(theme)

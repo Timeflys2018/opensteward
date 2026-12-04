@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -15,12 +16,15 @@ import pytest
 from zeyi.core.agent.tools.forget import ForgetTool
 from zeyi.core.agent.tools.memorize import MemorizeTool
 from zeyi.core.agent.tools.registry import ToolContext
+from zeyi.core.commands.context import CommandContext
+from zeyi.core.commands.memory import cmd_memory
 from zeyi.core.context_engine import DefaultContextEngine
 from zeyi.infra.settings import Settings
 from zeyi.memory_scope import memory_scope_of, resolve_owner
 from zeyi.models import MessageEntry, now_iso
 from zeyi.storage.memory.composite import CompositeMemoryStore
 from zeyi.storage.memory.inmemory_l1 import InMemoryL1Index
+from zeyi.storage.memory.inspection import list_for_user
 from zeyi.storage.memory.sqlite import SqliteMemoryBackend
 from zeyi.storage.session.base import InMemorySessionStore
 
@@ -255,3 +259,85 @@ class TestForgetUsesScope:
 
         assert result.is_error, "非所有者成功归档了所有者的记忆"
         assert len(await store.search(owner_key, "主人的秘密")) == 1
+
+def _command_ctx(
+    session_id: str, session_key: str, store: CompositeMemoryStore, workspace: Path
+) -> tuple[CommandContext, list[str]]:
+    """构造 /memory 命令真正拿到的上下文：真实 deps.owner + 真实存储。"""
+    replies: list[str] = []
+
+    async def _reply(text: str) -> None:
+        replies.append(text)
+
+    ctx = CommandContext(
+        session_id=session_id,
+        session_key=session_key,
+        workspace_id="me",
+        user_id="me",
+        channel="web",
+        deps=SimpleNamespace(owner=OWNER),  # type: ignore[arg-type]
+        session_router=None,  # type: ignore[arg-type]
+        workspace_base=workspace,
+        reply=_reply,
+        dispatch_user_message=_reply,
+        raw={},
+        settings=Settings(),
+        memory_store=store,
+    )
+    return ctx, replies
+
+
+class TestMemoryCommandScope:
+    """12.4 —— 走服务端真正调用的 /memory 命令分发，而不是只测工具类。"""
+
+    async def test_owner_command_lists_own_memory(
+        self, store: CompositeMemoryStore, session_store: InMemorySessionStore, tmp_path: Path
+    ) -> None:
+        sid = await _session_with_tool_use(session_store, "web:admin")
+        await MemorizeTool(store, session_store, owner=OWNER).execute(
+            {"_call_id": "c1", "content": "我住在杭州", "layer": "L2"},
+            _ctx(sid, tmp_path),
+        )
+
+        ctx, replies = _command_ctx(sid, "web:admin", store, tmp_path)
+        await cmd_memory("list", ctx)
+
+        assert len(replies) == 1, replies
+        assert "杭州" in replies[0], f"所有者看不到自己的记忆：{replies[0]}"
+
+    async def test_guest_command_is_refused_and_leaks_nothing(
+        self, store: CompositeMemoryStore, session_store: InMemorySessionStore, tmp_path: Path
+    ) -> None:
+        owner_sid = await _session_with_tool_use(session_store, "web:admin")
+        await MemorizeTool(store, session_store, owner=OWNER).execute(
+            {"_call_id": "c1", "content": "我的银行卡尾号 8888", "layer": "L2"},
+            _ctx(owner_sid, tmp_path),
+        )
+
+        guest_sid = await _session_with_tool_use(session_store, "web:bob")
+        for sub in ("list", "search 银行卡", "stats"):
+            ctx, replies = _command_ctx(guest_sid, "web:bob", store, tmp_path)
+            await cmd_memory(sub, ctx)
+
+            assert len(replies) == 1, (sub, replies)
+            assert "非所有者" in replies[0], f"{sub} 没有被拒绝：{replies[0]}"
+            assert "8888" not in replies[0], f"{sub} 泄露了所有者的记忆"
+
+    async def test_same_data_root_has_no_personal_rows_under_guest_key(
+        self, store: CompositeMemoryStore, session_store: InMemorySessionStore, tmp_path: Path
+    ) -> None:
+        owner_sid = await _session_with_tool_use(session_store, "web:admin")
+        await MemorizeTool(store, session_store, owner=OWNER).execute(
+            {"_call_id": "c1", "content": "只在所有者作用域里", "layer": "L2"},
+            _ctx(owner_sid, tmp_path),
+        )
+        guest_sid = await _session_with_tool_use(session_store, "web:bob")
+
+        guest_key = memory_scope_of(guest_sid, owner=OWNER).key
+        owner_key = memory_scope_of(owner_sid, owner=OWNER).key
+
+        assert guest_key != owner_key
+        assert await list_for_user(store, guest_key, kind="all") == [], (
+            "非所有者键下出现了记忆——个人作用域被写穿了"
+        )
+        assert len(await list_for_user(store, owner_key, kind="all")) == 1

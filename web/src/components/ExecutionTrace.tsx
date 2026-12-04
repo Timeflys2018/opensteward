@@ -52,7 +52,6 @@ export default function ExecutionTrace({
     summaryParts.push(
       `${subagentCount} sub-agent${subagentCount === 1 ? '' : 's'}`,
     )
-  summaryParts.push('mem n/a')
   if (metadata?.durationMs !== undefined) {
     summaryParts.push(formatDuration(metadata.durationMs))
   }

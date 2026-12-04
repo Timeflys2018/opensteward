@@ -213,7 +213,9 @@ function ModelSelector() {
   }
 
   const display = current ?? 'default'
-  const shortName = display.includes('/') ? display.split('/').slice(-2).join('/') : display
+  // 只留最后一段（模型名）。带上 provider 会在 120px 里被截成
+  // "deepseek/deepseek-…"，恰好把用户要确认的那一段截掉。完整名字在 title 里。
+  const shortName = display.includes('/') ? display.split('/').pop()! : display
 
   return (
     <div ref={wrapperRef} className="relative" data-testid="model-selector">
@@ -502,11 +504,11 @@ export default function ChatArea({
   const showEmptyState = items.length === 0 && !isLoadingHistory
 
   return (
-    <div className="flex flex-col flex-1 min-w-0 relative">
+    <div className="flex flex-col flex-1 min-h-0 min-w-0 relative">
       <div
         ref={scrollerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-4 py-6 md:px-8"
+        className="flex-1 min-h-0 overflow-y-auto px-4 py-6 md:px-8"
       >
         <div className="max-w-3xl mx-auto w-full">
           {isLoadingHistory && items.length === 0 && (
@@ -654,7 +656,7 @@ export default function ChatArea({
                          focus:outline-none focus:ring-0 leading-relaxed"
             />
 
-            <div className="flex items-center justify-between px-2 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
               <div className="flex items-center gap-2">
                 <PermissionTierDropdown />
                 <ModelSelector />
@@ -669,7 +671,7 @@ export default function ChatArea({
                 className="hidden"
               />
 
-              <div className="flex items-center gap-2">
+              <div className="ml-auto flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -691,7 +693,8 @@ export default function ChatArea({
                   }
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--c-accent)] text-white text-sm font-medium
                              hover:brightness-110 active:scale-[0.98] shadow-sm hover:shadow-md
-                             disabled:opacity-40 disabled:pointer-events-none
+                             disabled:pointer-events-none disabled:bg-[var(--c-surface)]
+                             disabled:text-[var(--c-text-secondary)] disabled:shadow-none
                              transition-all cursor-pointer"
                 >
                   <Send size={14} />
@@ -714,7 +717,7 @@ export default function ChatArea({
               {attachmentError}
             </p>
           ) : (
-            <p className="mt-1.5 text-[11px] text-[var(--c-text-secondary)]/60 text-center">
+            <p className="mt-1.5 hidden text-[11px] text-[var(--c-text-secondary)]/60 text-center md:block">
               Press Enter to send · Shift + Enter for newline · Paste or drop images to attach
             </p>
           )}

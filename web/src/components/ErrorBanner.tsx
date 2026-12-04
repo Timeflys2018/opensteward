@@ -20,7 +20,7 @@ export default function ErrorBanner({
 }: Props) {
   if (!visible) return null
   return (
-    <div className="absolute top-0 left-0 right-0 z-30 mx-auto max-w-3xl mt-3 px-4">
+    <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-3 md:px-8">
       <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--c-error)]/40
                       bg-[var(--c-error)]/10 text-sm text-[var(--c-text)] shadow-md">
         <AlertTriangle size={14} className="text-[var(--c-error)] shrink-0" />
