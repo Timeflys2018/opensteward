@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from openmuse.config import default_agent_settings
 from zeyi.infra.settings import Settings
 
 WEB_ROUTE_PREFIXES = ("/api", "/v1")
@@ -20,7 +21,10 @@ def _settings(**channels_web: object) -> Settings:
     payload: dict[str, object] = {}
     if channels_web:
         payload["channels"] = {"web": dict(channels_web)}
-    return Settings.model_validate(payload)
+    settings = Settings.model_validate(payload)
+    # 组合根要求至少一个供应商带密钥；不带密钥的 Settings 不是可启动配置。
+    settings.agent = default_agent_settings(api_key="**-*-***-*-****-***")
+    return settings
 
 
 def _paths(app: object) -> set[str]:

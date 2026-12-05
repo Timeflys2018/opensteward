@@ -10,17 +10,38 @@ from __future__ import annotations
 import json
 import logging
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
-from openmuse.config import default_agent_settings, validate_default_model
+from openmuse.config import (
+    ConfigError,
+    deepseek_key_env_var,
+    default_agent_settings,
+    resolve_secret,
+    validate_default_model,
+)
 from openmuse.credentials import apply_credentials
 from zeyi.infra.settings import Settings
 
 logger = logging.getLogger(__name__)
 
 CONFIG_ENV_VAR = "OPENMUSE_CONFIG"
+SKILLS_DIRS_ENV_VAR = "OPENMUSE_SKILLS_DIRS"
+SKILLS_DIRS_KEY = "skills_dirs"
 DEFAULT_CONFIG_PATH = Path("~/.openmuse/openmuse.json")
 LEGACY_HOME_NAME = "zeyi"
+
+
+@dataclass(frozen=True)
+class SkillsExport:
+    """技能导出目录的解析结果。
+
+    ``dirs`` 为空表示未配置导出，技能子系统应与未引入该能力的版本完全一致。
+    ``warning`` 只在"用户设了环境变量但值为空"这类会被误认为已生效的情况出现。
+    """
+
+    dirs: list[Path]
+    warning: str | None = None
 
 MINIMAL_CONFIG: dict[str, object] = {
     "channels": {"web": {"enabled": True}},
@@ -56,16 +77,82 @@ def load(
     return _read(path)
 
 
+def load_with_skills(
+    config_path: str | Path | None = None,
+    *,
+    default_config: Path | None = None,
+) -> tuple[Settings, SkillsExport]:
+    """装载配置，同时返回技能导出目录。
+
+    返回二元组而不是往 ``Settings`` 上挂字段：引擎的 ``Settings`` 是 ``extra=forbid``，
+    ``SkillSettings`` 是 ``extra=ignore``——挂错位置前者报错、后者被静默丢弃，两种都是坑。
+    """
+    if config_path is not None:
+        return _read_with_skills(Path(config_path).expanduser())
+
+    env_value = os.environ.get(CONFIG_ENV_VAR)
+    if env_value:
+        return _read_with_skills(Path(env_value).expanduser())
+
+    path = (default_config or default_config_path()).expanduser()
+    if not path.is_file():
+        _write_minimal(path)
+    return _read_with_skills(path)
+
+
 def _read(path: Path) -> Settings:
+    return _read_with_skills(path)[0]
+
+
+def _read_with_skills(path: Path) -> tuple[Settings, SkillsExport]:
     if not path.is_file():
         raise FileNotFoundError(f"配置文件不存在: {path}")
     data = json.loads(path.read_text(encoding="utf-8"))
+    skills = _pop_skills_export(data, path)
     settings = Settings.model_validate(data)
+    _resolve_provider_keys(settings)
     _apply_product_defaults(settings, data)
     _apply_agent_defaults(settings)
     apply_credentials(settings)
     warn_about_legacy_data(settings)
-    return settings
+    return settings, skills
+
+
+def _pop_skills_export(data: dict[str, object], config_path: Path) -> SkillsExport:
+    """取出 ``skills_dirs`` 并从待校验数据里删除它。
+
+    必须先删：引擎 ``Settings`` 不接受未知键，留着会让启动直接失败。相对路径相对
+    **配置文件所在目录**解析，不依赖工作目录，否则 ``cd /tmp && openmuse serve``
+    会读到另一份导出。
+    """
+    raw = data.pop(SKILLS_DIRS_KEY, None)
+    base = config_path.parent
+
+    env_raw = os.environ.get(SKILLS_DIRS_ENV_VAR)
+    if env_raw is not None:
+        entries = [part.strip() for part in env_raw.split(":")]
+        entries = [part for part in entries if part]
+        if entries:
+            return SkillsExport(dirs=[_resolve(part, base) for part in entries])
+        return SkillsExport(
+            dirs=_as_dirs(raw, base),
+            warning=f"环境变量 {SKILLS_DIRS_ENV_VAR} 为空，已忽略",
+        )
+
+    return SkillsExport(dirs=_as_dirs(raw, base))
+
+
+def _as_dirs(raw: object, base: Path) -> list[Path]:
+    if not isinstance(raw, list):
+        return []
+    return [_resolve(str(entry), base) for entry in raw if str(entry).strip()]
+
+
+def _resolve(entry: str, base: Path) -> Path:
+    expanded = Path(entry).expanduser()
+    if expanded.is_absolute():
+        return expanded
+    return (base / expanded).resolve()
 
 
 def _apply_product_defaults(settings: Settings, data: dict[str, object]) -> None:
@@ -81,11 +168,43 @@ def _apply_product_defaults(settings: Settings, data: dict[str, object]) -> None
     settings.channels.web.enabled = True
 
 
+def _resolve_provider_keys(settings: Settings) -> None:
+    """配置文件里的 apiKey 接受 ``{env:VAR}`` / ``{file:path}``，不是只认明文。
+
+    只让导入路径认这种写法的话，想用自己的端点的用户就只能把明文密钥写进数据根，
+    正好与"密钥不落盘"冲突。明文写法仍然原样接受。
+    """
+    for name, provider in settings.agent.providers.items():
+        spec = provider.api_key
+        if not isinstance(spec, str) or not spec.strip().startswith("{"):
+            continue
+        try:
+            provider.api_key = resolve_secret(spec)
+        except ConfigError as exc:
+            raise ConfigError(f"供应商 {name} 的密钥无法解析：{exc}") from exc
+
+
 def _apply_agent_defaults(settings: Settings) -> None:
-    """用户没配供应商时用产品默认（DeepSeek），并校验默认模型确实被声明过。"""
+    """用户没配供应商时用产品默认（DeepSeek），密钥取自声明的环境变量。
+
+    密钥必须在这里接进 ``ProviderSettings.api_key``：引擎只在它非空时才把密钥交给
+    litellm，否则 litellm 会按自己的规则去找 ``OPENAI_API_KEY``，报出的变量名与实际
+    该设的那个不是同一个。用户在配置文件里显式配了供应商时不覆盖他。
+    """
     if not settings.agent.providers:
-        settings.agent = default_agent_settings()
+        settings.agent = default_agent_settings(api_key=_env_model_key())
     validate_default_model(settings.agent)
+
+
+def _env_model_key() -> str | None:
+    """声明的环境变量里的密钥；未设置或只有空白时返回 None。
+
+    首尾必须去：UTF-8 BOM 或前导空格会变成密钥的一部分，直到首轮请求才以 401 暴露。
+    """
+    raw = os.environ.get(deepseek_key_env_var())
+    if raw is None:
+        return None
+    return raw.strip() or None
 
 
 _LEGACY_SUBDIRS = ("memory", "sessions")

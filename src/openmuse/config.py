@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from zeyi.infra.settings import AgentSettings, ModelEntry, ProviderSettings
+from zeyi.infra.settings import AgentSettings, ModelEntry, ProviderSettings, Settings
 
 logger = logging.getLogger(__name__)
 
@@ -259,6 +259,22 @@ def require_default_key() -> str:
     return raw.strip()
 
 
+def require_model_key(settings: Settings) -> None:
+    """启动前置检查：至少有一个供应商带着可用密钥。
+
+    没有密钥时服务能起来，但第一句话必然失败，而 litellm 的报错会指向它自己的变量名
+    （``OPENAI_API_KEY``）而不是用户该设的那个。把这个失败提前到启动，并把变量名说对。
+    密钥内容一律不进消息。
+    """
+    if any(provider.api_key for provider in settings.agent.providers.values()):
+        return
+    raise ConfigError(
+        f"缺少模型密钥：请设置环境变量 {DEEPSEEK_ENV_VAR}"
+        f"（DeepSeek 官方端点的 API key）后重试；"
+        f"或在配置文件里为某个供应商显式提供 apiKey"
+    )
+
+
 def default_agent_settings(*, api_key: str | None = None) -> AgentSettings:
     """默认供应商：DeepSeek 官方端点，默认模型显式声明并带模态。"""
     models = {
@@ -291,6 +307,7 @@ __all__ = [
     "mask_secret",
     "parse_jsonc",
     "require_default_key",
+    "require_model_key",
     "resolve_secret",
     "validate_default_model",
 ]

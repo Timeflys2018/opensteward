@@ -13,6 +13,7 @@ import sys
 import uvicorn
 from fastapi import FastAPI
 
+from openmuse.config import require_model_key
 from openmuse.persona import PERSONA
 from openmuse.settings import load
 from openmuse.tools import register_product_tools
@@ -22,6 +23,7 @@ from zeyi.infra.settings import Settings
 
 
 def build_extensions(settings: Settings) -> AppExtensions:
+    require_model_key(settings)
     return AppExtensions(
         settings=settings,
         persona=PERSONA,

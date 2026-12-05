@@ -296,3 +296,232 @@ class TestDefaultProvider:
         agent = default_agent_settings()
         entry = agent.providers["deepseek"].models[agent.default_model]
         assert entry.modalities.input
+
+
+def _minimal(tmp_path: Path) -> Path:
+    cfg = tmp_path / "openmuse.json"
+    cfg.write_text("{}", encoding="utf-8")
+    return cfg
+
+
+def _provider_config(
+    tmp_path: Path,
+    api_key: str,
+    *,
+    model: str = "gateway-model",
+    base_url: str = "https://gateway.example/v1",
+) -> Path:
+    cfg = tmp_path / "openmuse.json"
+    cfg.write_text(
+        json.dumps(
+            {
+                "agent": {
+                    "default_model": model,
+                    "default_provider": "gateway",
+                    "providers": {
+                        "gateway": {
+                            "apiKey": api_key,
+                            "baseURL": base_url,
+                            "litellmProvider": "openai",
+                            "models": {model: {}},
+                        }
+                    },
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    return cfg
+
+
+class TestEnvKeyReachesTheProvider:
+    """规格：「只设密钥即可使用」——设了环境变量并重启，首轮对话即可用。
+
+    这条曾经是断的：``default_agent_settings()`` 不带密钥构造，环境变量根本没接进
+    ``ProviderSettings.api_key``，于是 litellm 在无密钥下调 ``OPENAI_API_KEY``，
+    报出的变量名与实际该设的那个不一致。
+    """
+
+    def test_env_key_lands_in_the_default_provider(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load
+
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env-wired")
+        agent = load(_minimal(tmp_path)).agent
+
+        assert agent.providers["deepseek"].api_key == "sk-env-wired"
+
+    def test_env_key_is_stripped(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load
+
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "  sk-padded \n")
+        agent = load(_minimal(tmp_path)).agent
+
+        assert agent.providers["deepseek"].api_key == "sk-padded"
+
+    def test_blank_env_key_does_not_become_a_key(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load
+
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "   ")
+        agent = load(_minimal(tmp_path)).agent
+
+        assert not agent.providers["deepseek"].api_key
+
+    def test_explicitly_configured_provider_is_not_overwritten(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load
+
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env-wired")
+        cfg = tmp_path / "openmuse.json"
+        cfg.write_text(
+            json.dumps(
+                {
+                    "agent": {
+                        "default_model": "deepseek-chat",
+                        "default_provider": "deepseek",
+                        "providers": {
+                            "deepseek": {
+                                "apiKey": "sk-from-config",
+                                "models": {"deepseek-chat": {}},
+                            }
+                        },
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        agent = load(cfg).agent
+
+        assert agent.providers["deepseek"].api_key == "sk-from-config"
+
+
+class TestConfigFileKeyForms:
+    """配置文件里的 apiKey 也接受 ``{env:}`` / ``{file:}``。
+
+    规格写着「密钥只以环境变量名声明」。若只有导入路径支持这种写法，用户想用自己的
+    端点就只能把明文密钥写进数据根，正好违反旁边那条「密钥不落盘」。
+    """
+
+    def test_env_form_in_config_is_resolved(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load
+
+        monkeypatch.setenv("SOME_GATEWAY_KEY", "sk-from-env")
+        agent = load(_provider_config(tmp_path, "{env:SOME_GATEWAY_KEY}")).agent
+
+        assert agent.providers["gateway"].api_key == "sk-from-env"
+
+    def test_missing_env_names_the_variable(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load
+
+        monkeypatch.delenv("ABSENT_KEY_VAR", raising=False)
+        with pytest.raises(ConfigError) as exc:
+            load(_provider_config(tmp_path, "{env:ABSENT_KEY_VAR}"))
+
+        assert "ABSENT_KEY_VAR" in str(exc.value)
+
+    def test_file_form_in_config_is_resolved(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load
+
+        key_file = tmp_path / "key.txt"
+        key_file.write_text("\ufeff  sk-from-file  \n", encoding="utf-8")
+        agent = load(_provider_config(tmp_path, f"{{file:{key_file}}}")).agent
+
+        assert agent.providers["gateway"].api_key == "sk-from-file"
+
+    def test_plaintext_key_stays_plaintext(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load
+
+        agent = load(_provider_config(tmp_path, "sk-plain")).agent
+
+        assert agent.providers["gateway"].api_key == "sk-plain"
+
+
+class TestMissingKeyIsActionable:
+    """规格：缺少密钥时 MUST 指出具体要设的环境变量名，MUST NOT 只报"认证失败"。"""
+
+    def test_no_key_anywhere_names_the_environment_variable(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.config import require_model_key
+        from openmuse.settings import load
+
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+        settings = load(_minimal(tmp_path))
+
+        with pytest.raises(ConfigError) as exc:
+            require_model_key(settings)
+
+        assert "DEEPSEEK_API_KEY" in str(exc.value)
+
+    def test_a_keyed_provider_passes(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.config import require_model_key
+        from openmuse.settings import load
+
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env-wired")
+        require_model_key(load(_minimal(tmp_path)))
+
+    def test_loading_without_a_key_still_succeeds(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """装载本身保持宽松：没密钥也要能读配置（测试与只读命令依赖这一点）。"""
+        from openmuse.settings import load
+
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+        settings = load(_minimal(tmp_path))
+
+        assert settings.agent.default_model == "deepseek-chat"
+
+
+class TestStartupRefusesWithoutAKey:
+    """没有密钥就起服务，等于发布一个第一句话必然失败的界面。"""
+
+    def test_serve_does_not_reach_uvicorn(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import openmuse.app as app_module
+        from openmuse.settings import load as real_load
+
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+        settings = real_load(_minimal(tmp_path))
+        started: list[object] = []
+        monkeypatch.setattr(app_module, "load", lambda: settings)
+        monkeypatch.setattr(app_module.uvicorn, "run", lambda *a, **k: started.append(a))
+
+        with pytest.raises(ConfigError) as exc:
+            app_module.serve()
+
+        assert "DEEPSEEK_API_KEY" in str(exc.value)
+        assert not started, "没有密钥时不应启动服务"
+
+    def test_serve_reaches_uvicorn_with_a_key(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import openmuse.app as app_module
+        from openmuse.settings import load as real_load
+
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env-wired")
+        settings = real_load(_minimal(tmp_path))
+        started: list[object] = []
+        monkeypatch.setattr(app_module, "load", lambda: settings)
+        monkeypatch.setattr(app_module.uvicorn, "run", lambda *a, **k: started.append(a))
+
+        app_module.serve()
+
+        assert started, "有密钥时应当启动"
