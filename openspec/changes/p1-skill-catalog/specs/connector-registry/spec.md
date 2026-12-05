@@ -30,9 +30,11 @@
 - **WHEN** `status` 缺失，或取值不在 `active` / `planned` 之内（例如拼成 `activee`）
 - **THEN** 该连接器不出现在结果里，日志指出目录与非法值；MUST NOT 静默当成"未实现"或"可用"
 
-### Requirement: 可用性由状态、可执行文件与必填环境变量共同判定
+### Requirement: 可用性由状态、可执行文件、必填环境变量与必填配置项共同判定
 
-系统 MUST 依据 `connector.yaml` 的 `status`、`bins`、`env` 判定可用性：`status` 不是 `active`、任一 `bin` 不可执行、或任一 `env` 未设置（空字符串视为未设置）即为不可用。判定 MUST 在每次调用时基于当时的真实环境，不使用启动时的缓存结论。
+系统 MUST 依据 `connector.yaml` 的 `status`、`bins`、`env`、`required_config` 判定可用性：`status` 不是 `active`、任一 `bin` 不可执行、任一 `env` 未设置（空字符串视为未设置）、或任一 `required_config` 指向的配置项为空，即为不可用。判定 MUST 在每次调用时基于当时的真实环境与配置，不使用启动时的缓存结论。
+
+`required_config` 是为"没有独立可执行文件、靠产品内置通道工作"的连接器准备的（飞书即此类）：它的可用性取决于有没有配 appId，而不是有没有装某个二进制。缺配置就 MUST 判不可用，MUST NOT 因为没有 `bins` 而假装可用。
 
 #### Scenario: 可执行文件缺失
 
@@ -48,6 +50,11 @@
 
 - **WHEN** 连接器声明的 `env` 未设置，或设置了但值为空字符串
 - **THEN** 该连接器可用性为否，原因写明缺哪个变量
+
+#### Scenario: 靠产品配置工作的连接器
+
+- **WHEN** 连接器声明了 `required_config` 而对应配置项为空
+- **THEN** 可用性为否，原因写明 `missing-config:<配置路径>`
 
 #### Scenario: 尚未实现的连接器不被描述成可用
 

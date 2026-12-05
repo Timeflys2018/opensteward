@@ -1,0 +1,14 @@
+id: mico
+title: MiCo
+description: 本机 MiCo 工作台：任务、自动巡览、即时消息、wiki、仓库与 issue。
+status: active
+bins:
+  - mico
+env: []
+capabilities:
+  - 任务与工作项
+  - 自动巡览（autopilot）
+  - 即时消息（im）
+  - wiki 阅读与写入
+  - 仓库与 issue
+  - 资产读取（mico-drive-cli）

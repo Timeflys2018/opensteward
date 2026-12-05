@@ -1,0 +1,9 @@
+id: gmail
+title: Gmail
+description: 读写 Gmail 邮件（首版未实现，仅登记）。
+status: planned
+bins: []
+env: []
+capabilities:
+  - 读取邮件
+  - 发送邮件（一律走审批）

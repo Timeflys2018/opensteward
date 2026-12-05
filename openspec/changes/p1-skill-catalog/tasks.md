@@ -27,21 +27,21 @@
 
 ## 4. 报告写出（提前实现，后面多个任务要断言它）
 
-- [ ] 4.1 先写失败测试 `tests/integration/test_skill_report.py`：①同一输入两个**子进程**（不同 `PYTHONHASHSEED`）生成，除 `generated_at` 外逐字节一致（用固定 workspace 与固定工具集，避免 MCP 连接时序带来的假差异）；②`skills` 按 `(name, dir)` 升序，**所有数组字段**（含 `toolset`、`source_dirs`、`missing_assets`、`anchors`、`required_bins`、`approximations`、`notes`、`unmapped_tools`）按字典序，`mapped_tools` 按 key 排序；③`level` 可表达 `metadata-missing`/`parse-error`；④`report_error` 非空时不被静默吞掉。验证：四条先红
-- [ ] 4.2 实现报告写出（design D8 schema）。验证：4.1 转绿
-- [ ] 4.3 补字段覆盖测试（Y2）：`mirror_error`、`notes`（GBK 判定与"环境变量为空"说明）、`collapsed_into`、`anchors` 各一条可观测断言；schema 里保留的每个字段都必须有一条断言，否则从 schema 删除。**`report_error` 不进报告文件**（报告写失败时它落不了盘，成功时恒为 null——自指死字段）：改为只在 `skill_search` 结果与日志里出现的运行期状态
+- [x] 4.1 先写失败测试 `tests/integration/test_skill_report.py`：①同一输入两个**子进程**（不同 `PYTHONHASHSEED`）生成，除 `generated_at` 外逐字节一致（用固定 workspace 与固定工具集，避免 MCP 连接时序带来的假差异）；②`skills` 按 `(name, dir)` 升序，**所有数组字段**（含 `toolset`、`source_dirs`、`missing_assets`、`anchors`、`required_bins`、`approximations`、`notes`、`unmapped_tools`）按字典序，`mapped_tools` 按 key 排序；③`level` 可表达 `metadata-missing`/`parse-error`；④`report_error` 非空时不被静默吞掉。验证：四条先红
+- [x] 4.2 实现报告写出（design D8 schema）。验证：4.1 转绿
+- [x] 4.3 补字段覆盖测试（Y2）：`mirror_error`、`notes`（GBK 判定与"环境变量为空"说明）、`collapsed_into`、`anchors` 各一条可观测断言；schema 里保留的每个字段都必须有一条断言，否则从 schema 删除。**`report_error` 不进报告文件**（报告写失败时它落不了盘，成功时恒为 null——自指死字段）：改为只在 `skill_search` 结果与日志里出现的运行期状态
 
 ## 5. 镜像
 
-- [ ] 5.1 先写失败测试 `tests/unit/test_openmuse_skill_mirror.py`（`tmp_path` 小导出）：①'a' 之外补一条**粒度**断言——资源目录只复制被引用的子路径，未被引用的兄弟文件不进镜像（锁住 design D1 的"按需复制"，否则整目录复制 9.37 MB 也能过验收）；①`/opt/muse/skills/<x>/` 改写为镜像路径且目标存在；②`#anchor` 后缀保留；③`/opt/muse/assets/<rest>` 在 `skills/<rest>` 存在时改写，目标落在**资源目录**（无 `SKILL.md` 的 `booking/` 这类）时也要镜像并改写；④`/opt/hatch/connectors/<id>/` 存在时镜像并改写、不存在时进 `missing_assets`；⑤`/opt/hatch/bin/<cli>` 记 `required_bins` 且原文保留；⑥目录里 `scripts/`、`bin/`、根级 `.md` 也被复制；⑦**二进制被复制而不是符号链接**（`is_symlink()` 为假）；⑧**权限位保留**（源 755 → 镜像 755）；⑨二次构建未变文件不重写。验证：九条先红
-- [ ] 5.2 实现 `openmuse/skills/mirror.py`：全量复制、保留 mode、内容哈希为权威、临时文件 + `os.replace`。验证：5.1 转绿
-- [ ] 5.3 补测试：源目录不存在 → `source_error` 不抛错；镜像根落在数据根外 → 拒绝写入；非 `SKILL.md` 文本里的引用也要改写（G29：1062 处只在这些文件里）。验证：三条断言
+- [x] 5.1 先写失败测试 `tests/unit/test_openmuse_skill_mirror.py`（`tmp_path` 小导出）：①'a' 之外补一条**粒度**断言——资源目录只复制被引用的子路径，未被引用的兄弟文件不进镜像（锁住 design D1 的"按需复制"，否则整目录复制 9.37 MB 也能过验收）；①`/opt/muse/skills/<x>/` 改写为镜像路径且目标存在；②`#anchor` 后缀保留；③`/opt/muse/assets/<rest>` 在 `skills/<rest>` 存在时改写，目标落在**资源目录**（无 `SKILL.md` 的 `booking/` 这类）时也要镜像并改写；④`/opt/hatch/connectors/<id>/` 存在时镜像并改写、不存在时进 `missing_assets`；⑤`/opt/hatch/bin/<cli>` 记 `required_bins` 且原文保留；⑥目录里 `scripts/`、`bin/`、根级 `.md` 也被复制；⑦**二进制被复制而不是符号链接**（`is_symlink()` 为假）；⑧**权限位保留**（源 755 → 镜像 755）；⑨二次构建未变文件不重写。验证：九条先红
+- [x] 5.2 实现 `openmuse/skills/mirror.py`：全量复制、保留 mode、内容哈希为权威、临时文件 + `os.replace`。验证：5.1 转绿
+- [x] 5.3 补测试：源目录不存在 → `source_error` 不抛错；镜像根落在数据根外 → 拒绝写入；非 `SKILL.md` 文本里的引用也要改写（G29：1062 处只在这些文件里）。验证：三条断言
 
 ## 6. 连接器登记与 `connector_search`
 
-- [ ] 6.1 先写失败测试 `tests/unit/test_openmuse_connector_registry.py`：①合法登记出现在结果；②缺 `id` 或 id 与目录名不一致 → 不出现且日志有原因；③`status: planned` → 不可用且理由"尚未实现"；④`status` 非法（`activee`）或缺失 → 不出现且指出非法值；⑤`bins` 不可执行 → `missing-bin:`；⑥`bins` 是绝对路径且可执行 → 可用；⑦`env` 未设置或空串 → `missing-env:`；⑧数据根用户目录覆盖包内同名且结果带 `source`；⑨空登记目录 → 明确空结果；⑩两次调用之间 `shutil.which` 从无到有 → 第二次可用；⑪关键词过滤命中；⑫`doc_path` 指向的文件真实存在。验证：十二条先红
-- [ ] 6.2 实现 `openmuse/connectors/registry.py` 与 `openmuse/tools/connector_search.py`（判定自己走循环产出原因，不复用只返布尔的 `check_bins`）。验证：6.1 转绿
-- [ ] 6.3 落三个登记目录 `src/openmuse/connectors/{feishu,mico,gmail}/`：feishu/mico `status: active`，gmail `status: planned`。验证：`connector_search` 列出三个；`mico` 因本机有 `mico` 可用；`feishu` 因缺 env 不可用；`gmail` 因 planned 不可用——全部用真实 `shutil.which`/`os.environ` 核对
+- [x] 6.1 先写失败测试 `tests/unit/test_openmuse_connector_registry.py`：①合法登记出现在结果；②缺 `id` 或 id 与目录名不一致 → 不出现且日志有原因；③`status: planned` → 不可用且理由"尚未实现"；④`status` 非法（`activee`）或缺失 → 不出现且指出非法值；⑤`bins` 不可执行 → `missing-bin:`；⑥`bins` 是绝对路径且可执行 → 可用；⑦`env` 未设置或空串 → `missing-env:`；⑧数据根用户目录覆盖包内同名且结果带 `source`；⑨空登记目录 → 明确空结果；⑩两次调用之间 `shutil.which` 从无到有 → 第二次可用；⑪关键词过滤命中；⑫`doc_path` 指向的文件真实存在。验证：十二条先红
+- [x] 6.2 实现 `openmuse/connectors/registry.py` 与 `openmuse/tools/connector_search.py`（判定自己走循环产出原因，不复用只返布尔的 `check_bins`）。验证：6.1 转绿
+- [x] 6.3 落三个登记目录 `src/openmuse/connectors/{feishu,mico,gmail}/`：feishu/mico `status: active`，gmail `status: planned`。验证：`connector_search` 列出三个；`mico` 因本机有 `mico` 可用；`feishu` 因缺 env 不可用；`gmail` 因 planned 不可用——全部用真实 `shutil.which`/`os.environ` 核对
 
 ## 7. `ProductSkillProvider`
 

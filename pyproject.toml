@@ -49,6 +49,7 @@ dev = [
     "respx>=0.21.0",
     "ruff>=0.7.0",
     "mypy>=1.11.0",
+    "types-PyYAML>=6.0.12",
 ]
 
 [project.scripts]
