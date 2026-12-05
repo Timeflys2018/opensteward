@@ -33,7 +33,7 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 
 ## 引擎改动登记表
 
-改引擎前先读这张表，改完必须同步更新。**这张表的文件清单以 `openspec/changes/` 下对应 change 的 `design.md` E 表为唯一权威**；两者不一致时以 E 表为准并修正此表。
+改引擎前先读这张表，改完必须同步更新。**这张表的文件清单以 `openspec/changes/archive/2026-12-05-p0-merge-zeyi-and-skeleton/design.md` 的 E 表为唯一权威**；两者不一致时以 E 表为准并修正此表。（新的引擎改动另开 change，届时以该 change 的 `design.md` E 表为准。）
 
 | # | 文件 | 改动内容 |
 |---|---|---|

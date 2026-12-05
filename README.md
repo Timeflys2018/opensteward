@@ -7,7 +7,7 @@ Muse 的开源复刻版，面向中国用户使用：一个会长期记住你、
 ## 当前状态
 
 P0 阶段：合并引擎、打通产品层注入、统一 token 计量、建立记忆作用域与数据根、首次启动安全。
-变更的完整规格与任务见 [`openspec/changes/`](openspec/changes/)，设计决策见 [`docs/superpowers/specs/`](docs/superpowers/specs/)。
+变更的完整规格见 [`openspec/specs/`](openspec/specs/)，P0 的提案、设计与任务见 [`openspec/changes/archive/`](openspec/changes/archive/)，设计决策见 [`docs/superpowers/specs/`](docs/superpowers/specs/)。
 
 ## 安装
 

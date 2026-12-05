@@ -371,8 +371,8 @@ Tauri 客户端：
 
 ## 21. 被本变更取代的内容（`p0-merge-zeyi-and-skeleton`）
 
-本文件早于四轮审查写成。P0 的实际实现以 `openspec/changes/p0-merge-zeyi-and-skeleton/` 的
-`design.md`（E 表）与 8 个 spec 为准；本节明确哪些旧表述已经作废，避免照着旧表改错地方。
+本文件早于四轮审查写成。P0 的实际实现以 `openspec/changes/archive/2026-12-05-p0-merge-zeyi-and-skeleton/` 的
+`design.md`（E 表）与 `openspec/specs/` 下已归档生效的 8 个 spec 为准；本节明确哪些旧表述已经作废，避免照着旧表改错地方。
 
 ### 21.1 引擎改动编号：旧 E1–E7 → 新 E1–E10
 
