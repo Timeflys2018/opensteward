@@ -115,6 +115,8 @@ class NotificationService:
             timestamp=now_iso(),
             role="assistant",
             content=text,
+            # 来源写进 metadata：前端据此渲染"来自后台任务"，而不是普通对话回复。
+            metadata={"source": "cron", "job_id": job_id} if job_id else {"source": "cron"},
         )
         tree.entries[entry.id] = entry
         tree.order.append(entry.id)

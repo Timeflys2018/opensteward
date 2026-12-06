@@ -36,6 +36,10 @@ export interface ToolCallInfo {
 }
 
 export interface MessageMetadata {
+  /** 后台任务产出时为 'cron'；普通对话不设置。 */
+  source?: 'cron'
+  jobId?: string
+  jobTitle?: string
   durationMs?: number
   usage?: {
     input?: number
@@ -193,6 +197,18 @@ export interface WSServerError {
   data: { message: string }
 }
 
+export interface WSServerChatNotify {
+  type: 'chat.notify'
+  conversation_id: string
+  data: {
+    text: string
+    source: 'cron'
+    job_id: string | null
+    job_title?: string
+    created_at: string
+  }
+}
+
 export type WSServerMessage =
   | WSServerHello
   | WSServerReady
@@ -200,6 +216,7 @@ export type WSServerMessage =
   | WSServerChatToolStart
   | WSServerChatToolEnd
   | WSServerChatDone
+  | WSServerChatNotify
   | WSServerChatQueued
   | WSServerToolApproveRequest
   | WSServerSubagentProgress

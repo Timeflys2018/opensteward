@@ -101,6 +101,14 @@ export default function MessageBubble({ message, isStreaming, onRetry }: Props) 
               </span>
             )}
           </span>
+          {message.metadata?.source === 'cron' && (
+            <span
+              className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--c-border)] text-[var(--c-text-secondary)]"
+              title={message.metadata.jobTitle ?? message.metadata.jobId ?? '后台任务'}
+            >
+              来自后台任务
+            </span>
+          )}
           {timeStr && (
             <span className="text-[10px] text-[var(--c-text-secondary)]/60 tabular-nums">
               {timeStr}

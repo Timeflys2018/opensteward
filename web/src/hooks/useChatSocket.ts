@@ -130,6 +130,24 @@ export function useChatSocket(token: string | null, onAuthFailure?: () => void):
         break
       }
 
+      case 'chat.notify': {
+        // 后台任务的结论：服务端已先写进会话存储，这里只负责"正开着页面的人立刻看到"。
+        if (convId) {
+          chat.appendMessage(convId, {
+            id: `cron_${msg.data.job_id ?? 'x'}_${Date.now()}`,
+            role: 'assistant',
+            content: msg.data.text,
+            timestamp: Date.now(),
+            metadata: {
+              source: 'cron',
+              jobId: msg.data.job_id ?? undefined,
+              jobTitle: msg.data.job_title,
+            },
+          })
+        }
+        break
+      }
+
       case 'chat.queued':
         chat.setQueued(true, msg.data.position)
         break

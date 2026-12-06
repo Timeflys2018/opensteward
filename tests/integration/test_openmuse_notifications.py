@@ -330,3 +330,18 @@ async def test_sqlite_store_smoke(tmp_path: Path) -> None:
     tree = await real.load("web:admin:main")
     assert tree is not None
     assert any(e.role == "assistant" for e in tree.entries.values())
+
+
+@pytest.mark.asyncio
+async def test_persisted_entry_carries_source_metadata(tmp_path: Path) -> None:
+    """前端要能区分"后台任务的结论"与"用户对话里的回复"，来源必须落进消息本身。"""
+    store = _store(tmp_path)
+    real = SqliteSessionStore(tmp_path / "sessions.db")
+    service = NotificationService(store=store, session_store=real)
+
+    await service.deliver(job_id="job_7", conversation_id="web:admin:main", text="结论")
+
+    tree = await real.load("web:admin:main")
+    assert tree is not None
+    entries = [e for e in tree.entries.values() if e.role == "assistant"]
+    assert entries[-1].metadata == {"source": "cron", "job_id": "job_7"}
