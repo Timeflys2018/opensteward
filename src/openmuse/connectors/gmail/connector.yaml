@@ -2,6 +2,7 @@ id: gmail
 title: Gmail
 description: 读写 Gmail 邮件（首版未实现，仅登记）。
 status: planned
+cli: ""
 bins: []
 env: []
 capabilities:

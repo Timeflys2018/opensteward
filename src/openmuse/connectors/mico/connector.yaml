@@ -2,6 +2,7 @@ id: mico
 title: MiCo
 description: 本机 MiCo 工作台：任务、自动巡览、即时消息、wiki、仓库与 issue。
 status: active
+cli: mico
 bins:
   - mico
 env: []

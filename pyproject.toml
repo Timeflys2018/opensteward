@@ -123,3 +123,8 @@ ignore = [
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+
+# lark_oapi 不带 py.typed，也不发存根；引擎侧同样依赖它但不在 strict 检查范围。
+[[tool.mypy.overrides]]
+module = ["lark_oapi.*", "lark_oapi"]
+ignore_missing_imports = true

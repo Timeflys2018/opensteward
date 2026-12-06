@@ -237,3 +237,46 @@ class TestTool:
         tool = ConnectorSearchTool([], [ConnectorProblem(dir="broken", reason="missing-id")])
 
         assert "broken" in tool.describe_problems()
+
+
+class TestCliField:
+    """连接器必须声明"该敲什么命令"。
+
+    真机发现：`connector_search` 只给名字与文档路径，模型得自己猜前缀，
+    猜错就是 command not found——技能的第一步断在这里。
+    """
+
+    def test_cli_is_parsed(self, tmp_path: Path) -> None:
+        bundled = tmp_path / "bundled"
+        _write(
+            bundled,
+            "feishu",
+            ACTIVE.format(cid="feishu", bin="true") + "cli: openmuse feishu\n",
+        )
+
+        specs, _ = load_connectors(bundled_root=bundled, user_root=None)
+
+        assert specs[0].cli == "openmuse feishu"
+
+    def test_cli_defaults_to_empty_string(self, tmp_path: Path) -> None:
+        """缺省是空串而不是 None：调用方不该有两套判空。"""
+        bundled = tmp_path / "bundled"
+        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="true"))
+
+        specs, _ = load_connectors(bundled_root=bundled, user_root=None)
+
+        assert specs[0].cli == ""
+
+    def test_non_string_cli_is_a_problem(self, tmp_path: Path) -> None:
+        """数字或列表不能被 `str()` 混进结果——模型会照着一个不存在的命令去敲。"""
+        bundled = tmp_path / "bundled"
+        _write(
+            bundled,
+            "gmail",
+            ACTIVE.format(cid="gmail", bin="true") + "cli: [openmuse, gmail]\n",
+        )
+
+        specs, problems = load_connectors(bundled_root=bundled, user_root=None)
+
+        assert specs == []
+        assert problems and "cli" in problems[0].reason

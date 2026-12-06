@@ -169,13 +169,35 @@ def dev() -> None:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """顶层命令面。抽出来是为了让"声明了哪个子命令"可被断言，而不是靠人读 help。"""
     parser = argparse.ArgumentParser(prog="openmuse", description="OpenMuse 个人助理")
     parser.add_argument("--version", action="store_true", help="显示版本并退出")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("serve", help="生产形态启动（默认）")
     sub.add_parser("dev", help="开发形态启动（自动重载）")
-    args = parser.parse_args(argv)
+    sub.add_parser(
+        "feishu",
+        help="主动使用飞书：probe / send / read（openmuse feishu --help 看详情）",
+        add_help=False,
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    raw = list(sys.argv[1:] if argv is None else argv)
+
+    # `feishu` 子命令自己带一套参数解析，先截下来再把剩余参数交给它——
+    # 混进同一个 parser 会让 `openmuse feishu send --to …` 被当成未知参数拒绝。
+    if raw[:1] == ["feishu"]:
+        from openmuse.connectors.feishu.cli import run as run_feishu
+        from openmuse.settings import load
+
+        settings = load()
+        return run_feishu(raw[1:], settings=settings.channels.feishu)
+
+    parser = build_parser()
+    args = parser.parse_args(raw)
 
     if args.version:
         from openmuse import __version__

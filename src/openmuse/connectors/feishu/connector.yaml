@@ -2,6 +2,7 @@ id: feishu
 title: 飞书
 description: 收发飞书消息、主动推送结果、走审批卡片。
 status: active
+cli: openmuse feishu
 bins: []
 env: []
 required_config:

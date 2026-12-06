@@ -77,10 +77,12 @@ class ConnectorSearchTool:
         for row in payload["connectors"]:
             state = "可用" if row["available"] else f"不可用（{row['unavailable_reason']}）"
             caps = "、".join(row["capabilities"]) or "未标注"
+            # 可用且声明了命令时把命令摆在结果里：模型据此直接拼调用，不用猜前缀。
+            usage = f"\n  调用：{row['cli']}" if row["available"] and row["cli"] else ""
             lines.append(
                 f"- {row['id']}（{row['title']}）：{state}\n"
                 f"  说明：{row['description'] or '—'}\n"
-                f"  能力：{caps}\n"
+                f"  能力：{caps}{usage}\n"
                 f"  文档：{row['doc_path']}"
             )
         if not lines:

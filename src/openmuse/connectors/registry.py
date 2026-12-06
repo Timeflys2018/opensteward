@@ -40,6 +40,9 @@ class ConnectorSpec:
     env: list[str] = field(default_factory=list)
     required_config: list[str] = field(default_factory=list)
     capabilities: list[str] = field(default_factory=list)
+    cli: str = ""
+    """模型应调用的命令前缀；空串表示没有可调用入口（如 planned 的连接器）。"""
+
     doc_path: str = ""
     source: str = "bundled"
 
@@ -106,6 +109,17 @@ def _read_one(directory: Path, source: str) -> tuple[ConnectorSpec | None, Conne
         detail = status or "(缺失)"
         return None, ConnectorProblem(dir=directory.name, reason=f"invalid-status:{detail}")
 
+    cli_raw = loaded.get("cli")
+    if cli_raw is None:
+        cli = ""
+    elif isinstance(cli_raw, str):
+        cli = cli_raw.strip()
+    else:
+        # 数字/列表被 str() 一转就成了模型会照着敲的命令，宁可拒绝这条登记。
+        return None, ConnectorProblem(
+            dir=directory.name, reason=f"invalid-cli:{type(cli_raw).__name__}"
+        )
+
     return (
         ConnectorSpec(
             id=identifier,
@@ -116,6 +130,7 @@ def _read_one(directory: Path, source: str) -> tuple[ConnectorSpec | None, Conne
             env=[str(e) for e in (loaded.get("env") or [])],
             required_config=[str(c) for c in (loaded.get("required_config") or [])],
             capabilities=[str(c) for c in (loaded.get("capabilities") or [])],
+            cli=cli,
             doc_path=str(doc_path),
             source=source,
         ),
@@ -171,4 +186,5 @@ def describe(spec: ConnectorSpec, config: Mapping[str, Any] | None = None) -> di
         "unavailable_reason": reason,
         "doc_path": spec.doc_path,
         "capabilities": spec.capabilities,
+        "cli": spec.cli,
     }
