@@ -184,9 +184,11 @@ class ProductSkillProvider:
     # ---- 正文 -------------------------------------------------------------
 
     def get_skill_detail(self, name: str) -> str | None:
-        for item in self._graded or []:
-            if item.skill.name == name:
-                return self._render(item)
+        """正文与索引必须用**同一个**判据：索引里藏起来的技能，正文也不能给。
+
+        只给 winner 的正文：同名组里被折叠掉的那个，读了就是读到一个我们已经判定它
+        在本机跑不通的技能。不可用时也不回落到同名原生技能——那会让用户以为它可用。
+        """
         if self._registry is not None and self._mirrored:
             winner = next(
                 (
@@ -197,6 +199,8 @@ class ProductSkillProvider:
                 None,
             )
             if winner is not None:
+                if winner.grade.level is Level.UNAVAILABLE:
+                    return None
                 return self._render(winner)
         return self._native.get_skill_detail(name)
 

@@ -282,3 +282,41 @@ class TestMissingAssetsDowngrade:
         provider.bind_tools(_Registry(TOOLS))
 
         assert provider.report_rows()[0]["level"] == "direct"
+
+
+class TestDetailRespectsLevel:
+    """读正文也必须按级别过滤：索引里藏起来的技能，正文不能照样读得到。
+
+    真机发现：`goals` 判 unavailable，但 `skill_view goals` 把整篇正文返回了，
+    而正文里引用的 `/opt/muse/skills/goals/...` 在本机根本不存在——用户会照着走死路。
+    """
+
+    def test_unavailable_detail_is_none(self) -> None:
+        provider = ProductSkillProvider(
+            settings=Settings(),
+            mirrored=[_mirrored("g", "goals", body="# Goals\n\nUse `user_goal.create`.\n")],
+        )
+        provider.bind_tools(_Registry(TOOLS))
+
+        assert provider.get_skill_detail("goals") is None
+
+    def test_available_detail_is_readable(self) -> None:
+        provider = ProductSkillProvider(
+            settings=Settings(), mirrored=[_mirrored("a", "alpha", body="# A\n\nDo it.\n")]
+        )
+        provider.bind_tools(_Registry(TOOLS))
+
+        assert provider.get_skill_detail("alpha") == "# A\n\nDo it.\n"
+
+    def test_collapsed_loser_detail_falls_through(self) -> None:
+        """同名里被折叠掉的那个不可用时，读名字应拿到可用的那个。"""
+        provider = ProductSkillProvider(
+            settings=Settings(),
+            mirrored=[
+                _mirrored("x", "dup", body="# Usable\n\nUse `memory_search`.\n"),
+                _mirrored("y", "dup", body="# Dead\n\nUse `user_goal.create`.\n"),
+            ],
+        )
+        provider.bind_tools(_Registry(TOOLS))
+
+        assert provider.get_skill_detail("dup") == "# Usable\n\nUse `memory_search`.\n"
