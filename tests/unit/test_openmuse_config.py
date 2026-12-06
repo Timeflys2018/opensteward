@@ -24,6 +24,7 @@ from openmuse.config import (
     resolve_secret,
     validate_default_model,
 )
+from openmuse.settings import SkillsExport
 from zeyi.infra.settings import AgentSettings, ProviderSettings
 
 
@@ -501,7 +502,9 @@ class TestStartupRefusesWithoutAKey:
         monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
         settings = real_load(_minimal(tmp_path))
         started: list[object] = []
-        monkeypatch.setattr(app_module, "load", lambda: settings)
+        monkeypatch.setattr(
+            app_module, "load_with_skills", lambda: (settings, SkillsExport(dirs=[]))
+        )
         monkeypatch.setattr(app_module.uvicorn, "run", lambda *a, **k: started.append(a))
 
         with pytest.raises(ConfigError) as exc:
@@ -519,7 +522,9 @@ class TestStartupRefusesWithoutAKey:
         monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env-wired")
         settings = real_load(_minimal(tmp_path))
         started: list[object] = []
-        monkeypatch.setattr(app_module, "load", lambda: settings)
+        monkeypatch.setattr(
+            app_module, "load_with_skills", lambda: (settings, SkillsExport(dirs=[]))
+        )
         monkeypatch.setattr(app_module.uvicorn, "run", lambda *a, **k: started.append(a))
 
         app_module.serve()

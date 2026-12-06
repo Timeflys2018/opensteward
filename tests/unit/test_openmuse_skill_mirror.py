@@ -185,3 +185,51 @@ class TestFailures:
                 mirror_root=tmp_path / "elsewhere",
                 data_root=data_root,
             )
+
+
+def _build(export: Path, tmp_path: Path):
+    from openmuse.skills.mirror import build_mirror
+
+    data_root = tmp_path / "data"
+    data_root.mkdir(parents=True, exist_ok=True)
+    return build_mirror(
+        sources=[export], mirror_root=data_root / "skills-mirror", data_root=data_root
+    )
+
+
+class TestDirectoryReferences:
+    """目录型引用不算缺失：镜像只搬文件，但正文指的目录真实存在。"""
+
+    def _export(self, tmp_path: Path, body: str) -> Path:
+        export = tmp_path / "export"
+        skill = export / "alpha"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text(body, encoding="utf-8")
+        (skill / "skill.yaml").write_text("name: alpha\ndescription: d\n", encoding="utf-8")
+        return export
+
+    def test_existing_asset_directory_is_not_missing(self, tmp_path: Path) -> None:
+        export = self._export(
+            tmp_path, "# A\n\n卡片在 `/opt/muse/assets/cards/` 目录下。\n"
+        )
+        (export / "cards").mkdir()
+
+        result = _build(export, tmp_path)
+
+        assert result.skills[0].missing_assets == []
+
+    def test_missing_asset_directory_is_still_missing(self, tmp_path: Path) -> None:
+        export = self._export(
+            tmp_path, "# A\n\n卡片在 `/opt/muse/assets/gone/` 目录下。\n"
+        )
+
+        result = _build(export, tmp_path)
+
+        assert "/opt/muse/assets/gone/" in result.skills[0].missing_assets
+
+    def test_skills_root_reference_is_not_missing(self, tmp_path: Path) -> None:
+        export = self._export(tmp_path, "# A\n\n所有技能在 `/opt/muse/skills/` 下。\n")
+
+        result = _build(export, tmp_path)
+
+        assert result.skills[0].missing_assets == []

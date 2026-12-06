@@ -33,9 +33,16 @@ def _register_memory_tools(tools: Any, deps: Any) -> list[Any]:
 _CAPABILITY_REGISTRARS: list[CapabilityRegistrar] = [_register_memory_tools]
 
 
-def register_product_tools(tools: Any, deps: Any) -> None:
+def register_product_tools(tools: Any, deps: Any, extra: list[Any] | None = None) -> None:
+    """注册全部产品工具；``extra`` 是调用方按运行时状态构造的工具（连接器/技能检索）。"""
     for registrar in _CAPABILITY_REGISTRARS:
         for tool in registrar(tools, deps):
-            if tool.name in tools:
-                continue
-            tools.register(tool)
+            _register_one(tools, tool)
+    for tool in extra or []:
+        _register_one(tools, tool)
+
+
+def _register_one(tools: Any, tool: Any) -> None:
+    if tool.name in tools:
+        return
+    tools.register(tool)

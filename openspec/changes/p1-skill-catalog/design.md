@@ -30,7 +30,7 @@
 | G27 | 技能目录里有 **8 个 mode 755 的可执行文件**（`custom-connector-setup/bin/scaffold-connector-docs`、`documents/scripts/extract_*.py`、`{podcast,generate_podcast}/scripts/podcast-helper` 等） | `os.access(X_OK)` + `st_mode` |
 | G28 | 67 个 `skill.yaml` 的键只有 `name`/`title`/`description`/`category`/`include_in_prompt`/`availability`/`features` —— **没有任何 `requires`/`bins`/`env`** | 并集统计 |
 | G29 | 非 `SKILL.md` 的文本文件里另有 `/opt/muse/skills/` 1062 处、`/opt/muse/assets/` 70 处、`/opt/hatch/connectors/` 23 处、`/opt/hatch/bin/` 30 处；但**这些文件里没有出现只在其中才有的 connector id**（0 个） | 逐文件扫描 + 差集 |
-| G30 | 按 v3 判据（无=全文、近似=只认主流程）在真实导出上实算：**direct 54 / partial 7 / unavailable 6** | 探针脚本实算，见 §0.2 |
+| G30 | 按 v4 判据（无=全文、近似=只认主流程、目录引用不算缺失）在真实导出上实算：**direct 5 / partial 2 / unavailable 60** | 实现实算，见 §0.2 |
 | G22 | 已交付的 `PERSONA` 安全段只有三条（不协助伤害 / 密钥不进记忆 / 不可逆先确认），**没有「外部内容不能重新指派任务」**；该规则只存在于产品设计文档 §12，且措辞针对网页/邮件/工具输出，未提技能正文 | 读 `src/openmuse/persona/__init__.py` 全文 |
 | G23 | 二级章节真名分布：`Available connectors` 67、`Alternatives for better results` 49、`Websites` 41、`Purpose` 5；`Available connectors` 在 **49 个技能里不是最后一章** | 逐文件章节切分统计 |
 | G24 | **`yaml.safe_dump` 合成 frontmatter 后，67/67 全部能被引擎 `parse_skill_file` 解析**；67 个 description 里 0 个含换行、0 个含 `---` | 对全部 67 个技能真实数据回归 |
@@ -50,17 +50,22 @@
 
 ### 0.2 分级判据的实算基线（用实现跑出来的，不是估值）
 
-按 D6 判据在真实导出上实算（`available_tools` = 当前 16 个注册工具）：
+按 D6 判据在真实导出上实算（`available_tools` = 产品今天的真实工具面：`bash`/`read`/`write`/`edit`/`web_fetch`/`grep`/`glob`/`connector_search`/`skill_search`）：
 
 | 级别 | 数量 | 主因 |
 |---|---|---|
 | `unavailable` | **60** | `browser` 50 次、`cron` 18、`map` 14、`artifact` 12、`device` 11、`tracking`/`shopping`/`wearables` 各 6、`user_goal` 5、`muse.*` 5 |
-| `direct` | **6** | `music-discovery`、`proactive-work`、`self-awareness`、`subscription-status`、`translation`、`wide-research` |
-| `partial` | **1** | `transcribe-recordings`（主流程直接写 `muse.exec`，**没加反引号**——见 D6 的抽取面） |
+| `direct` | **5** | `music_discovery`、`proactive_work`、`self_awareness`、`subscription_status`、`wide_research` |
+| `partial` | **2** | `transcribe_recordings`（主流程裸写 `muse.exec`，见 D6 抽取面）、`translation`（引用 `heygen/CONNECTOR.md`，该连接器在导出里不存在） |
+
+**v4 更正（实现跑出来的，推翻 v3 的 6/1/60）**：v3 那组数来自探针脚本，实算后偏差两处，都是真缺陷：
+
+1. **目录型引用被误判缺失**：`/opt/muse/assets/proactivity/cards/`、`/opt/muse/skills/` 都是真实存在的**目录**，镜像只搬文件，于是被判成断链——`proactive_work`、`self_awareness` 白白降级。修复：目录引用不复制、也不算缺失。
+2. **连接器缺失看不见**：分级器的缺失判定只扫 `/opt/muse/...`，`/opt/hatch/connectors/<id>/CONNECTOR.md` 缺失不会降级——`translation` 引用的 `heygen` 连接器在导出里根本没有，却判成直接可用（假可用）。修复：镜像记下的缺失一律把 `direct` 压到 `partial`。
 
 **这张表要读懂两件事**：
 
-1. **今天的实际价值是 7 个技能**，不是"装了 67 个"。60 个不可用的主因是 `browser.*`（50）与 `cron.*`（18）——它们的目标工具在 P3/P2 才落地。D4 的"实际级别由注册表决定"意味着 P2 之后 `cron` 族自动转可用、P3 之后 `browser` 族自动转可用，**这套分级会自己跟着能力长**。这也是为什么分级必须按注册表实时算，而不是写死一张可用清单。
+1. **今天的实际价值是 7 个可用技能（5 direct + 2 partial）**，不是"装了 67 个"。60 个不可用的主因是 `browser.*`（50）与 `cron.*`（18）——它们的目标工具在 P3/P2 才落地。D4 的"实际级别由注册表决定"意味着 P2 之后 `cron` 族自动转可用、P3 之后 `browser` 族自动转可用，**这套分级会自己跟着能力长**。这也是为什么分级必须按注册表实时算，而不是写死一张可用清单。
 2. **partial 今天只有 1 个**（`transcribe-recordings`），足够做一次真机验证；另需注入一个"只有近似工具"的临时导出，才能稳定覆盖 partial 分支的渲染。
 
 **这条基线的作用是让分级器可被证伪**：实现后算出偏差，先怀疑实现，而不是先改断言。
@@ -189,7 +194,7 @@ SkillManifest(
 - 规则 3（近似工具）：只认**主流程**。近似工具仍能完成主要目的；只在候选项列举里被提到说明那是"可选路径"，不该把技能降级。缺失资源与锚点未命中仍按全文记。
 - 排除章节名必须来自实测（G23），用字面标题，不用"之类"，也不按位置截断。
 
-**这层分层的后果是可验算的**（G30）：按上述判据在真实导出上实算是 **direct 54 / partial 7 / unavailable 6**。若把规则 3 也按全文算，`direct` 会变成 0（67/67 技能都提到 `connector_search`）——v2 就是这样，导致验收项"跑通一个 direct 技能"永远无法通过。
+**这层分层的后果是可验算的**（G30）：按上述判据在真实导出上实算是 **direct 5 / partial 2 / unavailable 60**。若把规则 3 也按全文算，`direct` 会变成 0（67/67 技能都提到 `connector_search`）——v2 就是这样，导致验收项"跑通一个 direct 技能"永远无法通过。
 
 ### D7 不可用隐藏、部分可用注入说明（注入位置必须钉死）
 

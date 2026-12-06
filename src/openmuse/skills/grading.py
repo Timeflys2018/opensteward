@@ -62,6 +62,14 @@ class Grade:
     notes: list[str] = field(default_factory=list)
 
 
+def binary_references(text: str) -> set[str]:
+    """正文里引用到的 `/opt/hatch/bin/<name>` 可执行文件。
+
+    提供者用它算缓存签名：这些文件的可用性变了，分级必须跟着变。
+    """
+    return set(_HATCH_BIN_RE.findall(text))
+
+
 def main_flow_text(text: str) -> str:
     """返回主流程：整篇正文减去候选项列举章节（按章节名精确匹配）。"""
     kept: list[str] = []

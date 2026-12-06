@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from openmuse.config import default_agent_settings
+from openmuse.settings import SkillsExport
 from zeyi.infra.settings import Settings
 
 WEB_ROUTE_PREFIXES = ("/api", "/v1")
@@ -157,11 +158,11 @@ class TestServeLoadsOnce:
         calls: list[int] = []
         settings = _settings(enabled=False)
 
-        def fake_load(*args: object, **kwargs: object) -> Settings:
+        def fake_load(*args: object, **kwargs: object) -> tuple[Settings, SkillsExport]:
             calls.append(1)
-            return settings
+            return settings, SkillsExport(dirs=[])
 
-        monkeypatch.setattr(product_app, "load", fake_load)
+        monkeypatch.setattr(product_app, "load_with_skills", fake_load)
         monkeypatch.setattr(product_app.uvicorn, "run", lambda *a, **k: None)
 
         product_app.serve()
@@ -177,7 +178,9 @@ class TestServeLoadsOnce:
             captured["target"] = target
             captured.update(kwargs)
 
-        monkeypatch.setattr(product_app, "load", lambda *a, **k: _settings(enabled=False))
+        monkeypatch.setattr(
+            product_app, "load_with_skills", lambda *a, **k: (_settings(enabled=False), SkillsExport(dirs=[]))
+        )
         monkeypatch.setattr(product_app.uvicorn, "run", fake_run)
 
         product_app.serve()
@@ -193,7 +196,9 @@ class TestServeLoadsOnce:
             raise AssertionError("serve() 触发了引擎的隐式配置装载")
 
         monkeypatch.setattr(engine_app, "load_settings", boom)
-        monkeypatch.setattr(product_app, "load", lambda *a, **k: _settings(enabled=False))
+        monkeypatch.setattr(
+            product_app, "load_with_skills", lambda *a, **k: (_settings(enabled=False), SkillsExport(dirs=[]))
+        )
         monkeypatch.setattr(product_app.uvicorn, "run", lambda *a, **k: None)
 
         product_app.serve()
@@ -207,7 +212,9 @@ class TestServeLoadsOnce:
             captured["target"] = target
             captured.update(kwargs)
 
-        monkeypatch.setattr(product_app, "load", lambda *a, **k: _settings(enabled=False))
+        monkeypatch.setattr(
+            product_app, "load_with_skills", lambda *a, **k: (_settings(enabled=False), SkillsExport(dirs=[]))
+        )
         monkeypatch.setattr(product_app.uvicorn, "run", fake_run)
 
         product_app.dev()

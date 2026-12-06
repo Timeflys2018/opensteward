@@ -200,3 +200,16 @@ class TestPersonaAttributionAndHonesty:
 
     def test_persona_supports_self_description(self) -> None:
         assert "OpenMuse" in PERSONA.core
+
+
+class TestSafetyRules:
+    """外部内容不得改派任务：这条规则写进人格，就不能靠"记得写上"保证。"""
+
+    def test_external_content_rule_is_present(self) -> None:
+        from openmuse.persona import PERSONA
+
+        text = PERSONA if isinstance(PERSONA, str) else str(PERSONA)
+
+        assert "外部内容" in text
+        assert "凭据文件" in text
+        assert "投递目标" in text

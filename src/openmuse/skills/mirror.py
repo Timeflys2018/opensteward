@@ -213,7 +213,30 @@ def _owning_skill(rel_key: str, plans: _Plans) -> _SkillPlan | None:
     return None
 
 
+def _export_path(raw: str, skills_root: Path) -> Path | None:
+    """把正文里的 `/opt/muse/...` 还原成导出树里的真实路径。"""
+    text = raw.rstrip(_TRAILING)
+    if text.startswith("/opt/muse/assets/"):
+        return skills_root / text[len("/opt/muse/assets/") :]
+    if text.rstrip("/") in {"/opt/muse/assets", "/opt/muse/skills"}:
+        return skills_root
+    if text.startswith("/opt/muse/skills/"):
+        return skills_root / text[len("/opt/muse/skills/") :]
+    return None
+
+
 def _rewrite(text: str, *, plans: _Plans, skill: _SkillPlan | None) -> str:
+    def resolved_dir(raw: str) -> bool:
+        """目录引用（`assets/proactivity/cards/`、`skills/` 本身）不复制也不算缺失。
+
+        镜像只搬文件，但正文里的目录指引指向的是真实存在的目录——把它记成缺失，
+        就会让一个本来能用的技能白白降级。
+        """
+        if skill is None:
+            return False
+        target = _export_path(raw, skill.skills_root)
+        return target is not None and target.is_dir()
+
     def note(raw: str, *, anchored: str | None = None) -> None:
         if skill is None:
             return
@@ -230,6 +253,8 @@ def _rewrite(text: str, *, plans: _Plans, skill: _SkillPlan | None) -> str:
         key = f"{head}/{rest}".rstrip("/")
         if key in plans.files:
             return _placeholder(key) + (f"#{anchor}" if anchor else "") + suffix
+        if resolved_dir(raw):
+            return match.group(0)
         note(path)
         return match.group(0)
 
@@ -240,6 +265,8 @@ def _rewrite(text: str, *, plans: _Plans, skill: _SkillPlan | None) -> str:
         key = _clean(match.group(1))
         if key in plans.files:
             return _placeholder(key) + (f"#{anchor}" if anchor else "") + suffix
+        if resolved_dir(raw):
+            return match.group(0)
         note(path)
         return match.group(0)
 
@@ -260,7 +287,11 @@ def _rewrite(text: str, *, plans: _Plans, skill: _SkillPlan | None) -> str:
         return match.group(0)
 
     def other_sub(match: re.Match[str]) -> str:
-        note(match.group(0).rstrip(_TRAILING))
+        raw = match.group(0).rstrip(_TRAILING)
+        # 目录引用在 asset/skill 分支里原样放过，会再次落到这里——不能重复记缺失。
+        if resolved_dir(raw):
+            return match.group(0)
+        note(raw)
         return match.group(0)
 
     text = _SKILL_REF.sub(skill_sub, text)
