@@ -6,7 +6,7 @@
 |---|---|---|
 | G1 | 引擎里**没有任何** cron/scheduler 实现 | `grep -rln "cron\|scheduler" src/zeyi` 只命中 `integrations/mcp/*`（无关） |
 | G2 | 工具面里没有 `cron_*` | `src/zeyi/core/agent/tools/` 无 cron 文件；产品工具只有 `connector_search`/`skill_search`/记忆类 |
-| G3 | 18 个外部技能依赖 `cron.*`，今天全部判不可用 | P1 报告：unavailable 60 的主因是 `browser` 50 次、`cron` 18 次 |
+| G3 | **8 个**外部技能提到 `cron.*`（**不是 18 个**）；其中**没有一个**仅因 cron 不可用 | 实测：`cron_*` 全部注册后分布仍是 60/5/2，翻转 0；这 8 个同时缺 `browser.*`/`map.*` 等 |
 | G4 | 所有 agent 运行都由 `chat.send` 触发 | `src/zeyi/channels/web/chat.py` 的 `_run_chat`；连接断开即运行结束 |
 | G5 | 无审批钩子时需审批的调用一律被拒 | P1 真机复验：`mico auth status` 在无人工应答时 `deny / auto:timeout / 60000ms` |
 | G6 | 审批回传与 pending 的键已统一 | E11 修复：`web_session_id(user_id, conversation_id)` 两处共用 |

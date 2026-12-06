@@ -92,8 +92,11 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 
 判级的唯一真相源是**活的工具注册表**：`direct` = 目标工具都在（含等价实现）、
 `partial` = 只有近似实现或引用了缺失资源、`unavailable` = 有工具在本机不存在。
-所以 P2 的 `cron_*`、P3 的 `browser_*` 一落地，相关技能会自动从不可用翻过来，
+所以 P3 的 `browser_*` 一落地，相关技能会自动从不可用翻过来，
 **不要手工维护可用清单**。
+
+反向提醒（实测）：P2 的 `cron_*` 落地后翻转数是 **0**——8 个提到 `cron.*` 的技能
+每个都同时缺 `browser.*`/`map.*` 等其他工具。别把"注册了新工具"当成"技能会变多"。
 
 改这块之前先读 `openspec/specs/skill-catalog/spec.md` 与 `docs/reports/2026-12-05-p1-skill-catalog.md`；
 三个容易踩的坑：镜像文件**没有 frontmatter**（不能调 `parse_skill_file`）、

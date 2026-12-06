@@ -296,13 +296,18 @@ class CronRun(_CronTool):
         super().__init__(store, deliver_to=deliver_to)
         self._runner = runner
 
+    def _executor(self) -> Any:
+        """执行器是后建的：注册工具时它还不存在，所以每次用时才取。"""
+        return self._runner() if callable(self._runner) else self._runner
+
     async def _dispatch(
         self, call_id: str, job: CronJob | None, args: dict[str, Any], context: ToolContext
     ) -> ToolResult:
         assert job is not None
-        if self._runner is None:
+        runner = self._executor()
+        if runner is None:
             return error_result(call_id, "当前没有可用的执行器，无法立即运行。")
-        outcome = await self._runner.run(job)
+        outcome = await runner.run(job)
         return text_result(
             call_id,
             f"已运行一次（{outcome.status}）。\n{outcome.conclusion or '（没有产出结论）'}",

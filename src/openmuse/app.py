@@ -216,7 +216,8 @@ def _build_registrar(
         extra = [
             ConnectorSearchTool(specs, problems, connector_config),
             SkillSearchTool(provider, state=runtime),
-            *build_cron_tools(scheduling.store, runner=scheduling.runner),
+            # 晚绑定：注册工具时执行器还没创建。
+            *build_cron_tools(scheduling.store, runner=lambda: scheduling.runner),
         ]
         register_product_tools(tools, deps, extra=extra)
         # 必须在**全部注册之后**再绑定：否则此刻注册表里还没有 connector_search /

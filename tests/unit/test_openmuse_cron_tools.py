@@ -251,3 +251,43 @@ class TestRunsAndStatus:
         assert job is not None
         assert job.status == "active"
         assert job.next_due_at is not None
+
+
+class TestLateBinding:
+    """执行器在工具注册之后才创建，所以必须**晚绑定**。
+
+    真机发现：`cron_run` 永远回"当前没有可用的执行器"。工具在 registrar 里构造，
+    那一刻 `runner` 还是 None，之后被赋值的对象它看不到——和"先注册后 bind_tools"
+    是同一类顺序陷阱。
+    """
+
+    @pytest.mark.asyncio
+    async def test_runner_is_resolved_at_execute_time(self, store: SchedulingStore) -> None:
+        holder: dict[str, object] = {"runner": None}
+
+        class FakeRunner:
+            async def run(self, job):  # noqa: ANN001, ANN202
+                from openmuse.scheduling.runner import RunOutcome
+
+                return RunOutcome(
+                    status="ok", conclusion="补跑成功", run_id="run_1", approval_needed=[]
+                )
+
+        job_id = store.add_job(
+            user_id="admin",
+            prompt="p",
+            schedule_kind="every",
+            schedule_value="1h",
+            timezone="UTC",
+            deliver_to="web:admin:main",
+            preauth=[],
+        )
+        tools = {
+            t.name: t
+            for t in build_cron_tools(store, deliver_to="web:admin:main", runner=lambda: holder["runner"])
+        }
+        holder["runner"] = FakeRunner()
+
+        text = await _call(tools, "cron_run", job_id=job_id)
+
+        assert "补跑成功" in text, "执行器是后创建的，工具必须在使用时取它"
