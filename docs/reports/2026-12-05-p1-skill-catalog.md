@@ -1,6 +1,6 @@
 # OpenMuse P1 测试报告：技能目录与连接器登记
 
-- 变更：`openspec/changes/p1-skill-catalog/`
+- 变更：`openspec/changes/archive/2026-12-06-p1-skill-catalog/`（已归档；生效规格见 `openspec/specs/skill-catalog/` 与 `openspec/specs/connector-registry/`）
 - 日期：2026-12-05（真机复验 12-06）
 - 环境：macOS arm64 / Python 3.12.9（仓库内 `.venv`）
 - 真实模型：`deepseek/deepseek-v4-pro`，经 Mify 网关 `http://model.mify.ai.srv/v1/`
