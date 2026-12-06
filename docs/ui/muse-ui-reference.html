@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse 界面结构参考 · OpenMuse</title>
+<style>
+:root {
+  --bg: #fcfcfc;
+  --surface: #ffffff;
+  --sunk: #f5f6f7;
+  --ink: #17181c;
+  --ink-2: #45484f;
+  --ink-3: #63676f;
+  --rule: #dcdee2;
+  --rule-2: #c4c8ce;
+  --accent: #0b6b5f;
+  --accent-wash: rgba(11, 107, 95, .07);
+  --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131417;
+    --surface: #191b1f;
+    --sunk: #1e2126;
+    --ink: #e9eaec;
+    --ink-2: #b6b9bf;
+    --ink-3: #94979f;
+    --rule: #33363d;
+    --rule-2: #4a4e56;
+    --accent: #5cc7b4;
+    --accent-wash: rgba(92, 199, 180, .12);
+  }
+}
+* { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--rule-2) transparent;
+  scrollbar-width: thin;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.7;
+  caret-color: var(--accent);
+}
+::selection { background: var(--accent-wash); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+header.masthead { border-bottom: 1px solid var(--rule); padding: 56px 0 32px; }
+header.masthead .inner { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+h1 { font-size: 40px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 20px; font-weight: 600; max-width: 22ch; }
+.lede { font-size: 16px; color: var(--ink-2); max-width: 70ch; margin: 0 0 24px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.meta b { color: var(--ink-2); font-weight: 600; }
+
+.layout { display: grid; grid-template-columns: 1fr; gap: 48px; padding: 40px 0 96px; }
+@media (min-width: 1024px) {
+  .layout { grid-template-columns: 208px minmax(0, 1fr); gap: 44px; }
+}
+nav.toc { font-size: 14px; }
+@media (min-width: 1024px) {
+  nav.toc {
+    position: sticky; top: 24px; align-self: start; padding-right: 20px;
+    border-right: 1px solid var(--rule);
+    max-height: calc(100dvh - 48px); overflow: auto;
+  }
+}
+nav.toc .toclabel { margin: 0 0 12px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 0 0 2px; }
+nav.toc a { display: block; padding: 5px 8px; border-radius: 4px; color: var(--ink-2); text-decoration: none; line-height: 1.45; }
+nav.toc a:hover { background: var(--sunk); color: var(--ink); }
+nav.toc a[aria-current="true"] { color: var(--accent); font-weight: 600; background: var(--accent-wash); }
+nav.toc .n { color: var(--ink-3); font-variant-numeric: tabular-nums; margin-right: 7px; }
+nav.toc a[aria-current="true"] .n { color: var(--accent); }
+
+main { min-width: 0; }
+section { margin: 0 0 64px; scroll-margin-top: 24px; }
+section > h2 { font-size: 28px; line-height: 1.25; letter-spacing: -.015em; font-weight: 600; margin: 0 0 10px; padding-top: 24px; border-top: 1px solid var(--rule); }
+section:first-child > h2 { border-top: 0; padding-top: 0; }
+section > h3 { font-size: 20px; line-height: 1.35; letter-spacing: -.01em; font-weight: 600; margin: 34px 0 8px; }
+p { margin: 0 0 14px; max-width: 72ch; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; max-width: 72ch; }
+li { margin: 0 0 6px; }
+li > ul { margin-top: 6px; }
+code { font-family: var(--mono); font-size: .88em; background: var(--sunk); border: 1px solid var(--rule); border-radius: 3px; padding: 1px 5px; }
+pre { font-family: var(--mono); font-size: 13px; line-height: 1.6; background: var(--sunk); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 0 0 18px; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+
+.tablewrap { overflow-x: auto; margin: 0 0 20px; border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+caption { caption-side: top; text-align: left; padding: 10px 14px; font-size: 13px; color: var(--ink-2); border-bottom: 1px solid var(--rule); background: var(--sunk); }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-size: 12.5px; font-weight: 600; color: var(--ink-2); letter-spacing: .03em; background: var(--surface); }
+tbody tr:last-child td { border-bottom: 0; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td code { white-space: nowrap; }
+
+.note { border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; margin: 0 0 20px; background: var(--surface); }
+.note p:last-child { margin-bottom: 0; }
+.note .h { font-size: 13px; font-weight: 600; color: var(--ink-2); letter-spacing: .03em; margin: 0 0 6px; }
+.tag { display: inline-block; font-size: 12px; line-height: 1.5; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--rule-2); color: var(--ink-2); white-space: nowrap; }
+.tag.yes { color: var(--accent); border-color: currentColor; }
+
+dl.defs { margin: 0 0 20px; }
+dl.defs > div { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+dl.defs > div:last-child { border-bottom: 0; }
+dl.defs dt { font-weight: 600; font-size: 15px; margin: 0 0 4px; color: var(--ink-2); }
+dl.defs dd { margin: 0; font-size: 15px; max-width: 72ch; }
+dl.defs dd + dd { margin-top: 4px; }
+
+footer { border-top: 1px solid var(--rule); padding: 24px 0 64px; font-size: 13px; color: var(--ink-3); max-width: 76ch; }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="inner">
+    <h1>Muse 界面结构参考</h1>
+    <p class="lede">把 Muse 客户端能点到的每一处整理成一张表：有几个 tab、每个 tab 干什么、点头像会打开什么、设置里有哪些分栏、哪些控件只在某个平台出现。最后一节回答「连接器配置应该落在哪」，并对照我们现在的实现给出落点。</p>
+    <div class="meta">
+      <span><b>依据</b> muse/docs 十一份文档</span>
+      <span><b>产品</b> Muse（Meta），2026-09-08 上线</span>
+      <span><b>端</b> web · iOS · Android · Mac · Instagram · WhatsApp</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="layout">
+
+  <nav class="toc" aria-label="目录">
+    <p class="toclabel">目录</p>
+    <ol>
+      <li><a href="#shell"><span class="n">1.</span>三种壳与全局骨架</a></li>
+      <li><a href="#tabs"><span class="n">2.</span>导航项与主 tab</a></li>
+      <li><a href="#panels"><span class="n">3.</span>状态面板</a></li>
+      <li><a href="#settings"><span class="n">4.</span>设置分栏</a></li>
+      <li><a href="#sub"><span class="n">5.</span>子界面与详情页</a></li>
+      <li><a href="#platforms"><span class="n">6.</span>平台差异</a></li>
+      <li><a href="#delivery"><span class="n">7.</span>通知与审批的送达</a></li>
+      <li><a href="#connectors"><span class="n">8.</span>连接器配置落在哪</a></li>
+      <li><a href="#gap"><span class="n">9.</span>与 OpenMuse 的对照</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+  <section id="shell">
+    <h2>1. 三种壳与全局骨架</h2>
+    <p>Muse 有四个自有端，但界面只有两套：移动端（iOS 与 Android 共用一套）和 web。Mac 应用不是独立实现——它把 web 装进一个窗口，再叠上只有 Mac 才有的菜单栏能力。Instagram 和 WhatsApp 里的 Muse 是渠道形态，控件是那两个 App 自己的列表，不是 Muse 的画布。</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>壳的形态与导航载体</caption>
+        <thead>
+          <tr><th>端</th><th>导航载体</th><th>身份入口</th><th>设置入口</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Web（muse.ai）</td>
+            <td>左侧图标栏：Chat、Search、Feed、Ideas、Goals、Library</td>
+            <td>会话列顶部中央的圆形头像，下面是代理名字</td>
+            <td>左栏底部菜单图标，弹出设置对话框</td>
+          </tr>
+          <tr>
+            <td>iOS / Android</td>
+            <td>底部标签栏；Android 另有从边缘拖出的侧面板</td>
+            <td>点头像；部分 Android 账号点侧面板顶部头像会出编辑菜单</td>
+            <td>iOS 齿轮图标；Android 侧面板头部的齿轮</td>
+          </tr>
+          <tr>
+            <td>Mac 应用</td>
+            <td>沿用 web 的图标栏</td>
+            <td>同 web</td>
+            <td>同 web，另有 <code>Cmd+,</code>；列表末尾是 Log out</td>
+          </tr>
+          <tr>
+            <td>Instagram</td>
+            <td>会话内：点头像进入 Thread details</td>
+            <td>Thread details 顶部</td>
+            <td>Thread details → Settings，页面在 Instagram 内打开</td>
+          </tr>
+          <tr>
+            <td>WhatsApp</td>
+            <td>会话内：汉堡菜单</td>
+            <td>菜单底部的 Muse 头像或名字，进入 Chat info</td>
+            <td>Chat info 内的设置分组</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>窄窗口的表现</h3>
+    <p>web 在窄窗口下左栏消失，换成只有图标的底部栏（Chat、Feed、Ideas、Goals、Library），外加一个 More 面板承接放不下的项。这是同一套信息的第二种排布，不是另一套功能。</p>
+
+    <h3>三处容易误认的位置</h3>
+    <ul>
+      <li>窗口左上角不是头像，是<strong>搜索框</strong>；头像在会话列顶部<strong>正中</strong>。</li>
+      <li>没有一个 <strong>Skills</strong> tab。说「已连接的技能」时，它们挂在 <code>Settings → Connectors</code> 下面。</li>
+      <li>web 的图标栏里<strong>没有 Artifacts 项</strong>；产物经 Library 到达。另有可直接访问的 <code>/artifacts</code> URL，但导航上没有任何入口指向它。</li>
+    </ul>
+  </section>
+
+  <section id="tabs">
+    <h2>2. 导航项与主 tab</h2>
+    <p>每个端都有 Chat、Feed、Ideas、Goals、Library 五项。web 多一个 Search 项；移动端在特定条件下把 Library 换成 Connections，Library 退到 Spaces 列表第一位。除 Chat 外都可以在导航栏与 Spaces 区之间移动，也可以从导航栏移除；Chat 永远第一且不可移动。</p>
+
+    <h3>Chat</h3>
+    <dl class="defs">
+      <div>
+        <dt>职责</dt>
+        <dd>主对话。侧对话按话题另开会话。主对话与侧对话都只属于这一个用户——没有群聊，没有「添加成员」，别人无法看到或加入。</dd>
+      </div>
+      <div>
+        <dt>关键控件</dt>
+        <dd>输入框（附件、口述、拖放）；消息长按菜单；流式中断（web 按 <code>Esc</code>）；搜索（web 在图标栏，<code>Cmd+K</code> 打开同一个面板）。</dd>
+      </div>
+      <div>
+        <dt>搜索的真实范围</dt>
+        <dd>服务端对全部可见消息建全文索引，涵盖主对话、全部侧对话、已归档会话与渠道接入的会话。整词匹配、大小写不敏感，最后一个词按前缀匹配，所以边打边出结果。结果按时间倒序，带短片段与会话名。系统消息与后台消息不在索引里。</dd>
+      </div>
+    </dl>
+
+    <h3>Search（仅 web 的导航项）</h3>
+    <p>点开是快捷搜索面板，<code>Cmd+K</code> 也打开它。能搜会话、产物、文件、目标，同时提供导航命令，并且能把输入的内容直接当成一条消息发出去。这是 web 独有的一个「既是搜索又是动作入口」的构件。</p>
+
+    <h3>Feed</h3>
+    <dl class="defs">
+      <div>
+        <dt>职责</dt>
+        <dd>代理按系统控制的节奏写的短文。它<strong>不是聚合器</strong>：不订阅站点、不抓 RSS、不转载，每篇都是新写的。</dd>
+      </div>
+      <div>
+        <dt>写作依据</dt>
+        <dd>一份纯文本的 brief（用户可改）、实时网络检索、社交平台、已连接的服务（邮件、日历、财务、健康）、用户画像与记忆、活跃目标、历史帖子（避免重复）。</dd>
+      </div>
+      <div>
+        <dt>新用户的第一屏</dt>
+        <dd>一组构建时随包发出的引导帖，kicker 与 category 都是 <code>Getting started</code>。用代理的口吻写，但<strong>不取材于这个用户的任何数据</strong>。</dd>
+      </div>
+      <div>
+        <dt>每篇的控件</dt>
+        <dd>Love 反应、Discuss（把这条帖子带进一条新聊天消息，不是公开讨论串）、idea 单元的「去做」，以及一个菜单：Why I created this（部分帖有）与 Delete。</dd>
+      </div>
+      <div>
+        <dt>web 上的三态</dt>
+        <dd>全新 Feed 显示一张 prompt 卡片，带 Edit 与 Generate；brief 改过之后编辑入口移到 Feed 页头；brief 已改且已有帖时不再有生成按钮。空 Feed 且 brief 已改，显示 Generate now。</dd>
+      </div>
+      <div>
+        <dt>刻意没有的</dt>
+        <dd>web 页头没有搜索框，历史帖用 <code>feed.search</code> 找；没有开关能关掉生成；新帖不推送、不在聊天里公告，只是安静出现。</dd>
+      </div>
+    </dl>
+
+    <h3>Ideas</h3>
+    <dl class="defs">
+      <div>
+        <dt>职责</dt>
+        <dd>代理自己提的建议卡：可以为你做点什么。选中一张就由代理去建。</dd>
+      </div>
+      <div>
+        <dt>执行动作</dt>
+        <dd>web 上按钮文案是 Let's do it。卡片进入聊天后的行为按平台不同：Android 就地运行并显示进度；iPhone 打开卡片详情，不在原地跑。</dd>
+      </div>
+      <div>
+        <dt>关闭与过期</dt>
+        <dd>代理<strong>无法</strong>删除或隐藏一张卡，它没有这个工具。用户长按可关闭。卡片会自己退场：到期、已建成，或比最新一次 Ideas 刷新早约两周。</dd>
+      </div>
+    </dl>
+
+    <h3>Goals</h3>
+    <dl class="defs">
+      <div>
+        <dt>职责</dt>
+        <dd>持久的里程碑。只有两种状态：进行中、已完成——<strong>没有暂停</strong>。要「先放一放」，只能静音它的主动推送、记一条进度、或标完成后再打开。</dd>
+      </div>
+      <div>
+        <dt>结构</dt>
+        <dd>只允许嵌套一层：目标可以有子目标，再往下没有。</dd>
+      </div>
+      <div>
+        <dt>每张卡的控件</dt>
+        <dd>Complete 与取消完成、Rename、Delete。删除会二次确认，并连带删掉子目标、历史、简报和属于它的定时任务。Add Subgoal 不是表单，而是起草一条聊天消息交给代理。</dd>
+      </div>
+      <div>
+        <dt>Briefing</dt>
+        <dd>后台进程写的信：一封渲染好的信件加一段短注，挂在目标下。节奏由系统决定，用户与代理都不能按需触发。目标可能还没有简报。</dd>
+      </div>
+      <div>
+        <dt>拖动</dt>
+        <dd>web 在 Sort automatically 关闭（这是默认）时，用户自己的目标可以拖成手动顺序；Android 可拖动排序、把一个目标嵌到另一个下面、或提出来；iOS 没有目标的拖动手势。</dd>
+      </div>
+    </dl>
+
+    <h3>Library</h3>
+    <dl class="defs">
+      <div>
+        <dt>职责</dt>
+        <dd>产物与文件的目录。产物分三型：<strong>文档</strong>（PDF、Word、表格、幻灯片、Markdown，下载后完全离线可用）、<strong>页面</strong>（静态站点，从代理的机器托管，无离线模式）、<strong>交互式应用</strong>（同样托管，但有自己的数据库，重启与升级后数据还在）。</dd>
+      </div>
+      <div>
+        <dt>web 侧栏</dt>
+        <dd>Artifacts（all、documents、web artifacts）与 Media（images、videos）两组，外加一个 System files 入口。它是代理自己文件系统的窗口——问它是什么，诚实的答案是「代理自己的文件」。</dd>
+      </div>
+      <div>
+        <dt>页头</dt>
+        <dd>排序三项（last opened、last created、title）、网格或列表切换、以及多选删除的 Select 模式。</dd>
+      </div>
+      <div>
+        <dt>每张卡</dt>
+        <dd>Pin、Share、Download、Delete。Pin 只是客户端组织，不分享、不发布、不保护、不改代理侧任何东西。</dd>
+      </div>
+      <div>
+        <dt>可编辑性</dt>
+        <dd>web 上 Markdown 文档可在查看器里直接编辑；幻灯片有 Edit slide，行内改文字、移动缩放图层，保存后重建可下载的演示稿；其余（表格、Word、PDF、CSV、代码、纯文本）只读，改内容要找代理改底层文件。</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="panels">
+    <h2>3. 状态面板</h2>
+    <p>点会话列顶部中央的头像，打开一组面板。web 上它从右侧滑出，分页是 Activity、Approvals、Upcoming、Identity，账号开了 Muse Mail 时多一个 Mail。iOS 与 web 基本一致但多数账号没有独立的 Identity 分页；Android 当前版本没有 Identity 分页，且有待批项时默认落在 Approvals，否则落在 Activity。</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>状态面板的五个分页</caption>
+        <thead>
+          <tr><th>分页</th><th>显示什么</th><th>能做什么</th><th>不出现时</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Activity</td>
+            <td>代理最近的动作日志</td>
+            <td>web 上运行中的项 hover 出 Stop，用于取消那次工作</td>
+            <td>总是有</td>
+          </tr>
+          <tr>
+            <td>Approvals</td>
+            <td>待处理的权限请求</td>
+            <td>在卡片上批准或拒绝</td>
+            <td>总是有</td>
+          </tr>
+          <tr>
+            <td>Upcoming</td>
+            <td>用户视角的定时任务，含每次运行的历史</td>
+            <td>在详情页删除任务（系统自有的任务拒绝删除）；web 与 iOS 的 Edit 是<strong>起草一条聊天消息</strong>，不是直接改任务；详情里另有 View permissions，跳到该任务自己的权限页</td>
+            <td>总是有；Android 没有 Edit 控件</td>
+          </tr>
+          <tr>
+            <td>Identity</td>
+            <td>头像与名字；可打开并编辑 MEMORY、SOUL、IDENTITY 三个文件</td>
+            <td>改头像、改名字。两个动作都是起草一条聊天消息，由用户发出去。改名字等于给代理改名</td>
+            <td>Android 当前版本没有</td>
+          </tr>
+          <tr>
+            <td>Mail</td>
+            <td>Muse Mail 收件箱；信箱还没建时显示开通入口</td>
+            <td>读与管理；收件箱顶部的齿轮打开 Muse Mail 设置，用来验证自己的地址</td>
+            <td>账号没开 Muse Mail 时</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <p class="h">一个容易搞错的设计</p>
+      <p>Identity 里的 Memory 是<strong>一个可编辑的文件</strong>，不是一列记忆行。这和大多数产品把记忆做成「条目列表加删除按钮」的做法相反：Muse 让用户直接改那份文本。代价是用户看不到结构化的事实清单，好处是代理与用户读的是同一份东西。</p>
+    </div>
+  </section>
+
+  <section id="settings">
+    <h2>4. 设置分栏</h2>
+    <p>web 的设置是一个对话框，不是一个可以收藏的独立页面。入口在左栏底部的菜单图标里，那个菜单同时还放 Keyboard shortcuts（<code>Cmd+/</code>）和 Report an issue。移动端是整页，行用卡片分组，只有「Your account」一组有可见标题，所以这里只按行名列，不按分组名。</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>设置分栏（以 web 为主，右两列标出移动端差异）</caption>
+        <thead>
+          <tr><th>分栏</th><th>里面有什么</th><th>iOS</th><th>Android</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>General</td>
+            <td>Accounts Center 链接；Appearance（浅色、深色、跟随系统，加主题色）；账号开通时的用量与订阅区（用量条、套餐、管理、加购）；Language（只改 App 上的按钮与标题语言，不改代理回复的语言）</td>
+            <td>无独立分栏；Appearance 在 Thread details 的 Preferences 下</td>
+            <td>订阅卡在设置顶部；Appearance 是独立行，含聊天主题、头像大小、深浅模式</td>
+          </tr>
+          <tr>
+            <td>Messaging Channels</td>
+            <td>账号启用某个渠道时才出现这一行</td>
+            <td>有</td>
+            <td>有</td>
+          </tr>
+          <tr>
+            <td>Devices</td>
+            <td>已配对设备，含状态与详情（设备、最后在线、系统）。当前设备额外显示它能授予什么，只读。web <strong>没有</strong>移除、改名、配对的控件</td>
+            <td>有</td>
+            <td>有；当前设备详情里有一组逐项开关，位置权限是三选一：从不、使用期间、始终</td>
+          </tr>
+          <tr>
+            <td>Connectors</td>
+            <td>连接器目录与每个连接器的权限树，详见第 8 节</td>
+            <td>有</td>
+            <td>有，就是那个连接器目录：搜索、连接、逐连接器详情</td>
+          </tr>
+          <tr>
+            <td>Wallet</td>
+            <td>钱包 provider 的连接（Link、Shop Pay），Add 与 Disconnect，以及一条「创建支付请求」的写权限选择。已保存的卡不在这个列表里，而是在结账审批卡上挑</td>
+            <td>有</td>
+            <td>有</td>
+          </tr>
+          <tr>
+            <td>Secure credentials store</td>
+            <td>已保存的登录。可手工加（站点、用户名、密码）、改、删。每条有一个 Agent permissions 选择：自动使用，还是每次先问</td>
+            <td>有</td>
+            <td>有</td>
+          </tr>
+          <tr>
+            <td>Permissions</td>
+            <td>独立一页，打开是总览：连接器默认与 web 访问默认两套，加一个 Reset approvals to defaults。下面 Manage permissions 分五行：Connectors、Websites、Artifacts、Scheduled tasks、Direct network protocols</td>
+            <td>有</td>
+            <td>同上，另含连接器与 web 访问默认</td>
+          </tr>
+          <tr>
+            <td>Data Controls</td>
+            <td>隐私说明、AI 训练退出开关、Import memory、Download your agent data、Reset</td>
+            <td>多一条 Archived side chats，打开已归档侧对话列表</td>
+            <td>有</td>
+          </tr>
+          <tr>
+            <td>Confidential VM</td>
+            <td>仅机密 VM 会话：修改或重置恢复 PIN</td>
+            <td>有</td>
+            <td>有</td>
+          </tr>
+          <tr>
+            <td>Help &amp; Support</td>
+            <td>帮助中心链接、提交反馈表单、上报问题。上报问题打开 bug 报告对话框；机密 VM 上可附带最近日志，用户可先审阅、替换、删除</td>
+            <td>另有「摇一摇上报」开关</td>
+            <td>同上</td>
+          </tr>
+          <tr>
+            <td>Legal info</td>
+            <td>Meta 服务条款、隐私政策、Meta AI 条款，加 Muse 自己的隐私政策与补充条款</td>
+            <td>有</td>
+            <td>有</td>
+          </tr>
+          <tr>
+            <td>Log out</td>
+            <td>列表最后一行</td>
+            <td>有</td>
+            <td>有</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>移动端多出来的设置行</h3>
+    <ul>
+      <li><strong>Notifications</strong>：iOS 与 Android 都有这一行；Android 里面那个启用开关要求 Android 13 以上。web 上没有这一栏——通知是浏览器权限，不是 App 设置。</li>
+      <li><strong>App lock</strong>：仅 Android，且设备有可用生物识别。iOS 没有内置的生物锁，锁 App 交给手机自己的功能。</li>
+      <li><strong>Set as default assistant</strong>：仅 Android，发短信前必须先设。设好之后这一屏会多一个 Conversations in side chat 开关，把默认助手接来的对话路由到新的侧对话。</li>
+      <li><strong>Add to home screen</strong>：仅 Android。</li>
+      <li><strong>Subscription 卡</strong>：仅移动端置顶；web 把用量与订阅放在 General 里面。</li>
+    </ul>
+
+    <h3>Mac 应用独有的设置分栏</h3>
+    <ul>
+      <li><strong>File system access</strong>：Full Disk Access；对 Mail.app、Messages.app、Notes.app、WhatsApp.app 各选只读、读与交互、关闭；一个 Blocked folders 列表。</li>
+      <li><strong>Dictation</strong>：Push to talk（按住）与 Hands-free mode（点按）。账号开了语音时，Voice controls 是 Dictation 里面的一行，不是独立分栏。</li>
+      <li><strong>Computer use</strong>：代理提供计算机使用时才出现。含无障碍与屏幕录制状态、逐命令的策略选择、保持屏幕常亮、Blocked apps 列表。</li>
+      <li><strong>General 多出的行</strong>：Run on startup、Show in menu bar、Show floating button、Allow notifications（跟随 Mac 自己的通知权限）、About（含 Check for updates）。</li>
+      <li><strong>Permissions</strong> 里多一组 On this Mac，列本机应用。</li>
+    </ul>
+  </section>
+
+  <section id="sub">
+    <h2>5. 子界面与详情页</h2>
+    <p>主 tab 之外还有一批「点进去才有」的界面。它们承载单个对象的状态与动作，在信息架构上比 tab 更深一层。</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>详情页清单</caption>
+        <thead>
+          <tr><th>界面</th><th>从哪进</th><th>放什么</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>连接器详情</td>
+            <td>Settings → Connectors → 已连接的项 View</td>
+            <td>断开连接；该连接器自己的权限树；多账号时的账号列表（含 Default 徽标、Add account、逐账号断开）；尚未授予的权限显示 Needs additional access 并给 Add，拉起 provider 自己的同意页；已允许过某些收件人之后，多一个 Manage recipient permissions，逐条 Revoke</td>
+          </tr>
+          <tr>
+            <td>浏览器连接器详情</td>
+            <td>同上</td>
+            <td>固定在线、不能断开。一整组浏览器权限：访问网站、下载文件、上传文件、填充已保存凭据，每项按方法设 Allow、Ask、Deny（上传只给 Ask 或 Deny），另有恢复默认</td>
+          </tr>
+          <tr>
+            <td>凭据详情</td>
+            <td>Settings → Secure credentials store → 某条</td>
+            <td>站点、用户名、密码（代理永远看不到值）；Agent permissions：自动使用或每次先问</td>
+          </tr>
+          <tr>
+            <td>定时任务详情</td>
+            <td>Upcoming 里点某条</td>
+            <td>运行历史；删除（系统自有任务拒绝）；Edit 起草聊天消息；View permissions 跳到该任务的逐项权限页</td>
+          </tr>
+          <tr>
+            <td>逐项权限编辑器</td>
+            <td>Permissions → Artifacts 或 Scheduled tasks → 点某一项</td>
+            <td>列出每个已连接连接器，外加仍为这一项留着设置的已断开连接器。每个连接器的动作按 Read 与 Write 分组，逐方法设 Allow、Ask、Deny。还有这一项被允许过的网站，逐条 Revoke。产物与任务的授权不进这几张全局列表</td>
+          </tr>
+          <tr>
+            <td>产物查看器</td>
+            <td>Library 点某件</td>
+            <td>按类型决定可编辑性，见第 2 节 Library；分享对话框在产物的菜单里</td>
+          </tr>
+          <tr>
+            <td>目标详情</td>
+            <td>Goals 点某个目标</td>
+            <td>进度历史（每条是带日期的记录，可修可删）、子目标、挂在上面的简报</td>
+          </tr>
+          <tr>
+            <td>Import memory</td>
+            <td>Settings → Data controls → Import memory</td>
+            <td>两条路：复制一段提示词去别的 AI 那取一份可移植的 Markdown 摘要再贴回来；或上传一个不超过 100 MB 的导出 ZIP，点 Summarize into memory。列出的导出格式是 ChatGPT、Claude、Gemini、Meta AI</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="platforms">
+    <h2>6. 平台差异</h2>
+    <p>功能集合基本一致，差异集中在三个地方：导航里能放几项、每个平台能碰什么硬件、以及内容怎么往外流。</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>按平台列差异</caption>
+        <thead>
+          <tr><th>维度</th><th>Web</th><th>iOS</th><th>Android</th><th>Mac</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>导航项</td>
+            <td>图标栏：Chat、Search、Feed、Ideas、Goals、Library</td>
+            <td>底栏五项</td>
+            <td>底栏五项；最多五个 tab，超了要把别的挪到 Spaces 区</td>
+            <td>同 web</td>
+          </tr>
+          <tr>
+            <td>桌面小组件</td>
+            <td class="num">—</td>
+            <td>Muse、Chats、Shortcuts、Feed、Glass（需 iOS 26 以上）</td>
+            <td>Space、Ideas、Feed、Goals、Ask bar、Avatar</td>
+            <td class="num">—</td>
+          </tr>
+          <tr>
+            <td>可配对的能力</td>
+            <td>没有配对能力</td>
+            <td>健康数据、HomeKit、Apple 提醒事项</td>
+            <td>闹钟、用本机号码打电话、读发短信、读手机通知、查通话记录；健康数据经 Health Connect</td>
+            <td>本机的 Mail、Messages、Notes、Calendar、Reminders、Contacts，以及装了的 WhatsApp 桌面版历史</td>
+          </tr>
+          <tr>
+            <td>分享出去</td>
+            <td>没有「分享消息」动作；产物的分享是生成公开链接</td>
+            <td colspan="2">长按消息进分享面板：系统面板、复制链接、系统短信、Threads、WhatsApp、Messenger、Instagram Direct、Instagram Stories、X</td>
+            <td>同 web</td>
+          </tr>
+          <tr>
+            <td>从别处分享进来</td>
+            <td>无</td>
+            <td>分享扩展：链接、图片、文本、文件，放进输入框等用户发</td>
+            <td>分享目标，同上</td>
+            <td>可把文件拖进 Quick chat 卡片或浮动按钮</td>
+          </tr>
+          <tr>
+            <td>推送</td>
+            <td>浏览器权限</td>
+            <td>有；审批可直接在通知上 Allow 或 Deny，需解锁并前台</td>
+            <td>有；可在后台直接决定，<strong>划掉通知等于拒绝</strong></td>
+            <td>没有推送，只在运行时能通知</td>
+          </tr>
+          <tr>
+            <td>独有交互</td>
+            <td><code>Cmd+K</code> 面板、<code>Cmd+P</code> 文件快开、<code>Shift+Esc</code> 聚焦输入框、<code>Esc</code> 停止流式</td>
+            <td>长按拖动重排已 pin 的 Library 产物</td>
+            <td>把工作区文件或文件夹行拖进输入框去讨论；拖动目标排序与嵌套；双击代理消息切换爱心</td>
+            <td>菜单栏图标；<code>Option+空格</code> Quick chat；按住 <code>fn</code> 在任意 App 里口述</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Spaces 与侧栏</h3>
+    <p>Space 是 web 产物（网页或应用）对用户说话时的叫法。侧栏分两段：上面是导航栏，默认 Chat、Feed、Ideas、Goals、Library；下面是 spaces 区。除 Chat 外任何 tab 都能在两段之间搬动，用户也能移除 Feed、Ideas、Goals 或 Library。如果只剩 Chat，导航栏整段消失。侧对话也显示在侧栏里，但它们不是 space，读写侧栏的接口不会列出或移动它们。只有较新版本的 App 才有 spaces 区，旧版本里所有 space 都在 Library。</p>
+  </section>
+
+  <section id="delivery">
+    <h2>7. 通知与审批的送达</h2>
+    <p>后台工作跑在用户自己的那台机器上，不管 App 关没关、手机开没开都在跑。结果作为一条聊天消息到达；App 没开时，推送发到手机。这是「定时任务」这件事对用户成立的全部前提，也是最容易做不实的一半。</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>三条送达路径的边界</caption>
+        <thead>
+          <tr><th>路径</th><th>能否在 App 关闭时到达</th><th>能带动作吗</th><th>注意</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>聊天消息</td>
+            <td>能，回到 App 就看到</td>
+            <td>能，审批卡、任务卡、信件卡</td>
+            <td>失败或超时的运行可能完全不留消息，只在运行历史里能看到</td>
+          </tr>
+          <tr>
+            <td>推送通知</td>
+            <td>能</td>
+            <td>iOS 与 Android 的审批通知上直接给 Allow 与 Deny</td>
+            <td>Android 划掉通知算拒绝，所以「被拒」可能只是通知被划走；可以问一次是不是不打算同意</td>
+          </tr>
+          <tr>
+            <td>桌面（Mac）</td>
+            <td>不能</td>
+            <td>不能</td>
+            <td>Mac 应用没有推送，只在运行时能弹通知</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>两条与「用户能不能信这件事」直接相关的规则。审批卡的内容与措辞代理看不到、也描述不了，唯一能保证的契约是「用户看得到自己在授权什么，并且必须显式同意」。Activity 与审批历史记录了一切，不能被偷偷擦掉。</p>
+  </section>
+
+  <section id="connectors">
+    <h2>8. 连接器配置落在哪</h2>
+    <p>这是最实用的一节。先说 Muse 怎么分层，再说我们现在的三个硬事实，最后给落点。</p>
+
+    <h3>Muse 的四层</h3>
+    <ol>
+      <li><strong>目录层</strong>：<code>Settings → Connectors</code> 是一个搜索框加 Available 与 Connected 两个态。Available 默认落在几个 Featured 与四个短分类（Productivity、Social &amp; Entertainment、Health &amp; Fitness、Business），每个都有 See all 进整类。没有分类的连接器、以及还没连接的自定义连接器，<strong>只能靠搜索找到</strong>——用户找不到某个连接器时，应该让他按名字搜。</li>
+      <li><strong>连接动作</strong>：行上给 Connect，连过之后变成 View。多账号的连接器在详情里列账号，带 Default 徽标。</li>
+      <li><strong>权限层</strong>：详情页放这个连接器自己的权限树，按 Read 与 Write 分组，逐动作 Allow、Ask、Deny。每个树（Muse Mail 与 Meta AI 除外）末尾都是一行 Background sync，默认 Allow。设成 Deny 之后，用户没发起的工作不再用这个连接器：系统定时任务、Feed 与 Idea 卡的生成、其他主动工作、后台数据同步。用户自己的对话、他自己建的产物里的动作、他自己定的日程仍然用它。Deny 从不等于断开连接。</li>
+      <li><strong>凭据层</strong>：密码类的东西不在这里，在一个独立的 Secure credentials store，每条可以设「自动使用」或「每次先问」。代理能确认某条登录存在，但永远看不到值。自定义连接器走另一条路：一个托管的连接页，用户在里头填 API key 或走 provider 自己的 OAuth。用密码登录、会话 cookie、请求签名、或多于一个密钥的 provider 会被点名拒绝。</li>
+    </ol>
+
+    <div class="note">
+      <p class="h">这套分层的核心判断</p>
+      <p><strong>配置、权限、凭据是三件不同的事，不该挤在一个表单里。</strong>飞书那种「appId 加 appSecret」看起来只是一个表单，但它同时触碰了三层：appId 是可公开的标识，属于配置；appSecret 是密钥，属于凭据；而「允不允许后台任务用它」是权限。Muse 把它们分开放，是因为这三者的生命周期不同——配置改一次长期不变，权限随任务变，密钥要能单独吊销。</p>
+    </div>
+
+    <h3>我们的三个硬事实</h3>
+    <ul>
+      <li><strong>没有设置界面。</strong>前端只有 Login 和 Chat 两个页面，没有任何 Settings 入口。</li>
+      <li><strong><code>/api/settings</code> 是只读的</strong>，只回三个字段：默认权限档、审批超时、需审批的工具清单。没有任何写接口。</li>
+      <li><strong>配置只能手改文件。</strong><code>~/.openmuse/openmuse.json</code> 在启动时读一次。飞书要三项：<code>enabled</code>、<code>appId</code>、<code>appSecret</code>。</li>
+    </ul>
+
+    <p>也就是说，今天「用户自行配置」实际上等于「用户会用编辑器改 JSON」。这不是产品形态，是运维形态。</p>
+
+    <h3>建议的落点</h3>
+    <p>跟着 Muse 的分层走，但按我们自己的机制落地。我们已经有 <code>connector.yaml</code> 和 <code>probe()</code>，缺的是「读得懂字段」和「写得回去」。</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>四层分别落在哪</caption>
+        <thead>
+          <tr><th>层</th><th>落点</th><th>现状</th><th>要做什么</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>目录</td>
+            <td>包内 <code>src/openmuse/connectors/</code>；用户自加的在 <code>~/.openmuse/connectors/&lt;id&gt;/</code></td>
+            <td><span class="tag yes">已有</span> 用户目录覆盖同名内置项</td>
+            <td>不用新增机制，只是没有界面去编辑它</td>
+          </tr>
+          <tr>
+            <td>配置（非敏感）</td>
+            <td><code>~/.openmuse/openmuse.json</code> 的 <code>channels.feishu.enabled</code> 一类</td>
+            <td><span class="tag yes">可读</span> <span class="tag">不可写</span></td>
+            <td>加一个配置写回：原子写、保留未知键、写前用现有模型校验</td>
+          </tr>
+          <tr>
+            <td>凭据（密钥）</td>
+            <td>新建 <code>~/.openmuse/secrets.json</code>，权限 0600，与 <code>credentials/web.json</code> 同规格</td>
+            <td><span class="tag">不存在</span></td>
+            <td>配置里只写引用；现有的 <code>{env:VAR}</code> 与 <code>{file:path}</code> 解析已经够用</td>
+          </tr>
+          <tr>
+            <td>权限</td>
+            <td>已有的任务级预授权，加引擎的审批钩子</td>
+            <td><span class="tag yes">已有</span></td>
+            <td>缺界面：现在只能从工具调用侧看到结果</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>为什么密钥必须与配置分家</h3>
+    <p><code>openmuse.json</code> 是一份会被复制的文件：贴进 issue、发给同事、丢进备份。把 <code>appSecret</code> 写在里面，泄露是时间问题，不是概率问题。我们已经在 <code>credentials/web.json</code> 上做对了这件事——0600，且 admin 口令的 <code>repr=False</code> 让它不会进日志。连接器凭据应该沿用同一条规矩。</p>
+    <p>现有解析器已经支持两种间接写法，够用：</p>
+    <pre><code>{
+  "channels": {
+    "feishu": {
+      "enabled": true,
+      "appId": "cli_xxxxxxxx",
+      "appSecret": "{file:~/.openmuse/secrets/feishu-app-secret}"
+    }
+  }
+}</code></pre>
+    <p><code>{file:}</code> 读整个文件内容并去掉首尾空白，所以一个文件放一个密钥。<code>{env:}</code> 更适合容器与 CI。<code>appId</code> 可以公开，留在配置文件里就好。</p>
+
+    <h3>界面应该长什么样</h3>
+    <p>一个 Settings 里的 Connectors 面板，字段由 <code>connector.yaml</code> 声明、不由代码写死。今天那份 YAML 只有 <code>required_config</code>（一串点路径），够判「缺什么」，不够渲染表单。把它扩成能自描述：</p>
+    <pre><code>required_config:
+  - channels.feishu.enabled
+  - channels.feishu.appId
+  - channels.feishu.appSecret
+
+config:
+  - path: channels.feishu.enabled
+    kind: boolean
+    default: true
+    label: 启用飞书通道
+    help: 关掉它，机器人收不到消息；主动发送仍可用
+  - path: channels.feishu.appId
+    kind: text
+    label: App ID
+    help: 飞书开放平台 → 凭证与基础信息
+  - path: channels.feishu.appSecret
+    kind: secret
+    label: App Secret
+    secret_store: feishu-app-secret
+    help: 只写入 secrets.json，不回显</code></pre>
+    <p>面板读 <code>connector.yaml</code> 画表单，保存时把 <code>kind: secret</code> 的写进 <code>secrets.json</code>、其余写回 <code>openmuse.json</code>，然后<strong>立即重跑 <code>probe()</code></strong> 把结果给用户看。不是「保存成功」，而是「现在可用」或「还缺什么」。这样加一个新连接器只需要写一个目录，不需要改前端。</p>
+
+    <h3>一处现成的不一致</h3>
+    <p>飞书的 <code>connector.yaml</code> 把能力写成「读群消息」「审批卡片」，这两件都是<strong>入站</strong>的，需要 <code>channels.feishu.enabled: true</code> 才会启动通道。但 <code>required_config</code> 只列了 <code>appId</code> 与 <code>appSecret</code>，而 <code>probe()</code> 只按这两项判可用。</p>
+    <p>结果：填了凭据、没开 <code>enabled</code>，连接器显示可用，飞书实际收不到消息。主动发送（<code>openmuse feishu send</code>）不受影响，因为它自己用凭据建客户端、不看 <code>enabled</code>。</p>
+    <p>修法有两种：把 <code>channels.feishu.enabled</code> 加进 <code>required_config</code>，判得更严但会把主动发送一起判死；或者把能力拆成「主动发送」与「入站接收」两条，分别判可用。后者更诚实。</p>
+  </section>
+
+  <section id="gap">
+    <h2>9. 与 OpenMuse 的对照</h2>
+    <p>我们现在的界面是一个纯聊天 SPA：会话列表、会话区、命令面板、审批卡、执行轨迹、主题切换。下面按 Muse 的每一块列差距，作为后续排期的依据。</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>块级对照</caption>
+        <thead>
+          <tr><th>Muse 的块</th><th>职责</th><th>我们</th><th>缺的判断</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Chat 与侧对话</td>
+            <td>主对话、按话题分侧对话</td>
+            <td><span class="tag yes">有</span> 会话列表即侧对话</td>
+            <td>没有「主对话」与侧对话的区分语义；归档未做</td>
+          </tr>
+          <tr>
+            <td>全局搜索</td>
+            <td>搜会话、产物、文件、目标，也能直接发消息</td>
+            <td><span class="tag">部分</span> 命令面板可切会话、切主题、切权限档、看快捷键</td>
+            <td>没有消息全文索引，搜不到内容</td>
+          </tr>
+          <tr>
+            <td>Feed</td>
+            <td>代理按节奏写的短文，由 brief 驱动</td>
+            <td><span class="tag">无</span></td>
+            <td>需要 brief、生成节奏、每篇的来源说明</td>
+          </tr>
+          <tr>
+            <td>Ideas</td>
+            <td>代理提的建议卡，选中即建</td>
+            <td><span class="tag">无</span></td>
+            <td>需要「建议」这个对象与它的生命周期：到期、已建、退场</td>
+          </tr>
+          <tr>
+            <td>Goals</td>
+            <td>持久目标、进度历史、简报</td>
+            <td><span class="tag">部分</span> 只作为 <code>goal</code> 类事实存在</td>
+            <td>没有独立的进度、子目标、简报，也没有界面</td>
+          </tr>
+          <tr>
+            <td>Library 与 Artifacts</td>
+            <td>文档、页面、交互应用三类产物</td>
+            <td><span class="tag">部分</span> 有工作区文件与产物服务，无浏览界面</td>
+            <td>缺侧栏分组、排序、pin、分享链接的界面</td>
+          </tr>
+          <tr>
+            <td>状态面板</td>
+            <td>Activity、Approvals、Upcoming、Identity、Mail</td>
+            <td><span class="tag">部分</span> 审批卡在会话里</td>
+            <td>没有集中视图：跑过什么、待批什么、定了哪些任务，都看不到</td>
+          </tr>
+          <tr>
+            <td>Upcoming 与运行历史</td>
+            <td>用户视角的定时任务与每次运行的结果</td>
+            <td><span class="tag">部分</span> 数据在 <code>cron_runs</code>，无界面</td>
+            <td>「跑了吗、为什么停了」现在只能问模型</td>
+          </tr>
+          <tr>
+            <td>Settings</td>
+            <td>十个左右分栏</td>
+            <td><span class="tag">无</span></td>
+            <td>连入口都没有；第 8 节给了连接器那一栏的落点</td>
+          </tr>
+          <tr>
+            <td>Connectors</td>
+            <td>目录、连接、权限树、后台同步开关</td>
+            <td><span class="tag">部分</span> 三个连接器，<code>probe()</code> 实时判可用</td>
+            <td>没有目录界面，也没有权限树</td>
+          </tr>
+          <tr>
+            <td>权限与预设</td>
+            <td>逐连接器、逐网站、逐产物、逐任务</td>
+            <td><span class="tag">部分</span> 权限档加任务级预授权</td>
+            <td>粒度到「工具」，没到「动作」与「对象」</td>
+          </tr>
+          <tr>
+            <td>提醒与推送</td>
+            <td>关掉页面也能收到</td>
+            <td><span class="tag yes">部分</span> 通知先落库再推送；桌面壳有原生通知命令</td>
+            <td>飞书未接真实凭据；桌面壳的通知前端调用点还没接</td>
+          </tr>
+          <tr>
+            <td>Spaces 侧栏</td>
+            <td>导航栏与 spaces 段，可搬动</td>
+            <td><span class="tag">无</span></td>
+            <td>依赖 Artifacts 先落地</td>
+          </tr>
+          <tr>
+            <td>设备配对</td>
+            <td>手机、眼镜、家居桥</td>
+            <td><span class="tag">无</span></td>
+            <td>不在当前产品范围</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>如果只做一件</h3>
+    <p>做<strong>状态面板加 Upcoming</strong>。理由不是它最显眼，而是它是唯一一块「数据已经全在库里、只差一个视图」的地方：<code>cron_jobs</code>、<code>cron_runs</code>、<code>notifications</code> 三张表已经在写，审批与执行轨迹也已经有前端组件。把这几样接成一个面板，用户第一次能自己回答「我的任务定了什么、跑过没有、结果在哪」，而不是每次都去问模型。这比再造一个新 tab 的收益高得多。</p>
+  </section>
+
+  </main>
+</div>
+</div>
+
+<footer>
+  <div class="wrap">依据 Muse 导出文档整理（导出时间 2026-12-03 至 2026-12-04）。文档只描述 Muse 团队自己维护、可供脚本读取的那部分界面；未列出的行不代表不存在，只表示它不是文档能担保的事实。第 8、9 两节关于 OpenMuse 的判断来自本仓库代码与实测。</div>
+</footer>
+
+<script>
+(() => {
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const targets = links
+    .map((a) => ({ a, el: document.querySelector(a.getAttribute('href')) }))
+    .filter((t) => t.el);
+  if (!targets.length) return;
+  const mark = () => {
+    let current = targets[0];
+    for (const t of targets) {
+      if (t.el.getBoundingClientRect().top <= 96) current = t;
+    }
+    for (const t of targets) t.a.removeAttribute('aria-current');
+    current.a.setAttribute('aria-current', 'true');
+  };
+  mark();
+  addEventListener('scroll', mark, { passive: true });
+  addEventListener('resize', mark);
+})();
+</script>
+</body>
+</html>
