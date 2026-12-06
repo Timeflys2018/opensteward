@@ -14,9 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from openmuse.config import (
+    DEEPSEEK_PROVIDER,
     ConfigError,
     deepseek_key_env_var,
     default_agent_settings,
+    import_providers,
     resolve_secret,
     validate_default_model,
 )
@@ -118,8 +120,10 @@ def _read_with_skills(path: Path) -> tuple[Settings, SkillsExport]:
     # `browser` 也属于产品层：引擎 Settings 是 extra=forbid，不先剥离会启动失败。
     browser_section = data.pop("browser", None)
     proactive_section = data.pop("proactive_memory", None) or {}
+    provider_import = _pop_provider_import(data)
     skills = _pop_skills_export(data, path)
     settings = Settings.model_validate(data)
+    _apply_provider_import(settings, provider_import)
     _resolve_provider_keys(settings)
     _apply_product_defaults(settings, data)
     _apply_agent_defaults(settings)
@@ -134,6 +138,37 @@ def _read_with_skills(path: Path) -> tuple[Settings, SkillsExport]:
         proactive_interval_seconds=_positive_int(proactive_section, "interval_seconds", 300),
     )
     return settings, skills
+
+
+def _pop_provider_import(data: dict[str, object]) -> dict[str, object] | None:
+    """取出 ``agent.providers_from_opencode`` 并从待校验数据里删掉。
+
+    引擎的 ``AgentSettings`` 是 ``extra="ignore"``：留着会被静默丢弃，用户以为导入了
+    其实没有——比报错更糟。所以显式取出，由产品层自己应用。
+    """
+    agent = data.get("agent")
+    if not isinstance(agent, dict):
+        return None
+    spec = agent.pop("providers_from_opencode", None)
+    return spec if isinstance(spec, dict) else None
+
+
+def _apply_provider_import(settings: Settings, spec: dict[str, object] | None) -> None:
+    """把 opencode 的供应商转成引擎的 ProviderSettings。密钥只在内存里。"""
+    if not spec:
+        return
+    path = spec.get("path")
+    names_raw = spec.get("providers")
+    if not isinstance(path, str) or not path.strip():
+        raise ConfigError("providers_from_opencode 需要 `path`（opencode 配置路径）")
+    if not isinstance(names_raw, list) or not names_raw:
+        raise ConfigError("providers_from_opencode 需要非空的 `providers` 名单")
+    imported = import_providers(
+        path,
+        [str(name) for name in names_raw],
+        builtin_names=frozenset({DEEPSEEK_PROVIDER}),
+    )
+    settings.agent.providers.update(imported)
 
 
 def _flag(section: object, key: str, default: bool) -> bool:
