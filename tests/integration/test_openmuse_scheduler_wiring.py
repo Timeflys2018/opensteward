@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from openmuse.app import SchedulingRuntime, _start_scheduling
+from openmuse.app import ProactiveRuntime, SchedulingRuntime, _start_scheduling
 from openmuse.scheduling.store import SchedulingStore
 
 
@@ -74,10 +74,13 @@ class TestWiring:
         )
         runtime = SchedulingRuntime(store=store)
 
-        await _start_scheduling(runtime)(app)
+        await _start_scheduling(runtime, ProactiveRuntime(enabled=False))(app)
         await asyncio.sleep(0.05)
 
         assert len(tm.spawned) == 1, "只能有一个调度循环，否则同一任务会被跑两次"
+        assert [n for n, _t in tm.spawned] == ["cron-scheduler"], (
+            "主动记忆关闭时不该再 spawn 一个巡检循环"
+        )
         name, task = tm.spawned[0]
         assert name == "cron-scheduler"
         assert runtime.scheduler is not None
@@ -100,7 +103,7 @@ class TestWiring:
         )
         runtime = SchedulingRuntime(store=store)
 
-        await _start_scheduling(runtime)(app)
+        await _start_scheduling(runtime, ProactiveRuntime(enabled=False))(app)
         await asyncio.sleep(0.05)
         _name, task = tm.spawned[0]
 
@@ -123,7 +126,7 @@ class TestWiring:
             workspace=tmp_path,
         )
         runtime = SchedulingRuntime(store=store)
-        await _start_scheduling(runtime)(app)
+        await _start_scheduling(runtime, ProactiveRuntime(enabled=False))(app)
         await asyncio.sleep(0.05)
 
         assert runtime.scheduler is not None

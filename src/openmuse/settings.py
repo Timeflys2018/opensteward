@@ -44,6 +44,11 @@ class SkillsExport:
     warning: str | None = None
     #: 浏览器可执行文件（配置里的 `browser.executable`）；空表示让产品自己找。
     browser_executable: str | None = None
+    #: 主动记忆开关与阈值（配置里的 `proactive_memory`）。
+    proactive_enabled: bool = True
+    proactive_min_messages: int = 3
+    #: 巡检间隔（秒）。默认 5 分钟：只在有新用户消息时才调模型。
+    proactive_interval_seconds: int = 300
 
 MINIMAL_CONFIG: dict[str, object] = {
     "channels": {"web": {"enabled": True}},
@@ -112,6 +117,7 @@ def _read_with_skills(path: Path) -> tuple[Settings, SkillsExport]:
     data = json.loads(path.read_text(encoding="utf-8"))
     # `browser` 也属于产品层：引擎 Settings 是 extra=forbid，不先剥离会启动失败。
     browser_section = data.pop("browser", None)
+    proactive_section = data.pop("proactive_memory", None) or {}
     skills = _pop_skills_export(data, path)
     settings = Settings.model_validate(data)
     _resolve_provider_keys(settings)
@@ -123,8 +129,27 @@ def _read_with_skills(path: Path) -> tuple[Settings, SkillsExport]:
         dirs=skills.dirs,
         warning=skills.warning,
         browser_executable=_pop_browser_executable(browser_section),
+        proactive_enabled=_flag(proactive_section, "enabled", True),
+        proactive_min_messages=_positive_int(proactive_section, "min_messages", 3),
+        proactive_interval_seconds=_positive_int(proactive_section, "interval_seconds", 300),
     )
     return settings, skills
+
+
+def _flag(section: object, key: str, default: bool) -> bool:
+    if not isinstance(section, dict):
+        return default
+    value = section.get(key)
+    return bool(value) if isinstance(value, bool) else default
+
+
+def _positive_int(section: object, key: str, default: int) -> int:
+    if not isinstance(section, dict):
+        return default
+    value = section.get(key)
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    return default
 
 
 def _pop_browser_executable(section: object) -> str | None:

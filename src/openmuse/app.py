@@ -22,6 +22,9 @@ from openmuse.browser.ops import BrowserOps
 from openmuse.browser.session import BrowserSession
 from openmuse.config import require_model_key
 from openmuse.connectors.registry import load_connectors
+from openmuse.memory.extractor import FactExtractor
+from openmuse.memory.loop import ProactiveLoop
+from openmuse.memory.proactive import ProactiveExtractor
 from openmuse.persona import PERSONA
 from openmuse.scheduling.notify import NotificationService, WebNotifier
 from openmuse.scheduling.runner import JobRunner
@@ -70,18 +73,26 @@ def build_extensions(
     skills_dirs: list[Path] | None = None,
     runtime: SkillRuntime | None = None,
     browser_executable: str | None = None,
+    proactive_enabled: bool = True,
+    proactive_min_messages: int = 3,
+    proactive_interval_seconds: int = 300,
 ) -> AppExtensions:
     require_model_key(settings)
     state = runtime or SkillRuntime()
     provider, mirror = _build_skill_provider(settings, skills_dirs, state)
     scheduling = _build_scheduling(settings)
     browser = _build_browser(settings, browser_executable)
+    proactive = ProactiveRuntime(
+        enabled=proactive_enabled,
+        min_messages=proactive_min_messages,
+        interval_seconds=proactive_interval_seconds,
+    )
     return AppExtensions(
         settings=settings,
         persona=PERSONA,
         skill_provider=provider,
         tool_registrar=_build_registrar(settings, provider, mirror, state, scheduling, browser),
-        on_startup=_start_scheduling(scheduling),
+        on_startup=_start_scheduling(scheduling, proactive),
     )
 
 
@@ -98,7 +109,19 @@ def _build_scheduling(settings: Settings) -> SchedulingRuntime:
     return SchedulingRuntime(store=store)
 
 
-def _start_scheduling(scheduling: SchedulingRuntime) -> Callable[[FastAPI], Any]:
+@dataclass
+class ProactiveRuntime:
+    """主动记忆：开关、阈值与运行期对象。"""
+
+    enabled: bool = True
+    min_messages: int = 3
+    interval_seconds: int = 300
+    loop: ProactiveLoop | None = None
+
+
+def _start_scheduling(
+    scheduling: SchedulingRuntime, proactive: ProactiveRuntime
+) -> Callable[[FastAPI], Any]:
     """引擎启动完成后接管：装配执行器与通知，再把循环交给 TaskManager。
 
     交给 TaskManager 的好处是关停语义自动正确——`task_manager.shutdown()` 会取消它。
@@ -137,6 +160,38 @@ def _start_scheduling(scheduling: SchedulingRuntime) -> Callable[[FastAPI], Any]
         app.state.task_manager.spawn(
             "cron-scheduler", scheduler.run_forever(), category="generic"
         )
+
+        if proactive.enabled and getattr(app.state, "memory_store", None) is not None:
+            extractor = FactExtractor(
+                llm=deps.llm,
+                memory_store=app.state.memory_store,
+                owner=deps.owner,
+            )
+            one_pass = ProactiveExtractor(
+                store=scheduling.store,
+                sessions=session_store,
+                extractor=extractor,
+                enabled=proactive.enabled,
+                min_messages=proactive.min_messages,
+            )
+            loop = ProactiveLoop(
+                store=scheduling.store,
+                sessions=session_store,
+                extractor=one_pass,
+                owner=deps.owner,
+                enabled=proactive.enabled,
+                interval_s=float(proactive.interval_seconds),
+            )
+            proactive.loop = loop
+            app.state.proactive_loop = loop
+            app.state.task_manager.spawn(
+                "proactive-memory", loop.run_forever(), category="generic"
+            )
+            logging.getLogger(__name__).info(
+                "主动记忆已启动（阈值 %d 条用户消息）", proactive.min_messages
+            )
+        else:
+            logging.getLogger(__name__).info("主动记忆未启用")
         logging.getLogger(__name__).info(
             "定时任务调度已启动（库：%s）", scheduling.store.path
         )
@@ -251,7 +306,12 @@ def create_app() -> FastAPI:
     settings, skills = load_with_skills()
     return create_app_ext(
         build_extensions(
-            settings, skills_dirs=skills.dirs, browser_executable=skills.browser_executable
+            settings,
+            skills_dirs=skills.dirs,
+            browser_executable=skills.browser_executable,
+            proactive_enabled=skills.proactive_enabled,
+            proactive_min_messages=skills.proactive_min_messages,
+            proactive_interval_seconds=skills.proactive_interval_seconds,
         )
     )
 
@@ -260,7 +320,12 @@ def serve() -> None:
     settings, skills = load_with_skills()
     app = create_app_ext(
         build_extensions(
-            settings, skills_dirs=skills.dirs, browser_executable=skills.browser_executable
+            settings,
+            skills_dirs=skills.dirs,
+            browser_executable=skills.browser_executable,
+            proactive_enabled=skills.proactive_enabled,
+            proactive_min_messages=skills.proactive_min_messages,
+            proactive_interval_seconds=skills.proactive_interval_seconds,
         )
     )
     uvicorn.run(app, host=settings.server.host, port=settings.server.port, reload=False)
