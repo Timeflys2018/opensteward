@@ -42,6 +42,8 @@ class SkillsExport:
 
     dirs: list[Path]
     warning: str | None = None
+    #: 浏览器可执行文件（配置里的 `browser.executable`）；空表示让产品自己找。
+    browser_executable: str | None = None
 
 MINIMAL_CONFIG: dict[str, object] = {
     "channels": {"web": {"enabled": True}},
@@ -108,6 +110,8 @@ def _read_with_skills(path: Path) -> tuple[Settings, SkillsExport]:
     if not path.is_file():
         raise FileNotFoundError(f"配置文件不存在: {path}")
     data = json.loads(path.read_text(encoding="utf-8"))
+    # `browser` 也属于产品层：引擎 Settings 是 extra=forbid，不先剥离会启动失败。
+    browser_section = data.pop("browser", None)
     skills = _pop_skills_export(data, path)
     settings = Settings.model_validate(data)
     _resolve_provider_keys(settings)
@@ -115,7 +119,19 @@ def _read_with_skills(path: Path) -> tuple[Settings, SkillsExport]:
     _apply_agent_defaults(settings)
     apply_credentials(settings)
     warn_about_legacy_data(settings)
+    skills = SkillsExport(
+        dirs=skills.dirs,
+        warning=skills.warning,
+        browser_executable=_pop_browser_executable(browser_section),
+    )
     return settings, skills
+
+
+def _pop_browser_executable(section: object) -> str | None:
+    if not isinstance(section, dict):
+        return None
+    value = section.get("executable")
+    return str(value).strip() or None if isinstance(value, str) else None
 
 
 def _pop_skills_export(data: dict[str, object], config_path: Path) -> SkillsExport:

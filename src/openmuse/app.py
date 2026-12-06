@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import atexit
 import logging
 import sys
 from collections.abc import Callable
@@ -17,6 +18,8 @@ from typing import Any
 import uvicorn
 from fastapi import FastAPI
 
+from openmuse.browser.ops import BrowserOps
+from openmuse.browser.session import BrowserSession
 from openmuse.config import require_model_key
 from openmuse.connectors.registry import load_connectors
 from openmuse.persona import PERSONA
@@ -29,6 +32,7 @@ from openmuse.skills.mirror import MirrorResult, build_mirror
 from openmuse.skills.provider import ProductSkillProvider
 from openmuse.skills.report import REPORT_FILENAME, build_report, write_report
 from openmuse.tools import register_product_tools
+from openmuse.tools.browser import build_browser_tools
 from openmuse.tools.connector_search import ConnectorSearchTool
 from openmuse.tools.cron import build_cron_tools
 from openmuse.tools.skill_search import SkillSearchTool
@@ -65,18 +69,27 @@ def build_extensions(
     *,
     skills_dirs: list[Path] | None = None,
     runtime: SkillRuntime | None = None,
+    browser_executable: str | None = None,
 ) -> AppExtensions:
     require_model_key(settings)
     state = runtime or SkillRuntime()
     provider, mirror = _build_skill_provider(settings, skills_dirs, state)
     scheduling = _build_scheduling(settings)
+    browser = _build_browser(settings, browser_executable)
     return AppExtensions(
         settings=settings,
         persona=PERSONA,
         skill_provider=provider,
-        tool_registrar=_build_registrar(settings, provider, mirror, state, scheduling),
+        tool_registrar=_build_registrar(settings, provider, mirror, state, scheduling, browser),
         on_startup=_start_scheduling(scheduling),
     )
+
+
+def _build_browser(settings: Settings, executable: str | None) -> BrowserSession:
+    session = BrowserSession(data_root=_data_root(settings), executable=executable)
+    # atexit 是最后一道保险：产品正常退出时不留下一个孤儿 Chrome 占着端口。
+    atexit.register(session.close_sync)
+    return session
 
 
 def _build_scheduling(settings: Settings) -> SchedulingRuntime:
@@ -201,6 +214,7 @@ def _build_registrar(
     mirror: MirrorResult | None,
     runtime: SkillRuntime,
     scheduling: SchedulingRuntime,
+    browser: BrowserSession,
 ) -> Callable[[Any, Any], None]:
     specs, problems = load_connectors(
         bundled_root=_BUNDLED_CONNECTORS,
@@ -218,6 +232,7 @@ def _build_registrar(
             SkillSearchTool(provider, state=runtime),
             # 晚绑定：注册工具时执行器还没创建。
             *build_cron_tools(scheduling.store, runner=lambda: scheduling.runner),
+            *build_browser_tools(BrowserOps(browser)),
         ]
         register_product_tools(tools, deps, extra=extra)
         # 必须在**全部注册之后**再绑定：否则此刻注册表里还没有 connector_search /
@@ -234,12 +249,20 @@ def create_app_ext(extensions: AppExtensions) -> FastAPI:
 
 def create_app() -> FastAPI:
     settings, skills = load_with_skills()
-    return create_app_ext(build_extensions(settings, skills_dirs=skills.dirs))
+    return create_app_ext(
+        build_extensions(
+            settings, skills_dirs=skills.dirs, browser_executable=skills.browser_executable
+        )
+    )
 
 
 def serve() -> None:
     settings, skills = load_with_skills()
-    app = create_app_ext(build_extensions(settings, skills_dirs=skills.dirs))
+    app = create_app_ext(
+        build_extensions(
+            settings, skills_dirs=skills.dirs, browser_executable=skills.browser_executable
+        )
+    )
     uvicorn.run(app, host=settings.server.host, port=settings.server.port, reload=False)
 
 
