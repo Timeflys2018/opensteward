@@ -99,3 +99,36 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 三个容易踩的坑：镜像文件**没有 frontmatter**（不能调 `parse_skill_file`）、
 `/opt/muse/assets/<rest>` 要按**导出根**的 `skills/<rest>` 解析、
 `skill_view` 与索引必须用**同一份**判据（否则不可用技能能被读出来）。
+
+## 连接器（P1 起）
+
+沿用 Muse 的形态：**一个 CLI + 一份 `CONNECTOR.md`**，模型读说明后经 `bash` 调用。
+`src/openmuse/connectors/<id>/` 下放这两样，外加 `connector.yaml`。
+
+```yaml
+id: feishu
+title: 飞书
+status: active          # active | planned
+cli: openmuse feishu    # 模型应调用的命令前缀；没有入口就写 ""（不要省略）
+bins: []                # 本机可执行文件，缺任一即不可用
+env: []                 # 必需环境变量
+required_config:        # 必需配置项，缺任一即不可用
+  - channels.feishu.appId
+  - channels.feishu.appSecret
+capabilities: [...]
+```
+
+可用性由 `probe()` 四项实时判定（`status`/`bins`/`env`/`required_config`），
+**每次调用都重新判**——装了 CLI 不必重启；`connector_search` 把 `cli` 一并返回，
+模型不用猜前缀。
+
+三条机械约束（`tests/integration/test_connector_docs.py`，改这块前先读）：
+
+- `cli` 的前缀必须在本进程可解析（`openmuse` → 子命令真实存在）。
+- `mico` 的 `CONNECTOR.md` 必须与 `mico --help` **双向**一致（漏写或写错都算失败）。
+- `status: planned` 的连接器文档必须明说"未实现"，且 `cli` 为空。
+
+飞书的分工要记清：引擎的飞书通道是**入站**的（用户先说话才触发），
+`openmuse feishu probe|send|read` 是**主动**那一半，复用同一个 `FeishuClient`。
+引擎若将来提供 `send_text`，`connectors/feishu/transport.py` 里的直连实现要改调它
+（那里有注释标注）。

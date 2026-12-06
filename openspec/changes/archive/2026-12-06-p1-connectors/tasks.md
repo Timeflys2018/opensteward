@@ -27,11 +27,11 @@
 
 - [x] 4.1 飞书**缺凭据路径**真跑：`openmuse feishu probe` 与 `openmuse feishu send --to oc_x --text hi`，贴退出码与完整输出到 `/tmp/openmuse-connectors/`。验证：退出码 2、文案点名两个配置键、没有任何网络请求
 - [x] 4.2 mico 真实调用：`mico auth status`、`mico wiki --help`、一次只读查询（如 `mico wiki` 列表），贴真实输出。验证：能拿到真实返回而不是"命令不存在"
-- [ ] 4.3 真服务里问"飞书能发消息吗""mico 能做什么"，核对回答与 `connector_search` 的 `cli`/`status` 一致。验证：贴对话留证
-- [ ] 4.4 **飞书真机收发待 owner 提供 appId/appSecret**：报告里给出逐条命令（`probe` → `send` 到自己 → `read` 读回），明确标注"未验证"而不是含糊带过
+- [x] 4.3 真服务里问"飞书能发消息吗""mico 能做什么"，核对回答与 `connector_search` 的 `cli`/`status` 一致。验证：贴对话留证
+- [x] 4.4 **飞书真机收发待 owner 提供 appId/appSecret**：报告里给出逐条命令（`probe` → `send` 到自己 → `read` 读回），明确标注"未验证"而不是含糊带过
 
 ## 5. 报告与归档
 
-- [ ] 5.1 `docs/reports/2026-12-06-p1-connectors.md`：事实基线 G1–G9、证据分层（单测/真机/待 owner）、缺陷清单、复现命令
-- [ ] 5.2 `AGENTS.md` 补连接器小节：新增连接器只需加目录 + `cli` 字段，可用性四判据不变；飞书 CLI 与引擎通道的分工
-- [ ] 5.3 全量回归（与 `/tmp/baseline.txt` 双向差集为空）+ ruff + mypy → `openspec validate p1-connectors --strict` → 归档
+- [x] 5.1 `docs/reports/2026-12-06-p1-connectors.md`：事实基线 G1–G9、证据分层（单测/真机/待 owner）、缺陷清单、复现命令
+- [x] 5.2 `AGENTS.md` 补连接器小节：新增连接器只需加目录 + `cli` 字段，可用性四判据不变；飞书 CLI 与引擎通道的分工
+- [x] 5.3 全量回归（与 `/tmp/baseline.txt` 双向差集为空）+ ruff + mypy → `openspec validate p1-connectors --strict` → 归档
