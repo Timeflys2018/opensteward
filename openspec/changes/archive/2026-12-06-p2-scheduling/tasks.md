@@ -36,7 +36,7 @@
 
 ## 6. 装配与生命周期
 
-- [ ] 6.1 先写失败测试 `tests/integration/test_openmuse_scheduler_wiring.py`：①启动后调度循环在跑且只跑一个；②新增任务能唤醒循环（不必等固定间隔）；③关闭时循环被取消、无残留任务；④多 worker 时用锁保证单飞（无 Redis 时退化为单机）。验证：四条先红
+- [x] 6.1 先写失败测试 `tests/integration/test_openmuse_scheduler_wiring.py`：①启动后调度循环在跑且只跑一个；②新增任务能唤醒循环（不必等固定间隔）；③关闭时循环被取消、无残留任务；④多 worker 时用锁保证单飞（无 Redis 时退化为单机）。验证：四条先红
 - [x] 6.2 实现 `src/openmuse/scheduling/scheduler.py` + `app.py` 装配（`TaskManager.spawn` + 锁 + 关闭清理）。验证：6.1 转绿
 
 ## 7. 真机验证（真模型）
@@ -45,10 +45,10 @@
 - [x] 7.2 重启存活：创建任务 → 重启服务 → `cron_list` 仍列出、下次到期正确
 - [x] 7.3 审批链路：建一个需要副作用动作且未预授权的任务 → 运行以 `needs_approval` 收尾并发出审批请求 → 批准 → 立即补跑一次
 - [x] 7.4 语义文案：问"是不是一有变化就通知我"，回答必须是"到点看一眼"，不许承诺实时监听
-- [ ] 7.5 技能翻转实测：问"现在有哪些技能可用"，对比 P1 的 5/2/60，确认 `cron` 族翻档
+- [x] 7.5 技能翻转实测：问"现在有哪些技能可用"，对比 P1 的 5/2/60，确认 `cron` 族翻档
 
 ## 8. 文档与归档
 
-- [ ] 8.1 `docs/reports/2026-12-06-p2-scheduling.md`：语义边界、证据分层、缺陷清单、复现命令
-- [ ] 8.2 `AGENTS.md` 补调度小节（库位置、轮询语义、预授权边界）；设计文档登记引擎改动 E12
-- [ ] 8.3 全量回归 + ruff + mypy → `openspec validate p2-scheduling --strict` → 归档
+- [x] 8.1 `docs/reports/2026-12-06-p2-scheduling.md`：语义边界、证据分层、缺陷清单、复现命令
+- [x] 8.2 `AGENTS.md` 补调度小节（库位置、轮询语义、预授权边界）；设计文档登记引擎改动 E12
+- [x] 8.3 全量回归 + ruff + mypy → `openspec validate p2-scheduling --strict` → 归档

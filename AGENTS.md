@@ -67,6 +67,8 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 
 | E11 | `src/zeyi/channels/web/chat.py` | `web_session_id(user_id, conversation_id)` 统一会话键派生；`chat.send` 与 `handle_tool_approve` 都必须用它。**修的是一个 blocker**：前端发裸 uuid，登记审批 pending 用 `web:{user}:{conv}`，回传却用裸 uuid 查——键永不相等，任何需审批的工具都只能等 60 秒超时被拒（真机审计日志 `decided_by=auto:timeout, elapsed_ms=60000`）。原 `test_stores_decision` 断言的正是这个错误行为，已一并改正 |
 
+| E12 | `src/zeyi/app.py` | `AppExtensions.on_startup` 启动钩子：产品层据此在引擎启动完成后挂后台循环（P2 的调度），spawn 的任务归 `TaskManager` 管、关停随 drain 取消 |
+
 `src/zeyi/` 下共 **22 个文件**（19 个既有 + 2 个新增 + 1 个既有文件的额外改动只在 E10 的 `spa.py`）。`channels/feishu/*` **不在表内**：P0 不改它的任何文件（`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）。
 
 ## 技能导出与镜像（P1 起）
@@ -135,3 +137,35 @@ capabilities: [...]
 `openmuse feishu probe|send|read` 是**主动**那一半，复用同一个 `FeishuClient`。
 引擎若将来提供 `send_text`，`connectors/feishu/transport.py` 里的直连实现要改调它
 （那里有注释标注）。
+
+## 定时任务（P2 起）
+
+数据在 `<数据根>/openmuse.db`（SQLite WAL），**独立于**引擎的会话库与记忆库——
+混进去等于让自己的 ALTER 和上游迁移打架。三张表：`cron_jobs`、`cron_runs`、`notifications`。
+
+三件必须记牢的事：
+
+- **是轮询不是监听**。到点看一眼，两次检查之间的变化会漏；文案不许承诺"一变就通知"。
+  停机期间错过多次只补跑一次，其余记 `missed`——补发 24 条过期结论是噪音。
+- **运行历史才是真相**。用户问"跑了吗/为什么停了"，答案来自 `cron_runs` 与 `status`，
+  不来自调度表。
+- **任务会话键必须是 `web:{owner}:cron:{job}`**。裸 `cron:` 前缀在 `memory_scope_of` 里
+  落进 `legacy`（键就是整串），任务于是读不到用户记忆。`web:` 前缀才解析成 `personal`。
+  这个键不会污染用户的会话列表：列表按 `session_history.session_key` 查，而该表只由
+  `set_current_session_id` 写，`ensure_session` 不写它。
+
+后台审批走**任务级预授权**（`approval.py`）：条目形如 `{tool, target}`，命中才放行，
+`*` 直接丢弃。两条来自实测的约束：
+
+- 没有钩子时引擎**并不会**一律拒绝——非 forced 的调用走 `auto:not-gated` 自动放行，
+  只有 MCP 的 `forced_tier` 调用被 `auto:no-hook` 拒绝。所以"我们有钩子"本身不是安全保证，
+  `should_gate` 必须真的把要管的工具报上去。
+- 批准判定只看**字面** `"deny"`：返回 `"wait"` 等于放行。所以钩子只产出 approve/deny，
+  不实现"等待"语义。
+
+调度循环经 `AppExtensions.on_startup`（引擎改动 **E12**）在引擎启动后交给 `TaskManager`，
+关停时随 drain 一起取消。工具在 registrar 里构造，此刻执行器还不存在——**必须晚绑定**
+（传 `lambda: runtime.runner`），否则 `cron_run` 永远回"没有可用的执行器"（真机踩过）。
+
+反向提醒（实测）：`cron_*` 注册后技能翻转数是 **0**——8 个提到 `cron.*` 的技能每个都同时缺
+`browser.*`/`map.*`。别把"注册了新工具"当成"技能会变多"。
