@@ -195,7 +195,66 @@ class MemoryExplainTool(_ScopedMemoryTool):
         return text_result(call_id, "\n".join(lines))
 
 
-MEMORY_TOOLS = (MemorySearchTool, MemoryGetTool, MemoryExplainTool)
+
+
+class MemoryForgetTool(_ScopedMemoryTool):
+    name = "memory_forget"
+    description = (
+        "删除用户的一条个人事实记忆。当用户说\"别记这个\"\"把刚才那条删掉\"时使用。"
+        "可给 entry_id（memory_search 返回的短 ID），或给 query 按内容删除。"
+        "删除后不可恢复；一次只删一条，多条命中会列出来让你确认。"
+    )
+    parameters: dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            "entry_id": {"type": "string", "description": "记忆的 8 位短 ID 或完整 ID"},
+            "query": {"type": "string", "description": "按内容定位（与 entry_id 二选一）"},
+        },
+    }
+    side_effect = True
+    tool_class = "write"
+
+    async def execute(self, args: dict[str, Any], context: ToolContext) -> ToolResult:
+        call_id = args.get("_call_id", "")
+        key, unavailable = self._owner_key(context)
+        if key is None:
+            return text_result(call_id, unavailable)
+
+        entry_id = str(args.get("entry_id") or "").strip()
+        query = str(args.get("query") or "").strip()
+        if not entry_id and not query:
+            return error_result(call_id, "memory_forget: 需要 entry_id 或 query 之一")
+
+        if entry_id:
+            entry = await self._find(key, entry_id)
+            if entry is None:
+                return text_result(call_id, f"没有找到 ID 为 {entry_id} 的记忆，未删除任何内容。")
+            return await self._delete(call_id, key, entry)
+
+        try:
+            matches = await self._memory_store.search(key, query, layers=["L2"], limit=10)
+        except Exception as exc:  # noqa: BLE001
+            return error_result(call_id, f"memory_forget: 检索失败: {exc}")
+
+        if not matches:
+            return text_result(call_id, f"没有找到与「{query}」相关的个人记忆，未删除任何内容。")
+        if len(matches) > 1:
+            lines = [f"「{query}」命中 {len(matches)} 条，请确认删哪一条（用 entry_id）："]
+            for entry in matches:
+                lines.append(f"- {entry.id[:8]} · {_preview(entry.content)}")
+            return text_result(call_id, "\n".join(lines))
+        return await self._delete(call_id, key, matches[0])
+
+    async def _delete(self, call_id: str, key: str, entry: Any) -> ToolResult:
+        try:
+            await self._memory_store.delete(key, entry.id)
+        except Exception as exc:  # noqa: BLE001
+            return error_result(call_id, f"memory_forget: 删除失败: {exc}")
+        return text_result(call_id, f"已删除：{_preview(entry.content)}")
+
+
+
+MEMORY_TOOLS = (MemorySearchTool, MemoryGetTool, MemoryExplainTool, MemoryForgetTool)
 
 __all__ = [
     "MEMORY_TOOLS",
