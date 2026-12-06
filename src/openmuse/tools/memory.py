@@ -30,6 +30,19 @@ def _format_ts(ts: float | None) -> str:
         return "—"
 
 
+def _strong_match(query: str, content: str) -> bool:
+    """强匹配：包含，或字符二元组 Jaccard ≥ 0.6。宁严勿松——猜错就是删错。"""
+    needle = "".join(query.split())
+    haystack = "".join(content.split())
+    if not needle or not haystack:
+        return False
+    if needle in haystack or haystack in needle:
+        return True
+    left = {haystack[i : i + 2] for i in range(len(haystack) - 1)} or {haystack}
+    right = {needle[i : i + 2] for i in range(len(needle) - 1)} or {needle}
+    return len(left & right) / len(left | right) >= 0.6
+
+
 def _preview(content: str, limit: int = _PREVIEW_CHARS) -> str:
     cleaned = content.replace("\n", " ").strip()
     if len(cleaned) <= limit:
@@ -63,14 +76,55 @@ class _ScopedMemoryTool:
 
     async def _find(self, key: str, entry_id: str) -> Any | None:
         wanted = entry_id.strip()
+        if not wanted:
+            return None
+
         try:
             entries = await self._memory_store.index_get(key)
         except Exception:
-            return None
+            entries = []
         for entry in entries:
             if entry.id == wanted or entry.id.startswith(wanted):
                 return entry
-        return None
+
+        # 自动抽取的事实落在 facts 表，`index_get` 看不到；按 ID 直接查表。
+        # 不补这一刀，"用户说别记这个"会拿着正确的 ID 却删不掉（真机踩过）。
+        return await self._find_in_tables(key, wanted)
+
+    async def _find_in_tables(self, key: str, wanted: str) -> Any | None:
+        import asyncio
+
+        backend = getattr(self._memory_store, "_sqlite", None)
+        get_conn = getattr(backend, "_get_conn", None)
+        if get_conn is None:
+            return None
+        try:
+            conn = await get_conn(key)
+        except Exception:  # noqa: BLE001
+            return None
+
+        def _lookup() -> tuple[str, str] | None:
+            for table in ("facts", "procedures"):
+                try:
+                    rows = list(
+                        conn.execute(
+                            f"SELECT id, content FROM {table} WHERE id LIKE ?", (f"{wanted}%",)
+                        )
+                    )
+                except Exception:  # noqa: BLE001 - 表不存在就跳过
+                    continue
+                if len(rows) == 1:
+                    return str(rows[0][0]), str(rows[0][1])
+            return None
+
+        found = await asyncio.to_thread(_lookup)
+        if found is None:
+            return None
+        from zeyi.storage.memory.base import MemoryEntry
+
+        return MemoryEntry(
+            id=found[0], layer="L2", type="fact", content=found[1], created_at=0, updated_at=0
+        )
 
 
 class MemorySearchTool(_ScopedMemoryTool):
@@ -236,14 +290,20 @@ class MemoryForgetTool(_ScopedMemoryTool):
         except Exception as exc:  # noqa: BLE001
             return error_result(call_id, f"memory_forget: 检索失败: {exc}")
 
-        if not matches:
-            return text_result(call_id, f"没有找到与「{query}」相关的个人记忆，未删除任何内容。")
-        if len(matches) > 1:
-            lines = [f"「{query}」命中 {len(matches)} 条，请确认删哪一条（用 entry_id）："]
-            for entry in matches:
+        # 检索是模糊的（同一句话可能命中六条），所以先收敛成强匹配：
+        # 内容包含查询词，或与查询词高度相似。只有唯一强匹配才动手删——猜错就是删错。
+        strong = [e for e in matches if _strong_match(query, e.content)]
+        if not strong:
+            return text_result(
+                call_id,
+                f"没有找到与「{query}」足够接近的个人记忆，未删除任何内容。",
+            )
+        if len(strong) > 1:
+            lines = [f"「{query}」有 {len(strong)} 条高度相关，请确认删哪一条（用 entry_id）："]
+            for entry in strong:
                 lines.append(f"- {entry.id[:8]} · {_preview(entry.content)}")
             return text_result(call_id, "\n".join(lines))
-        return await self._delete(call_id, key, matches[0])
+        return await self._delete(call_id, key, strong[0])
 
     async def _delete(self, call_id: str, key: str, entry: Any) -> ToolResult:
         try:

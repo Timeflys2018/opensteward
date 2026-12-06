@@ -116,3 +116,40 @@ class TestGuard:
     @pytest.mark.asyncio
     async def test_is_marked_as_side_effect(self) -> None:
         assert MemoryForgetTool(FakeStore([]), owner=OWNER).side_effect is True
+
+
+class _FakeBackend:
+    """真机上的形状：事实在 facts 表里，`index_get` 看不到。"""
+
+    def __init__(self) -> None:
+        import sqlite3
+
+        self._conn = sqlite3.connect(":memory:", check_same_thread=False)
+        self._conn.execute("CREATE TABLE facts (id TEXT PRIMARY KEY, content TEXT)")
+
+    async def _get_conn(self, key: str):  # noqa: ARG002
+        return self._conn
+
+
+class IndexBlindStore(FakeStore):
+    def __init__(self, entries: list[MemoryEntry]) -> None:
+        super().__init__(entries)
+        self._sqlite = _FakeBackend()
+        for entry in entries:
+            self._sqlite._conn.execute(
+                "INSERT INTO facts (id, content) VALUES (?, ?)", (entry.id, entry.content)
+            )
+
+    async def index_get(self, key: str) -> list[MemoryEntry]:  # noqa: ARG002
+        return []
+
+
+class TestFindFallsBackToSearch:
+    @pytest.mark.asyncio
+    async def test_id_resolution_works_when_index_is_blind(self) -> None:
+        store = IndexBlindStore([_entry("3cd13f690f8a44f692cd602342a50cfe", "用户住在杭州。")])
+
+        out = await _call(store, entry_id="3cd13f69")
+
+        assert "已删除" in out, "拿到正确 ID 却删不掉，等于'可撤销'是空话"
+        assert store.deleted == ["3cd13f690f8a44f692cd602342a50cfe"]
