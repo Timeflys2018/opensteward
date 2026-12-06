@@ -58,6 +58,13 @@ CREATE TABLE IF NOT EXISTS notifications (
     delivered INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_pending ON notifications(delivered);
+
+CREATE TABLE IF NOT EXISTS proactive_state (
+    session_id TEXT PRIMARY KEY,
+    last_entry_id TEXT NOT NULL,
+    last_index INTEGER NOT NULL DEFAULT -1,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -285,6 +292,35 @@ class SchedulingStore:
         row = self._open().execute("SELECT * FROM cron_runs WHERE id = ?", (run_id,)).fetchone()
         return _run_of(row) if row else None
 
+    # ---- 主动记忆水位 ---------------------------------------------------
+
+    def proactive_watermark(self, session_id: str) -> str | None:
+        row = self._open().execute(
+            "SELECT last_entry_id FROM proactive_state WHERE session_id = ?", (session_id,)
+        ).fetchone()
+        return str(row["last_entry_id"]) if row else None
+
+    def set_proactive_watermark(
+        self, session_id: str, entry_id: str, *, index: int | None = None
+    ) -> None:
+        """水位只前进不后退——倒退会让同一段对话被反复抽取。"""
+        conn = self._open()
+        row = conn.execute(
+            "SELECT last_index FROM proactive_state WHERE session_id = ?", (session_id,)
+        ).fetchone()
+        stored = int(row["last_index"]) if row else -1
+        resolved = index if index is not None else _ordinal_of(entry_id, fallback=stored + 1)
+        if resolved < stored:
+            return
+        conn.execute(
+            "INSERT INTO proactive_state (session_id, last_entry_id, last_index, updated_at) "
+            "VALUES (?,?,?,?) ON CONFLICT(session_id) DO UPDATE SET "
+            "last_entry_id=excluded.last_entry_id, last_index=excluded.last_index, "
+            "updated_at=excluded.updated_at",
+            (session_id, entry_id, resolved, _now()),
+        )
+        conn.commit()
+
     # ---- 通知 -----------------------------------------------------------
 
     def record_notification(
@@ -329,6 +365,16 @@ class SchedulingStore:
             )
             for r in rows
         ]
+
+
+def _ordinal_of(entry_id: str, *, fallback: int) -> int:
+    """从 `e12` 这类 id 取出序数；取不到就用 fallback（保证仍然前进）。"""
+    digits = ""
+    for char in reversed(entry_id):
+        if not char.isdigit():
+            break
+        digits = char + digits
+    return int(digits) if digits else fallback
 
 
 def _job_of(row: sqlite3.Row) -> CronJob:
