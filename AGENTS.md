@@ -66,3 +66,34 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 | E10 | `src/zeyi/channels/web/spa.py` | 入口文档 `no-cache`、`assets/*` 长期不可变缓存（原两者都不发 `Cache-Control`，浏览器会启发式缓存 `index.html`，部署后长期跑旧 bundle） |
 
 `src/zeyi/` 下共 **22 个文件**（19 个既有 + 2 个新增 + 1 个既有文件的额外改动只在 E10 的 `spa.py`）。`channels/feishu/*` **不在表内**：P0 不改它的任何文件（`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）。
+
+## 技能导出与镜像（P1 起）
+
+产品能把一份**外部只读技能导出**变成模型可用的技能目录。开关只有一个：配置文件里的
+`skills_dirs`（或环境变量 `OPENMUSE_SKILLS_DIRS`，冒号分隔）。注意键名是下划线——
+引擎 `Settings` 是 `extra=forbid`，写成 `skillsDirs` 会让启动直接失败。
+
+```jsonc
+{
+  "skills_dirs": ["/path/to/muse/skills"]   // 相对路径相对**配置文件所在目录**解析
+}
+```
+
+运行期产物都落在数据根（`~/.openmuse`），**都不入库**：
+
+| 落点 | 内容 | 何时产生 |
+|---|---|---|
+| `skills-mirror/<dir>/` | 技能目录的完整副本（文本路径已改写、权限位保留） | 启动时按内容哈希增量重建 |
+| `skills-report.json` | 67 条分级审计（级别、理由、缺失清单、是否进提示词） | 首次对话后，分级重算时重写 |
+
+**未配置 `skills_dirs` 时两者都不产生**——技能来源与未引入该能力的版本逐字相同。
+
+判级的唯一真相源是**活的工具注册表**：`direct` = 目标工具都在（含等价实现）、
+`partial` = 只有近似实现或引用了缺失资源、`unavailable` = 有工具在本机不存在。
+所以 P2 的 `cron_*`、P3 的 `browser_*` 一落地，相关技能会自动从不可用翻过来，
+**不要手工维护可用清单**。
+
+改这块之前先读 `openspec/specs/skill-catalog/spec.md` 与 `docs/reports/2026-12-05-p1-skill-catalog.md`；
+三个容易踩的坑：镜像文件**没有 frontmatter**（不能调 `parse_skill_file`）、
+`/opt/muse/assets/<rest>` 要按**导出根**的 `skills/<rest>` 解析、
+`skill_view` 与索引必须用**同一份**判据（否则不可用技能能被读出来）。

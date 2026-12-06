@@ -142,9 +142,12 @@ Muse 的系统提示词 74K 英文，开头就写着"你由 Meta 创造，由 Mu
 启动时，适配器从外部只读目录（`openmuse.json` 的 `skills_dirs`，或环境变量 `OPENMUSE_SKILLS_DIRS`）生成运行时镜像 `~/.openmuse/skills-mirror/<skill>/`：
 
 - 复制被收录技能的全部文本文件（`SKILL.md` 与 `references/**`），对**每一个文件**做路径改写；二进制资源用符号链接。
+  > **实现偏离（P1）**：二进制改为**复制** + `shutil.copymode`。符号链接在生产会让写入穿透回只读导出——用户改镜像就等于改源。代价是首次镜像多占约 10 MB。
 - 引用到导出中不存在的资源（如 `/opt/muse/assets/…`）时，记为缺失，计入分级。
+  > **实现补充（P1）**：`/opt/muse/assets/<rest>` 按**导出根**的 `skills/<rest>` 解析，不是按技能自己的目录；**目录型引用**（`…/cards/`、`/opt/muse/skills/` 本身）真实存在时不复制、也不算缺失——否则 `proactive_work`、`self_awareness` 会因为"目录没被复制"被误判成断链。连接器文档（`/opt/hatch/connectors/<id>/CONNECTOR.md`）缺失也必须降级：`translation` 引用的 `heygen` 在导出里不存在，修复前却判 `direct`，属假可用。
 - 技能索引里的 `location` 指向镜像路径，`references/x.md` 这类相对链接有了锚点（E3）。
 - 镜像按源文件哈希增量重建；镜像与报告都不进仓库。
+  > **实现偏离（P1）**：镜像文件**不合成 frontmatter**，直接构造 `SkillManifest`。引擎 `parse_skill_file` 对无 frontmatter 的正文抛 `SkillParseError`，67/67 会全部失败。
 
 ### 7.3 语义映射表，而不是名字映射（审阅 #1）
 
@@ -155,6 +158,8 @@ Muse 的系统提示词 74K 英文，开头就写着"你由 Meta 创造，由 Mu
 | 等价 | 参数和语义都对得上，改写名字即可 | `cron.add` → `cron_add`，`browser.open` → `browser_open`，`muse.memory_search` → `memory_search` |
 | 近似 | 能完成主要目的，细节不同 | `muse.skill_search` → `skill_search`；`browser.browse` → `browser_browse` |
 | 无 | 没有实现，或只是同名 | `forget.plan`、`forget.confirm`、`wallet.*`、`feed.*`、`spaces.*`、`device.*`、`muse.db`、`shopping.*` |
+
+> **实现偏离（P1）**：`muse.connector_search` → `connector_search` 判**近似**而不是等价。Muse 侧有 211 个连接器、本产品只有 3 个（feishu/mico/gmail），名字相同不代表能力相同；按等价处理会让技能"看起来能用"。同样，`browser.*`、`cron.*` 等尚未落地的族按**前缀**登记为已知目标名——注册表里没有对应工具时它们照常判不可用，落地后自动翻转，不需要改映射表。
 
 分级规则：
 
