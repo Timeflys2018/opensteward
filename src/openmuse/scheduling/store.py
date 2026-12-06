@@ -110,6 +110,10 @@ class SchedulingStore:
         self._path = Path(path)
         self._conn: sqlite3.Connection | None = None
 
+    @property
+    def path(self) -> Path:
+        return self._path
+
     # ---- 生命周期 -------------------------------------------------------
 
     def init(self) -> None:

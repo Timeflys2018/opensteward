@@ -124,7 +124,9 @@ def _start_scheduling(scheduling: SchedulingRuntime) -> Callable[[FastAPI], Any]
         app.state.task_manager.spawn(
             "cron-scheduler", scheduler.run_forever(), category="generic"
         )
-        logging.getLogger(__name__).info("定时任务调度已启动库=%s", scheduling.store)
+        logging.getLogger(__name__).info(
+            "定时任务调度已启动（库：%s）", scheduling.store.path
+        )
 
     return startup
 
