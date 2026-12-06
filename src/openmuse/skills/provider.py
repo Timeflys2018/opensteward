@@ -243,7 +243,12 @@ class ProductSkillProvider:
                     "name": item.skill.name,
                     "source": f"mirror:{item.skill.dir}",
                     "level": item.grade.level.value,
-                    "in_prompt": bool(item.in_prompt and item.skill.dir in winners),
+                    # 三件事都满足才算"进了模型可见索引"：配置允许、级别可用、且是同名组的胜者。
+                    "in_prompt": bool(
+                        item.in_prompt
+                        and item.grade.level is not Level.UNAVAILABLE
+                        and item.skill.dir in winners
+                    ),
                     "collapsed_into": collapsed,
                     "reasons": list(item.grade.reasons),
                     "missing_assets": list(item.grade.missing_assets),

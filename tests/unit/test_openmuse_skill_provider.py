@@ -320,3 +320,43 @@ class TestDetailRespectsLevel:
         provider.bind_tools(_Registry(TOOLS))
 
         assert provider.get_skill_detail("dup") == "# Usable\n\nUse `memory_search`.\n"
+
+
+class TestReportInPrompt:
+    """报告的 `in_prompt` 必须等于"真的进了模型可见索引"。
+
+    真机发现：报告给 40 个技能标了 `in_prompt=true`，而实际提示词里只有 4 个（含
+    原生技能）。报告的用途就是审计，标错了比不标更糟——核对的人会以为技能已经生效。
+    """
+
+    def test_unavailable_is_not_marked_in_prompt(self) -> None:
+        provider = ProductSkillProvider(
+            settings=Settings(),
+            mirrored=[_mirrored("g", "goals", body="# Goals\n\nUse `user_goal.create`.\n")],
+        )
+        provider.bind_tools(_Registry(TOOLS))
+
+        row = provider.report_rows()[0]
+
+        assert row["level"] == "unavailable"
+        assert row["in_prompt"] is False
+
+    def test_include_false_is_not_marked_in_prompt(self) -> None:
+        provider = ProductSkillProvider(
+            settings=Settings(),
+            mirrored=[_mirrored("a", "alpha", include_in_prompt=False)],
+        )
+        provider.bind_tools(_Registry(TOOLS))
+
+        row = provider.report_rows()[0]
+
+        assert row["level"] == "direct"
+        assert row["in_prompt"] is False
+
+    def test_visible_direct_is_marked_in_prompt(self) -> None:
+        provider = ProductSkillProvider(
+            settings=Settings(), mirrored=[_mirrored("a", "alpha")]
+        )
+        provider.bind_tools(_Registry(TOOLS))
+
+        assert provider.report_rows()[0]["in_prompt"] is True
