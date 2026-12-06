@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="OpenMuse">
+  <rect width="64" height="64" rx="14" fill="#0a0a0b"/>
+  <g fill="#3b82f6">
+    <rect x="18" y="27" width="7" height="14" rx="3.5"/>
+    <rect x="28.5" y="17" width="7" height="30" rx="3.5"/>
+    <rect x="39" y="23" width="7" height="22" rx="3.5"/>
+  </g>
+</svg>
