@@ -263,6 +263,33 @@ class TestHandleAbort:
         assert abort_ev.is_set()
 
 
+class TestApprovalRoundTrip:
+    """审批回传必须命中通道侧登记的那把键。
+
+    真机发现：前端发的是裸 uuid（`c1`），通道侧登记 pending 用 `web:{user}:{conv}`，
+    而 `handle_tool_approve` 用裸 uuid 去查——两把键永不相等，任何需要审批的工具都只能
+    等 60 秒超时被拒。真机上 `mico auth status` 就是这样被拒的（审计日志
+    `decided_by=auto:timeout, elapsed_ms=60000`）。
+    """
+
+    @pytest.mark.asyncio
+    async def test_approve_reaches_pending_with_prefixed_session_key(self) -> None:
+        from zeyi.channels.web.chat import _session_queue
+
+        pending = _session_queue.create_pending("web:u1:c1", "tc_rt")
+        state = ConnectionState(
+            ws=AsyncMock(), ws_session_id="s1", user_id="u1", authenticated=True
+        )
+
+        await handle_tool_approve(
+            state,
+            ToolApproveMessage(conversation_id="c1", tool_call_id="tc_rt", approved=True),
+        )
+
+        assert pending.event.is_set(), "审批决定没有送达 pending：键没对上"
+        assert pending.approved is True
+
+
 class TestHandleToolApprove:
     @pytest.mark.asyncio
     async def test_stores_decision(self) -> None:
@@ -274,10 +301,15 @@ class TestHandleToolApprove:
             ToolApproveMessage(conversation_id="c1", tool_call_id="tc1", approved=True),
         )
 
-        from zeyi.channels.web.chat import _session_queue
+        from zeyi.channels.web.chat import _session_queue, web_session_id
 
-        decision = _session_queue.get_approval_decision("c1", "tc1")
+        # 决定必须落在**通道侧登记 pending 的那把键**上：裸 conversation_id 只是客户端
+        # 视角（前端发 uuid），登记时已派生成 web:{user}:{conv}。
+        key = web_session_id("u1", "c1")
+        assert key == "web:u1:c1"
+        decision = _session_queue.get_approval_decision(key, "tc1")
         assert decision is True
+        assert _session_queue.get_approval_decision("c1", "tc1") is None
 
 
 def _patch_agent_stream(events: list[Any], gate: asyncio.Event | None = None):

@@ -95,3 +95,25 @@ cli: openmuse feishu
 | 模型把 `read` 的整段 JSON 抄给用户 | 默认人类可读格式，`--json` 需显式请求 |
 | 文本发送的协议代码与引擎重复 | 注释标注替换点；引擎若加 `send_text` 则改调 |
 | mico 命令因版本升级而变化 | `CONNECTOR.md` 明确"以 `--help` 为准"，测试只锁"文档里提到的子命令在 `mico --help` 中真实存在"（门控：mico 不存在时跳过） |
+
+## 4. 真机验证发现并修掉的引擎缺陷（E11）
+
+验证审批链路时发现：Web 通道的审批**永远无法通过**。
+
+| 环节 | 用的键 |
+|---|---|
+| `chat.send` 派生 session id | `web:{user}:{conversation_id}`（`chat.py:434`） |
+| 通道侧登记 pending | 同一个 `session_id`（`tool_approval_hook.py:88`） |
+| `handle_tool_approve` 回传 | **裸** `msg.conversation_id`（`chat.py:680`） |
+
+前端发的是裸 uuid，于是回传键与登记键永不相等，`set_approval_decision` 写进一个没有
+pending 的键，真正的 pending 只能等超时。审计日志给出了铁证：
+`decision=deny, decided_by=auto:timeout, elapsed_ms=60000`。
+
+**影响**：Web 界面里任何需要审批的工具（`write`/`edit`/`bash` 的非只读命令）都是
+"点了同意也算拒绝"。P2 的定时任务审批、P3 的浏览器动作审批全都依赖这条链路，不修就无法推进。
+
+**修法**：抽出 `web_session_id(user_id, conversation_id)`，`chat.send` 与
+`handle_tool_approve` 共用。这是引擎改动，已登记为 **E11**（AGENTS.md E 表）。
+原有 `test_stores_decision` 断言的正是错误行为（裸键能查到），已改为断言派生键，
+并新增一条真实回归：pending 建在派生键上、回传裸 uuid 也必须能送达。

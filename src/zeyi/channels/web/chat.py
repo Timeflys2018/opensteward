@@ -246,6 +246,17 @@ class SessionQueue:
 _session_queue = SessionQueue()
 
 
+def web_session_id(user_id: str, conversation_id: str) -> str:
+    """把客户端会话 ID 派生成通道内的 session id。
+
+    登记审批 pending 与回传审批决定必须用**同一把**键：这里漂一次，所有需要审批的
+    工具都会等满超时被拒（真机上表现为 `decided_by=auto:timeout`）。
+    """
+    if conversation_id.startswith("web:"):
+        return conversation_id
+    return f"web:{user_id}:{conversation_id}"
+
+
 def _get_session_queue(state: ConnectionState) -> SessionQueue:
     from zeyi.channels.web.deps import WebDeps
 
@@ -431,7 +442,7 @@ async def _run_chat(
             return
         session_id = msg.conversation_id
     else:
-        session_id = f"web:{state.user_id}:{msg.conversation_id}"
+        session_id = web_session_id(state.user_id, msg.conversation_id)
 
     if await _try_slash_command(state, msg, session_id):
         return
@@ -677,4 +688,6 @@ async def handle_tool_approve(
     msg: ToolApproveMessage,
 ) -> None:
     session_queue = _get_session_queue(state)
-    session_queue.set_approval_decision(msg.conversation_id, msg.tool_call_id, msg.approved)
+    session_queue.set_approval_decision(
+        web_session_id(state.user_id, msg.conversation_id), msg.tool_call_id, msg.approved
+    )

@@ -65,6 +65,8 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 | E9 | `docker-compose.yml` | 发布端口绑回环 `127.0.0.1:8000:8000` |
 | E10 | `src/zeyi/channels/web/spa.py` | 入口文档 `no-cache`、`assets/*` 长期不可变缓存（原两者都不发 `Cache-Control`，浏览器会启发式缓存 `index.html`，部署后长期跑旧 bundle） |
 
+| E11 | `src/zeyi/channels/web/chat.py` | `web_session_id(user_id, conversation_id)` 统一会话键派生；`chat.send` 与 `handle_tool_approve` 都必须用它。**修的是一个 blocker**：前端发裸 uuid，登记审批 pending 用 `web:{user}:{conv}`，回传却用裸 uuid 查——键永不相等，任何需审批的工具都只能等 60 秒超时被拒（真机审计日志 `decided_by=auto:timeout, elapsed_ms=60000`）。原 `test_stores_decision` 断言的正是这个错误行为，已一并改正 |
+
 `src/zeyi/` 下共 **22 个文件**（19 个既有 + 2 个新增 + 1 个既有文件的额外改动只在 E10 的 `spa.py`）。`channels/feishu/*` **不在表内**：P0 不改它的任何文件（`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）。
 
 ## 技能导出与镜像（P1 起）
