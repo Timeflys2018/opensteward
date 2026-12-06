@@ -21,16 +21,16 @@
 ## 4. 装配与生命周期
 
 - [x] 4.1 装配：`app.py` 构造 `BrowserSession` 注入工具；关闭时随生命周期 terminate（走 `on_startup` 注册的清理，或 shutdown 钩子）。验证：`browser_windows` 真机可用
-- [ ] 4.2 技能翻转实测：`OPENMUSE_TEST_EXPORT` 门控，注册 `browser_*` 后不可用数从 60 降到 ~42。验证：贴实测分布
+- [x] 4.2 技能翻转实测：`OPENMUSE_TEST_EXPORT` 门控，注册 `browser_*` 后不可用数从 60 降到 ~42。验证：贴实测分布
 
 ## 5. 真机验证
 
 - [x] 5.1 真 Chrome + 本机表单页：`browser_browse` 打开 → `browser_find` 找到输入框 → 填入 → 提交 → `browser_screenshot` 留证。贴真实输出与截图路径到 `/tmp/openmuse-p3/`
 - [x] 5.2 关闭产品后确认没有残留 Chrome 进程
-- [ ] 5.3 真服务对话里问"帮我看看这个网页写了什么"，核对回答与页面内容一致
+- [x] 5.3 真服务对话里问"帮我看看这个网页写了什么"，核对回答与页面内容一致
 
 ## 6. 文档与归档
 
-- [ ] 6.1 `docs/reports/2026-12-07-p3-browser.md`：方案取舍（为什么不用 Playwright）、证据分层、缺陷清单
-- [ ] 6.2 `AGENTS.md` 补浏览器小节；设计文档登记"首版只读、写入留 P3.1"
-- [ ] 6.3 全量回归 + ruff + mypy → `openspec validate p3-browser --strict` → 归档
+- [x] 6.1 `docs/reports/2026-12-07-p3-browser.md`：方案取舍（为什么不用 Playwright）、证据分层、缺陷清单
+- [x] 6.2 `AGENTS.md` 补浏览器小节；设计文档登记"首版只读、写入留 P3.1"
+- [x] 6.3 全量回归 + ruff + mypy → `openspec validate p3-browser --strict` → 归档
