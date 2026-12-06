@@ -47,6 +47,9 @@ class AppExtensions:
     persona: PersonaParts | None = None
     skill_provider: Any = None
     tool_registrar: Callable[[Any, Any], None] | None = None
+    #: 引擎启动完成后的产品层钩子。给定时在 yield 之前调用一次；
+    #: 它 spawn 的后台任务归 TaskManager 管，关停时随 drain 一起取消。
+    on_startup: Callable[[Any], Awaitable[None]] | None = None
 
 
 @asynccontextmanager
@@ -457,6 +460,10 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                 category="curator",
             )
             logger.info("Curator background loop started")
+
+    if extensions.on_startup is not None:
+        # 放在 yield 之前：此时 task_manager / runner_deps / web_deps 都已就绪。
+        await extensions.on_startup(app)
 
     await _check_zero_admin_bootstrap(settings, redis_client)
 

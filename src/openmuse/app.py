@@ -20,12 +20,17 @@ from fastapi import FastAPI
 from openmuse.config import require_model_key
 from openmuse.connectors.registry import load_connectors
 from openmuse.persona import PERSONA
+from openmuse.scheduling.notify import NotificationService, WebNotifier
+from openmuse.scheduling.runner import JobRunner
+from openmuse.scheduling.scheduler import Scheduler
+from openmuse.scheduling.store import SchedulingStore
 from openmuse.settings import load_with_skills
 from openmuse.skills.mirror import MirrorResult, build_mirror
 from openmuse.skills.provider import ProductSkillProvider
 from openmuse.skills.report import REPORT_FILENAME, build_report, write_report
 from openmuse.tools import register_product_tools
 from openmuse.tools.connector_search import ConnectorSearchTool
+from openmuse.tools.cron import build_cron_tools
 from openmuse.tools.skill_search import SkillSearchTool
 from zeyi.app import AppExtensions
 from zeyi.app import create_app as _create_engine_app
@@ -33,6 +38,7 @@ from zeyi.infra.settings import Settings
 
 _BUNDLED_CONNECTORS = Path(__file__).parent / "connectors"
 _MIRROR_DIRNAME = "skills-mirror"
+_DB_FILENAME = "openmuse.db"
 
 
 @dataclass
@@ -45,6 +51,15 @@ class SkillRuntime:
     toolset: list[str] = field(default_factory=list)
 
 
+@dataclass
+class SchedulingRuntime:
+    """定时子系统：存储、执行器、通知、调度循环。"""
+
+    store: SchedulingStore
+    runner: JobRunner | None = None
+    scheduler: Scheduler | None = None
+
+
 def build_extensions(
     settings: Settings,
     *,
@@ -54,12 +69,77 @@ def build_extensions(
     require_model_key(settings)
     state = runtime or SkillRuntime()
     provider, mirror = _build_skill_provider(settings, skills_dirs, state)
+    scheduling = _build_scheduling(settings)
     return AppExtensions(
         settings=settings,
         persona=PERSONA,
         skill_provider=provider,
-        tool_registrar=_build_registrar(settings, provider, mirror, state),
+        tool_registrar=_build_registrar(settings, provider, mirror, state, scheduling),
+        on_startup=_start_scheduling(scheduling),
     )
+
+
+def _build_scheduling(settings: Settings) -> SchedulingRuntime:
+    store = SchedulingStore(_data_root(settings) / _DB_FILENAME)
+    store.init()
+    return SchedulingRuntime(store=store)
+
+
+def _start_scheduling(scheduling: SchedulingRuntime) -> Callable[[FastAPI], Any]:
+    """引擎启动完成后接管：装配执行器与通知，再把循环交给 TaskManager。
+
+    交给 TaskManager 的好处是关停语义自动正确——`task_manager.shutdown()` 会取消它。
+    """
+
+    async def startup(app: FastAPI) -> None:
+        deps = app.state.runner_deps
+        session_store = app.state.session_store
+        web_deps = getattr(app.state, "web_deps", None)
+        registry = getattr(web_deps, "connection_registry", None)
+        notifier = WebNotifier(registry) if registry is not None else None
+
+        runner = JobRunner(
+            store=scheduling.store,
+            engine=_AgentEngine(),
+            deps=deps,
+            workspace_root=Path(settings_workspace(app)),
+            gated_tools=["bash", "write", "edit"],
+        )
+        notifications = NotificationService(
+            store=scheduling.store, session_store=session_store, notifier=notifier
+        )
+        scheduler = Scheduler(
+            store=scheduling.store,
+            runner=runner,
+            notifications=notifications,
+            lock_manager=getattr(deps, "lock_manager", None),
+        )
+        scheduling.runner = runner
+        scheduling.scheduler = scheduler
+
+        app.state.cron_runner = runner
+        app.state.cron_scheduler = scheduler
+        app.state.cron_store = scheduling.store
+
+        app.state.task_manager.spawn(
+            "cron-scheduler", scheduler.run_forever(), category="generic"
+        )
+        logging.getLogger(__name__).info("定时任务调度已启动库=%s", scheduling.store)
+
+    return startup
+
+
+def settings_workspace(app: FastAPI) -> str:
+    return str(getattr(app.state, "workspace_base", Path.home() / ".openmuse" / "workspace"))
+
+
+class _AgentEngine:
+    """把引擎的 `run_agent` 包成执行器认识的形状。"""
+
+    async def run(self, request: Any, deps: Any, *, tool_workspace_path: Any) -> Any:
+        from zeyi.core.agent.runner import run_agent
+
+        return await run_agent(request, deps, tool_workspace_path=tool_workspace_path)
 
 
 def _data_root(settings: Settings) -> Path:
@@ -118,6 +198,7 @@ def _build_registrar(
     provider: ProductSkillProvider,
     mirror: MirrorResult | None,
     runtime: SkillRuntime,
+    scheduling: SchedulingRuntime,
 ) -> Callable[[Any, Any], None]:
     specs, problems = load_connectors(
         bundled_root=_BUNDLED_CONNECTORS,
@@ -133,6 +214,7 @@ def _build_registrar(
         extra = [
             ConnectorSearchTool(specs, problems, connector_config),
             SkillSearchTool(provider, state=runtime),
+            *build_cron_tools(scheduling.store, runner=scheduling.runner),
         ]
         register_product_tools(tools, deps, extra=extra)
         # 必须在**全部注册之后**再绑定：否则此刻注册表里还没有 connector_search /
