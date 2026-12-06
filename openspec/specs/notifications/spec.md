@@ -40,7 +40,7 @@
 
 #### Scenario: 过程留在任务会话
 - **WHEN** 任务运行中调用了 20 次工具
-- **THEN** 目标会话里只有一条结论消息；工具调用明细 MUST 只存在于 `cron:{user}:{job_id}` 会话与运行历史里
+- **THEN** 目标会话里只有一条结论消息；工具调用明细 MUST 只存在于 `web:{owner}:cron:{job_id}` 会话与运行历史里
 
 ### Requirement: Web 首版不依赖浏览器推送
 
