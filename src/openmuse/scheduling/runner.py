@@ -50,6 +50,7 @@ class JobRunner:
         gated_tools: list[str],
         agent_id: str = "default",
         workspace_id: str = "default",
+        denials: Any = None,
     ) -> None:
         self._store = store
         self._engine = engine
@@ -58,6 +59,9 @@ class JobRunner:
         self._gated = list(gated_tools)
         self._agent_id = agent_id
         self._workspace_id = workspace_id
+        #: 结构化拒绝的落点（`StatusStore`）。为 None 时只留字符串，
+        #: 保持 P2 的行为与断言不变。
+        self._denials = denials
         self.last_preauth: list[dict[str, str]] = []
 
     def run_sync(self, job: CronJob) -> RunOutcome:
@@ -97,6 +101,7 @@ class JobRunner:
             self._store.finish_run(
                 run_id, status="needs_approval", summary=conclusion, error=reason
             )
+            self._record_denials(run_id, job, hook)
             return RunOutcome(
                 status="needs_approval",
                 conclusion=conclusion,
@@ -108,6 +113,21 @@ class JobRunner:
         return RunOutcome(
             status="ok", conclusion=conclusion, run_id=run_id, approval_needed=[]
         )
+
+    def _record_denials(self, run_id: str, job: CronJob, hook: JobApprovalHook) -> None:
+        """面板要能逐条批准，就需要结构化的 `{tool, target}`。
+
+        落库失败不影响本次运行的结论——运行历史已经写完了，
+        为了一条展示用的记录把结果改成失败是本末倒置。
+        """
+        if self._denials is None or not hook.denials:
+            return
+        try:
+            self._denials.record_denials(
+                run_id=run_id, job_id=job.id, entries=list(hook.denials)
+            )
+        except Exception:  # noqa: BLE001 - 展示层的失败不许翻转运行结论
+            logger.warning("被拒条目落库失败：job=%s run=%s", job.id, run_id, exc_info=True)
 
     def _with_hook(self, hook: JobApprovalHook) -> Any:
         # 引擎的 deps 是 dataclass；测试替身可能不是，那就原样透传。

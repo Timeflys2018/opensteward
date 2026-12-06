@@ -69,6 +69,8 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 
 | E12 | `src/zeyi/app.py` | `AppExtensions.on_startup` 启动钩子：产品层据此在引擎启动完成后挂后台循环（P2 的调度），spawn 的任务归 `TaskManager` 管、关停随 drain 取消 |
 
+| E13 | `src/zeyi/app.py` | 抽出模块级 `spa_dist_dir()`（保留 `src/zeyi/web/dist` 与仓库 `web/dist` 两个候选），`create_app` 改调它。**给测试留的缝**：测「产品路由不被 SPA 的 `/` 挂载遮蔽」必须能替换前端产物目录，否则只能去造/删真实的 `web/dist`（本机真实构建产物，并行跑互相踩）。**同时提醒**：引擎在 `create_app` 末尾 `mount("/")`，产品层拿到 app 之后 `include_router` 会被遮蔽——必须先 include 再原地重排路由表（P5 的 `_assemble()` 有实现与测试） |
+
 `src/zeyi/` 下共 **22 个文件**（19 个既有 + 2 个新增 + 1 个既有文件的额外改动只在 E10 的 `spa.py`）。`channels/feishu/*` **不在表内**：P0 不改它的任何文件（`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）。
 
 ## 技能导出与镜像（P1 起）

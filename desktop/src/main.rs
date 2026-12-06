@@ -28,12 +28,41 @@ fn notify(app: tauri::AppHandle, title: String, body: String) -> Result<(), Stri
         .map_err(|err| err.to_string())
 }
 
+/// 窗口地址在 tauri.conf.json 里写死为同一个值，改这里要一起改。
+const SERVE_ADDR: &str = "127.0.0.1:8000";
+
+fn already_serving() -> bool {
+    use std::net::{SocketAddr, TcpStream};
+    use std::time::Duration;
+    let Ok(addr) = SERVE_ADDR.parse::<SocketAddr>() else {
+        return false;
+    };
+    TcpStream::connect_timeout(&addr, Duration::from_millis(300)).is_ok()
+}
+
 fn spawn_sidecar(app: &tauri::AppHandle) -> Option<Child> {
-    let base = app.path().resource_dir().ok()?;
-    let binary = base.join("bin").join("openmuse");
+    if already_serving() {
+        println!("本地服务已在 {SERVE_ADDR} 运行，壳不再重复启动");
+        return None;
+    }
+
+    let binary = match std::env::var_os("OPENMUSE_SIDECAR") {
+        Some(path) => std::path::PathBuf::from(path),
+        None => match app.path().resource_dir() {
+            Ok(base) => base.join("bin").join("openmuse"),
+            Err(err) => {
+                eprintln!("取不到资源目录：{err}");
+                return None;
+            }
+        },
+    };
+
     if !binary.exists() {
         // 开发形态下没有打包进来的 sidecar：让用户自己跑服务，壳照样能开窗口。
-        eprintln!("未找到 sidecar：{}（开发时可手动运行 openmuse serve）", binary.display());
+        eprintln!(
+            "未找到 sidecar：{}。开发时请先运行 `openmuse serve`，或用 OPENMUSE_SIDECAR 指定路径",
+            binary.display()
+        );
         return None;
     }
     match std::process::Command::new(binary).arg("serve").spawn() {

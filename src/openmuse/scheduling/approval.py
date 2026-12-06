@@ -25,6 +25,11 @@ class JobApprovalHook:
         self._preauth = [p for p in preauth if p.get("tool") not in (None, "", "*")]
         self._gated = set(gated_tools)
         self.denied: list[str] = []
+        #: 结构化的拒绝清单：面板要能逐条批准，就得有 `{tool, target}`，
+        #: 而不是从 `denied` 那串描述里把参数猜回来。
+        #: `target` 只取命中 `_TARGET_FIELDS` 的**原始参数值**，取不到就是空串，
+        #: 而空串在 `_covers` 里等于"这个工具此后一律放行"——所以它同时标 `approvable=False`。
+        self.denials: list[dict[str, object]] = []
 
     def should_gate(self, tool_name: str, ctx: Any = None) -> bool:  # noqa: ARG002
         return tool_name in self._gated
@@ -41,6 +46,7 @@ class JobApprovalHook:
                 decisions.append("approve")
             else:
                 self.denied.append(_describe(call))
+                self.denials.append(_structured(call))
                 decisions.append("deny")
         return decisions
 
@@ -76,6 +82,29 @@ def _targets(args: dict[str, Any]) -> set[str]:
             if prefix:
                 found.add(prefix)
     return found
+
+
+def _structured(call: dict[str, Any]) -> dict[str, object]:
+    """把一次被拒调用压成面板能用的形状。
+
+    `target` 的取值规则与 `_describe` 一致：命中 `_TARGET_FIELDS` 的原始值。
+    绝不取父目录，也绝不取命令首词——那两个是**匹配侧**的宽容，
+    写进预授权等于把放行范围悄悄放大到整类命令。
+    """
+    name = str(call.get("name") or "?")
+    args = call.get("args") or {}
+    target = ""
+    for key in _TARGET_FIELDS:
+        value = args.get(key)
+        if isinstance(value, str) and value.strip():
+            target = value.strip()
+            break
+    return {
+        "tool": name,
+        "target": target,
+        "description": _describe(call),
+        "approvable": bool(target),
+    }
 
 
 def _describe(call: dict[str, Any]) -> str:

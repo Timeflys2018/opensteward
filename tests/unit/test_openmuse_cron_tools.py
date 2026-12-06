@@ -252,6 +252,34 @@ class TestRunsAndStatus:
         assert job.status == "active"
         assert job.next_due_at is not None
 
+    @pytest.mark.asyncio
+    async def test_resume_expired_once_marks_done_instead_of_running_now(
+        self, store: SchedulingStore
+    ) -> None:
+        """一次性任务的时刻已过时，恢复不该把它算成"立刻跑"。
+
+        过去的时刻会让 `due_jobs` 立刻选中它——那不是恢复，是凭空复活一次。
+        """
+        job_id = store.add_job(
+            user_id="admin",
+            prompt="p",
+            schedule_kind="once",
+            schedule_value="2020-01-01T00:00:00",
+            timezone="UTC",
+            deliver_to="web:admin:main",
+            preauth=[],
+        )
+        store.set_status(job_id, "paused")
+        tools = _tools(store)
+
+        text = await _call(tools, "cron_resume", job_id=job_id)
+
+        job = store.get_job(job_id)
+        assert job is not None
+        assert job.status == "done"
+        assert "不会再运行" in text
+        assert job.next_due_at is None
+
 
 class TestLateBinding:
     """执行器在工具注册之后才创建，所以必须**晚绑定**。

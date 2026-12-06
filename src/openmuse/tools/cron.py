@@ -19,6 +19,7 @@ from openmuse.scheduling.schedule import (
     ScheduleError,
     next_due,
     parse_schedule,
+    resume_due,
 )
 from openmuse.scheduling.store import CronJob, SchedulingStore
 from zeyi.core.agent.tools.registry import ToolContext, error_result, text_result
@@ -307,7 +308,15 @@ class CronRun(_CronTool):
         runner = self._executor()
         if runner is None:
             return error_result(call_id, "当前没有可用的执行器，无法立即运行。")
-        outcome = await runner.run(job)
+        # 走与调度器同一条"运行并处置结果"的路径。直接 `runner.run` 的话，
+        # 需要审批时不会暂停任务——被拒动作写进去了、待批列表却看不到它，
+        # 任务再也回不到活动。
+        run_now = getattr(runner, "run_job_now", None)
+        if callable(run_now):
+            # 用户当场发起的这次：结论回到当前对话，不再往投递目标发一遍。
+            outcome = await run_now(job, deliver=False)
+        else:
+            outcome = await runner.run(job)
         return text_result(
             call_id,
             f"已运行一次（{outcome.status}）。\n{outcome.conclusion or '（没有产出结论）'}",
@@ -403,11 +412,19 @@ class CronResume(_CronTool):
     ) -> ToolResult:
         assert job is not None
         try:
-            due = _due_of(job.schedule_kind, job.schedule_value, job.timezone)
+            due = resume_due(
+                job.schedule_kind, job.schedule_value, job.timezone
+            )
         except ScheduleError as exc:
             return error_result(call_id, str(exc))
         self._store.set_status(job.id, "active")
         self._store.set_next_due(job.id, due)
+        if due is None:
+            # 一次性任务已经过期：把它算成"立刻跑"等于凭空复活。
+            self._store.set_status(job.id, "done")
+            return text_result(
+                call_id, f"任务 {job.id} 是一次性任务，时刻已过，不会再运行（已标记为完成）。"
+            )
         return text_result(call_id, f"已恢复任务 {job.id}，下次在 {due} 运行。")
 
 

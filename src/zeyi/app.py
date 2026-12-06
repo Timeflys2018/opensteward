@@ -648,17 +648,27 @@ def create_app(extensions: AppExtensions | None = None) -> FastAPI:
         app.include_router(openai_router)
         app.include_router(admin_router)
 
-        # pip install: site-packages/zeyi/web/dist; dev: src/zeyi/../../web/dist
-        _pkg = Path(__file__).resolve().parent
-        spa_dir = _pkg / "web" / "dist"
-        if not spa_dir.is_dir():
-            spa_dir = _pkg.parent.parent / "web" / "dist"
-        if spa_dir.is_dir():
+        spa_dir = spa_dist_dir()
+        if spa_dir is not None:
             from zeyi.channels.web.spa import SPAStaticFiles
 
             app.mount("/", SPAStaticFiles(directory=str(spa_dir), html=True), name="spa")
 
     return app
+
+
+def spa_dist_dir() -> Path | None:
+    """前端产物目录；没有就返回 None。
+
+    模块级而不是就地算，是为了让"产品路由不被 SPA 的 `/` 挂载遮蔽"这条测试
+    能替换这个目录：否则测试只能去造/删仓库里真实的 `web/dist`，
+    而它是本机的真实构建产物，测试会覆盖它、并行跑还会互相踩。
+    """
+    pkg = Path(__file__).resolve().parent
+    for candidate in (pkg / "web" / "dist", pkg.parent.parent / "web" / "dist"):
+        if candidate.is_dir():
+            return candidate
+    return None
 
 
 def _install_access_log_filter() -> None:

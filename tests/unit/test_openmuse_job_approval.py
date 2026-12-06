@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from openmuse.scheduling.approval import JobApprovalHook
@@ -120,3 +122,86 @@ class TestPreauth:
 
         assert hook.denied, "被拒绝的请求要留下记录，供发起审批时说明'要做什么、为什么'"
         assert "mico auth status" in hook.denied[0]
+
+
+class TestStructuredDenials:
+    """面板要逐条批准，就必须有 `{tool, target}`；空目标绝不可批准。"""
+
+    def test_bash_denial_keeps_full_command_as_target(self) -> None:
+        hook = JobApprovalHook(preauth=[], gated_tools=["bash"])
+        asyncio.run(
+            hook.before_tool_execution(
+                [{"name": "bash", "args": {"command": "mico auth status --json"}}],
+                "web:admin:cron:j1",
+                "approval",
+            )
+        )
+        assert hook.denials == [
+            {
+                "tool": "bash",
+                "target": "mico auth status --json",
+                "description": "bash command=mico auth status --json",
+                "approvable": True,
+            }
+        ]
+
+    def test_target_is_raw_value_not_command_head(self) -> None:
+        """首词是匹配侧的宽容，写进预授权等于把整类命令放行。"""
+        hook = JobApprovalHook(preauth=[], gated_tools=["bash"])
+        asyncio.run(
+            hook.before_tool_execution(
+                [{"name": "bash", "args": {"command": "rm -rf /tmp/x"}}],
+                "web:admin:cron:j1",
+                "approval",
+            )
+        )
+        assert hook.denials[0]["target"] == "rm -rf /tmp/x"
+        assert hook.denials[0]["target"] != "rm"
+
+    def test_path_denial_keeps_raw_path_not_parent(self) -> None:
+        hook = JobApprovalHook(preauth=[], gated_tools=["write"])
+        asyncio.run(
+            hook.before_tool_execution(
+                [{"name": "write", "args": {"path": "/notes/a.md"}}],
+                "web:admin:cron:j1",
+                "approval",
+            )
+        )
+        assert hook.denials[0]["target"] == "/notes/a.md"
+
+    def test_missing_target_is_not_approvable(self) -> None:
+        hook = JobApprovalHook(preauth=[], gated_tools=["write"])
+        asyncio.run(
+            hook.before_tool_execution(
+                [{"name": "write", "args": {"_raw": "garbled"}}],
+                "web:admin:cron:j1",
+                "approval",
+            )
+        )
+        assert hook.denials[0]["target"] == ""
+        assert hook.denials[0]["approvable"] is False
+
+    def test_string_denied_shape_is_unchanged_for_p2(self) -> None:
+        hook = JobApprovalHook(preauth=[], gated_tools=["bash"])
+        asyncio.run(
+            hook.before_tool_execution(
+                [{"name": "bash", "args": {"command": "ls"}}],
+                "web:admin:cron:j1",
+                "approval",
+            )
+        )
+        assert hook.denied == ["bash command=ls"]
+
+    def test_approved_call_produces_no_denial(self) -> None:
+        hook = JobApprovalHook(
+            preauth=[{"tool": "bash", "target": "ls"}], gated_tools=["bash"]
+        )
+        asyncio.run(
+            hook.before_tool_execution(
+                [{"name": "bash", "args": {"command": "ls"}}],
+                "web:admin:cron:j1",
+                "approval",
+            )
+        )
+        assert hook.denials == []
+        assert hook.denied == []

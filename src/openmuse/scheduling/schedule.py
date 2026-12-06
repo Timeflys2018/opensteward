@@ -112,6 +112,26 @@ def next_due(spec: ScheduleSpec, *, now: datetime, tz: tzinfo) -> datetime:
     return spec.at
 
 
+def resume_due(
+    kind: str, value: str, timezone_name: str, *, now: datetime | None = None
+) -> str | None:
+    """恢复任务时的下次运行时间；一次性任务已过期则返回 None。
+
+    这是**唯一**的恢复计算入口：`cron_resume` 与状态面板都调它。
+    各写一份的后果已经出现过——一边把过去的时刻算成"立刻跑"，另一边不知道该怎么办。
+
+    与调度器自己那条路径的区别要记住：**活跃任务**停机错过仍会补跑一次
+    （`runs_to_backfill` 对 `once` 恒为 `run_now=True`）；而用户明确恢复一个
+    已经过期的一次性任务，不该凭空跑一次——那不是补跑，是复活。
+    """
+    spec = parse_schedule(kind, value, timezone_name=timezone_name)
+    moment = now or datetime.now(UTC)
+    when = next_due(spec, now=moment, tz=_zone(timezone_name))
+    if spec.kind == "once" and when <= moment:
+        return None
+    return when.isoformat()
+
+
 def runs_to_backfill(
     spec: ScheduleSpec, *, last_due: datetime, now: datetime
 ) -> Backfill:

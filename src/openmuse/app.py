@@ -30,10 +30,12 @@ from openmuse.scheduling.notify import NotificationService, WebNotifier
 from openmuse.scheduling.runner import JobRunner
 from openmuse.scheduling.scheduler import Scheduler
 from openmuse.scheduling.store import SchedulingStore
-from openmuse.settings import load_with_skills
+from openmuse.settings import SkillsExport, load_with_skills
 from openmuse.skills.mirror import MirrorResult, build_mirror
 from openmuse.skills.provider import ProductSkillProvider
 from openmuse.skills.report import REPORT_FILENAME, build_report, write_report
+from openmuse.status import audit_sink
+from openmuse.status.store import StatusStore
 from openmuse.tools import register_product_tools
 from openmuse.tools.browser import build_browser_tools
 from openmuse.tools.connector_search import ConnectorSearchTool
@@ -76,11 +78,13 @@ def build_extensions(
     proactive_enabled: bool = True,
     proactive_min_messages: int = 3,
     proactive_interval_seconds: int = 300,
+    scheduling: SchedulingRuntime | None = None,
 ) -> AppExtensions:
     require_model_key(settings)
     state = runtime or SkillRuntime()
     provider, mirror = _build_skill_provider(settings, skills_dirs, state)
-    scheduling = _build_scheduling(settings)
+    # 外部可传入同一份 runtime：`_assemble` 要拿它的 store 去挂状态面板路由。
+    scheduling = scheduling or _build_scheduling(settings)
     browser = _build_browser(settings, browser_executable)
     proactive = ProactiveRuntime(
         enabled=proactive_enabled,
@@ -286,7 +290,11 @@ def _build_registrar(
             ConnectorSearchTool(specs, problems, connector_config),
             SkillSearchTool(provider, state=runtime),
             # 晚绑定：注册工具时执行器还没创建。
-            *build_cron_tools(scheduling.store, runner=lambda: scheduling.runner),
+            # 晚绑定到 scheduler：它同时握着执行器与通知，`cron_run` 才会
+            # 像调度器一样在需要审批时暂停任务并向用户发出请求。
+            *build_cron_tools(
+                scheduling.store, runner=lambda: scheduling.scheduler or scheduling.runner
+            ),
             *build_browser_tools(BrowserOps(browser)),
         ]
         register_product_tools(tools, deps, extra=extra)
@@ -298,36 +306,76 @@ def _build_registrar(
     return registrar
 
 
+def _assemble(
+    settings: Settings,
+    skills: SkillsExport,
+    scheduling: SchedulingRuntime,
+    *,
+    status_store: StatusStore | None = None,
+) -> FastAPI:
+    """建引擎 app，再把产品层路由挂上去。
+
+    **挂载顺序是有讲究的**：引擎在 `create_app` 的最后一步 `mount("/")` 把 SPA 兜底
+    挂在根上，Starlette 按注册顺序匹配、`Mount("/")` 吃一切前缀。所以拿到 app 之后
+    直接 `include_router` 会**被那个挂载遮蔽**——`GET /api/status/jobs` 返回
+    `index.html` 加 200，前端 `res.json()` 直接抛错。
+
+    这里先 include，再把 SPA 挂载原地挪到路由表末尾。用切片赋值而不是 pop/append，
+    是为了保住 `routes` 这个 list 对象的同一性。
+    """
+    app = _create_engine_app(
+        build_extensions(
+            settings,
+            skills_dirs=skills.dirs,
+            browser_executable=skills.browser_executable,
+            proactive_enabled=skills.proactive_enabled,
+            proactive_min_messages=skills.proactive_min_messages,
+            proactive_interval_seconds=skills.proactive_interval_seconds,
+            scheduling=scheduling,
+        )
+    )
+
+    store = status_store or StatusStore(_data_root(settings) / _DB_FILENAME)
+    store.init()
+    app.state.status_store = store
+    app.state.scheduling_store = scheduling.store
+    audit_sink.install(store)
+
+    if settings.channels.web.enabled:
+        from openmuse.status.routes import router as status_router
+
+        app.include_router(status_router)
+        _unshadow_spa(app)
+
+    return app
+
+
+def _unshadow_spa(app: FastAPI) -> None:
+    """把名为 `spa` 的挂载挪到路由表末尾。
+
+    SPA 挂载 0 个是合法情况（未构建前端的检出），1 个是常态，多于 1 个说明装配出错。
+    """
+    spa = [r for r in app.router.routes if getattr(r, "name", None) == "spa"]
+    if not spa:
+        return
+    if len(spa) > 1:  # pragma: no cover - 装配错误
+        raise RuntimeError(f"SPA 挂载出现 {len(spa)} 个，路由顺序无法确定")
+    others = [r for r in app.router.routes if getattr(r, "name", None) != "spa"]
+    app.router.routes[:] = [*others, spa[0]]
+
+
 def create_app_ext(extensions: AppExtensions) -> FastAPI:
     return _create_engine_app(extensions)
 
 
 def create_app() -> FastAPI:
     settings, skills = load_with_skills()
-    return create_app_ext(
-        build_extensions(
-            settings,
-            skills_dirs=skills.dirs,
-            browser_executable=skills.browser_executable,
-            proactive_enabled=skills.proactive_enabled,
-            proactive_min_messages=skills.proactive_min_messages,
-            proactive_interval_seconds=skills.proactive_interval_seconds,
-        )
-    )
+    return _assemble(settings, skills, _build_scheduling(settings))
 
 
 def serve() -> None:
     settings, skills = load_with_skills()
-    app = create_app_ext(
-        build_extensions(
-            settings,
-            skills_dirs=skills.dirs,
-            browser_executable=skills.browser_executable,
-            proactive_enabled=skills.proactive_enabled,
-            proactive_min_messages=skills.proactive_min_messages,
-            proactive_interval_seconds=skills.proactive_interval_seconds,
-        )
-    )
+    app = _assemble(settings, skills, _build_scheduling(settings))
     uvicorn.run(app, host=settings.server.host, port=settings.server.port, reload=False)
 
 

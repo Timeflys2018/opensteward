@@ -131,6 +131,19 @@ class Scheduler:
         if not backfill.run_now:
             return
 
+        await self.run_job_now(job)
+
+    async def run_job_now(self, job: CronJob, *, deliver: bool = True) -> Any:
+        """跑一次并处理结果：需要审批就暂停+请求，成功就投递结论。
+
+        三处共用：调度器到期运行、状态面板的批准重跑、工具的 `cron_run`。
+        各写一份的后果已经出现过——工具那条路径不会暂停任务，
+        于是被拒动作写进去了、待批列表却看不到它，任务再也回不到活动。
+
+        `deliver=False` 只给用户当场发起的那次（`cron_run`）：结论作为工具结果回到
+        当前对话，再往投递目标发一遍就是同一条消息看两次。
+        审批请求不受这个开关影响——它必须到达用户，否则任务停在那里没人知道。
+        """
         outcome = await self._runner.run(job)
 
         if outcome.status == "needs_approval":
@@ -141,18 +154,19 @@ class Scheduler:
                 text=_approval_ask(job, outcome.approval_needed),
                 job_title=job.prompt[:40],
             )
-            return
+            return outcome
 
         if outcome.status != "ok":
-            return
+            return outcome
 
-        if outcome.conclusion:
+        if deliver and outcome.conclusion:
             await self._notifications.deliver(
                 job_id=job.id,
                 conversation_id=job.deliver_to,
                 text=outcome.conclusion,
                 job_title=job.prompt[:40],
             )
+        return outcome
 
 
 def _after(spec: Any, now: datetime, tz_name: str) -> str:
@@ -172,5 +186,5 @@ def _approval_ask(job: CronJob, denied: list[str]) -> str:
     return (
         f"任务「{job.prompt[:40]}」需要你确认才能继续，已暂停。\n"
         f"它想执行：\n{asked}\n"
-        "回复同意后我会把该动作加入这个任务的预授权，并立即补跑一次。"
+        "批准后我会把该动作加入这个任务的预授权；如果没有其它待批动作，任务会恢复并立即补跑一次。"
     )

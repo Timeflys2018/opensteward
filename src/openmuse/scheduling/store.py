@@ -292,6 +292,19 @@ class SchedulingStore:
         row = self._open().execute("SELECT * FROM cron_runs WHERE id = ?", (run_id,)).fetchone()
         return _run_of(row) if row else None
 
+    def list_recent_runs_for_user(self, user_id: str, limit: int = 50) -> list[CronRun]:
+        """跨任务取最近运行，按任务归属过滤。
+
+        `cron_runs` 没有 `user_id`，也不该为这件事加列（没有迁移框架），
+        所以只能 JOIN 回去取归属。
+        """
+        rows = self._open().execute(
+            "SELECT r.* FROM cron_runs r JOIN cron_jobs j ON r.job_id = j.id "
+            "WHERE j.user_id = ? ORDER BY r.started_at DESC LIMIT ?",
+            (user_id, limit),
+        ).fetchall()
+        return [_run_of(r) for r in rows]
+
     # ---- 主动记忆水位 ---------------------------------------------------
 
     def proactive_watermark(self, session_id: str) -> str | None:
@@ -345,6 +358,34 @@ class SchedulingStore:
         )
         conn.commit()
         return notification_id
+
+    def list_recent_notifications(self, user_id: str, limit: int = 50) -> list[Notification]:
+        """经所属任务取归属；**没有归属任务的通知一律不返回**。
+
+        `notifications` 既没有 `user_id` 也没有外键，删任务后留下的孤儿行
+        若被 JOIN 出来就是"某个陌生人看不到了、但别人能看到"的泄露。
+        """
+        rows = self._open().execute(
+            "SELECT n.* FROM notifications n JOIN cron_jobs j ON n.job_id = j.id "
+            "WHERE j.user_id = ? ORDER BY n.created_at DESC LIMIT ?",
+            (user_id, limit),
+        ).fetchall()
+        out: list[Notification] = []
+        for row in rows:
+            try:
+                message = json.loads(row["message_json"])
+            except (json.JSONDecodeError, TypeError):
+                message = {}
+            out.append(
+                Notification(
+                    id=row["id"],
+                    job_id=row["job_id"],
+                    conversation_id=row["conversation_id"],
+                    message=message if isinstance(message, dict) else {},
+                    created_at=row["created_at"],
+                )
+            )
+        return out
 
     def mark_delivered(self, notification_id: str) -> None:
         conn = self._open()

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { LogOut, Wifi, WifiOff, PanelLeftOpen } from 'lucide-react'
+import { Activity, LogOut, Wifi, WifiOff, PanelLeftOpen } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useChatSocket, FAILED_RECONNECTS_BEFORE_BANNER } from '../hooks/useChatSocket'
 import { useSessionLoader } from '../hooks/useSessionLoader'
@@ -17,6 +17,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import ToolApprovalModal from '../components/ToolApproval'
 import ErrorBanner from '../components/ErrorBanner'
 import CommandPalette, { type PaletteSelection } from '../components/CommandPalette'
+import StatusPanel from '../components/StatusPanel'
 import ShortcutsModal from '../components/ShortcutsModal'
 import ConfirmModal from '../components/ConfirmModal'
 import { purgeConversation } from '../stores'
@@ -66,6 +67,7 @@ export default function Chat() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [pendingInputPrefill, setPendingInputPrefill] = useState<{ text: string; nonce: number } | null>(null)
+  const [statusOpen, setStatusOpen] = useState(false)
   const [sessionError, setSessionError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null)
   const handleNewSessionRef = useRef<() => void>(() => {})
@@ -376,6 +378,12 @@ export default function Chat() {
           setShortcutsOpen(true)
         },
       },
+      {
+        // `Cmd+\` 仍然只切会话列表；状态面板用单独的键，两者不抢同一个。
+        modifier: 'mod',
+        key: 'j',
+        handler: () => setStatusOpen((v) => !v),
+      },
     ],
     [toggleSidebar],
   )
@@ -412,9 +420,18 @@ export default function Chat() {
         </div>
         <div className="flex items-center gap-1">
           {userId && (
-            <span className="text-xs text-[var(--c-text-secondary)] mr-2 hidden sm:inline">
-              {userId}
-            </span>
+            <button
+              type="button"
+              onClick={() => setStatusOpen(true)}
+              title="状态：Activity / Approvals / Upcoming / Identity"
+              aria-label="打开状态面板"
+              className="hidden sm:inline-flex items-center gap-1.5 mr-1 px-2 py-1 rounded-lg
+                         text-xs text-[var(--c-text-secondary)] hover:bg-[var(--c-surface)]
+                         hover:text-[var(--c-text)] transition-colors cursor-pointer"
+            >
+              <Activity size={14} />
+              <span>{userId}</span>
+            </button>
           )}
           <ThemeToggle theme={theme} onChange={setTheme} />
           <button
@@ -476,6 +493,15 @@ export default function Chat() {
           onReject={() => handleApproval(false)}
         />
       )}
+
+      <StatusPanel
+        open={statusOpen}
+        onClose={() => setStatusOpen(false)}
+        onDraftMessage={(text) => {
+          setStatusOpen(false)
+          setPendingInputPrefill({ text, nonce: Date.now() })
+        }}
+      />
 
       <CommandPalette
         open={commandPaletteOpen}
