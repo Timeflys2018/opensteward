@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, LogOut, Wifi, WifiOff, PanelLeftOpen } from 'lucide-react'
+import { Activity, LogOut, Wifi, WifiOff, PanelLeftOpen, Settings } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useChatSocket, FAILED_RECONNECTS_BEFORE_BANNER } from '../hooks/useChatSocket'
 import { useSessionLoader } from '../hooks/useSessionLoader'
@@ -18,6 +18,7 @@ import ToolApprovalModal from '../components/ToolApproval'
 import ErrorBanner from '../components/ErrorBanner'
 import CommandPalette, { type PaletteSelection } from '../components/CommandPalette'
 import StatusPanel from '../components/StatusPanel'
+import SettingsDialog from '../components/SettingsDialog'
 import ShortcutsModal from '../components/ShortcutsModal'
 import ConfirmModal from '../components/ConfirmModal'
 import { purgeConversation } from '../stores'
@@ -68,6 +69,7 @@ export default function Chat() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [pendingInputPrefill, setPendingInputPrefill] = useState<{ text: string; nonce: number } | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [sessionError, setSessionError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null)
   const handleNewSessionRef = useRef<() => void>(() => {})
@@ -384,6 +386,11 @@ export default function Chat() {
         key: 'j',
         handler: () => setStatusOpen((v) => !v),
       },
+      {
+        modifier: 'mod',
+        key: ',',
+        handler: () => setSettingsOpen((v) => !v),
+      },
     ],
     [toggleSidebar],
   )
@@ -419,6 +426,16 @@ export default function Chat() {
           {wsIndicator}
         </div>
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            title="设置（连接器 / 外观 / 权限档）"
+            aria-label="打开设置"
+            className="p-1.5 rounded-lg text-[var(--c-text-secondary)] hover:bg-[var(--c-surface)]
+                       hover:text-[var(--c-text)] transition-colors cursor-pointer"
+          >
+            <Settings size={14} />
+          </button>
           {userId && (
             <button
               type="button"
@@ -502,6 +519,8 @@ export default function Chat() {
           setPendingInputPrefill({ text, nonce: Date.now() })
         }}
       />
+
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       <CommandPalette
         open={commandPaletteOpen}

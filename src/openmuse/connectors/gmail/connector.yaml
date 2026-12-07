@@ -1,6 +1,6 @@
 id: gmail
 title: Gmail
-description: 读写 Gmail 邮件（首版未实现，仅登记）。
+description: 读写 Gmail 邮件、按审批发送。
 status: planned
 cli: ""
 bins: []

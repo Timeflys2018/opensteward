@@ -97,7 +97,15 @@ class FeishuChannelPlugin:
                 "delete_session)"
             )
 
-        bot_open_id = await self._feishu_client.probe_bot_identity()
+        try:
+            bot_open_id = await self._feishu_client.probe_bot_identity()
+        except Exception as exc:
+            # 凭据填错或网络不可达时**不许拖垮整个应用启动**：用户还得靠网页界面
+            # 进去改凭据。此前这里直接抛出，导致填错一次 appSecret 就再也打不开
+            # 设置界面——只能去手改配置文件才能救回来。
+            self._status = "disconnected"
+            logger.error("飞书通道未启动（凭据或网络问题）：%s", exc)
+            return
         logger.info("Feishu bot open_id: %s", bot_open_id)
 
         main_loop = asyncio.get_event_loop()

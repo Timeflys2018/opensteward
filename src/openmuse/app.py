@@ -21,6 +21,8 @@ from fastapi import FastAPI
 from openmuse.browser.ops import BrowserOps
 from openmuse.browser.session import BrowserSession
 from openmuse.config import require_model_key
+from openmuse.config_write import ConfigWriteError, read_raw
+from openmuse.connector_config import declared_paths, flat_config
 from openmuse.connectors.registry import load_connectors
 from openmuse.memory.extractor import FactExtractor
 from openmuse.memory.loop import ProactiveLoop
@@ -30,7 +32,7 @@ from openmuse.scheduling.notify import NotificationService, WebNotifier
 from openmuse.scheduling.runner import JobRunner
 from openmuse.scheduling.scheduler import Scheduler
 from openmuse.scheduling.store import SchedulingStore
-from openmuse.settings import SkillsExport, load_with_skills
+from openmuse.settings import SkillsExport, active_config_path, load_with_skills
 from openmuse.skills.mirror import MirrorResult, build_mirror
 from openmuse.skills.provider import ProductSkillProvider
 from openmuse.skills.report import REPORT_FILENAME, build_report, write_report
@@ -280,14 +282,26 @@ def _build_registrar(
         user_root=_data_root(settings) / "connectors",
     )
     feishu = settings.channels.feishu
-    connector_config = {
+    startup_snapshot: dict[str, Any] = {
         "channels.feishu.appId": feishu.app_id,
         "channels.feishu.appSecret": feishu.app_secret,
+        "channels.feishu.enabled": feishu.enabled,
     }
+    paths = declared_paths(specs)
+    config_path = active_config_path()
+
+    def current_connector_config() -> dict[str, Any]:
+        # 实时读盘：设置界面保存后要立刻看到新结论。抱着启动快照就会出现
+        # 界面说可用、模型调工具时仍报缺配置。配置文件是用户可编辑的边界，
+        # 读到坏内容时退回启动快照，而不是让工具抛异常。
+        try:
+            return flat_config(read_raw(config_path), paths)
+        except ConfigWriteError:
+            return startup_snapshot
 
     def registrar(tools: object, deps: object) -> None:
         extra = [
-            ConnectorSearchTool(specs, problems, connector_config),
+            ConnectorSearchTool(specs, problems, current_connector_config),
             SkillSearchTool(provider, state=runtime),
             # 晚绑定：注册工具时执行器还没创建。
             # 晚绑定到 scheduler：它同时握着执行器与通知，`cron_run` 才会
@@ -339,12 +353,17 @@ def _assemble(
     store.init()
     app.state.status_store = store
     app.state.scheduling_store = scheduling.store
+    # 设置接口写回时要认同一个文件、把密钥落到同一个数据根。
+    app.state.data_root = _data_root(settings)
+    app.state.config_path = active_config_path()
     audit_sink.install(store)
 
     if settings.channels.web.enabled:
         from openmuse.status.routes import router as status_router
+        from openmuse.status.settings_routes import router as settings_router
 
         app.include_router(status_router)
+        app.include_router(settings_router)
         _unshadow_spa(app)
 
     return app

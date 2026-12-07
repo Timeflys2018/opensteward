@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from openmuse.connectors.registry import ConnectorProblem, ConnectorSpec, describe
@@ -38,19 +39,25 @@ class ConnectorSearchTool:
         self,
         specs: list[ConnectorSpec] | None = None,
         problems: list[ConnectorProblem] | None = None,
-        config: dict[str, Any] | None = None,
+        config: Mapping[str, Any] | Callable[[], Mapping[str, Any]] | None = None,
     ) -> None:
         self._specs = list(specs or [])
         self._problems = list(problems or [])
-        self._config = dict(config or {})
+        # 可调用：用户在设置界面改完立刻要能看到新结论。持有启动时那份快照的话，
+        # "保存后即可用"就是假的——界面说可用，模型调工具时仍报缺配置。
+        self._config = config if callable(config) else dict(config or {})
+
+    def _current_config(self) -> dict[str, Any]:
+        return dict(self._config()) if callable(self._config) else self._config
 
     def list_connectors(self, query: str = "") -> dict[str, Any]:
         needle = (query or "").strip().lower()
+        config = self._current_config()
         rows: list[dict[str, Any]] = []
         for spec in self._specs:
             if needle and not self._matches(spec, needle):
                 continue
-            rows.append(describe(spec, self._config))
+            rows.append(describe(spec, config))
 
         note = None
         if not self._specs:
@@ -62,7 +69,7 @@ class ConnectorSearchTool:
     @staticmethod
     def _matches(spec: ConnectorSpec, needle: str) -> bool:
         haystack = " ".join(
-            [spec.id, spec.title, spec.description, *spec.capabilities]
+            [spec.id, spec.title, spec.description, *(c.name for c in spec.capabilities)]
         ).lower()
         return needle in haystack
 
@@ -76,7 +83,10 @@ class ConnectorSearchTool:
         lines: list[str] = []
         for row in payload["connectors"]:
             state = "可用" if row["available"] else f"不可用（{row['unavailable_reason']}）"
-            caps = "、".join(row["capabilities"]) or "未标注"
+            caps = "、".join(
+                c["name"] if c["available"] else f"{c['name']}[不可用:{c['reason']}]"
+                for c in row["capabilities"]
+            ) or "未标注"
             # 可用且声明了命令时把命令摆在结果里：模型据此直接拼调用，不用猜前缀。
             usage = f"\n  调用：{row['cli']}" if row["available"] and row["cli"] else ""
             lines.append(

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -61,6 +62,18 @@ def default_config_path() -> Path:
     return DEFAULT_CONFIG_PATH.expanduser()
 
 
+def active_config_path(*, default_config: Path | None = None) -> Path:
+    """当前生效的配置文件路径：显式参数 > 环境变量 > 默认位置。
+
+    `load`/`load_with_skills` 与配置写回必须认同一个文件，否则界面改一份、
+    启动读另一份，用户会看到"保存了但没生效"且无从查起。
+    """
+    env_value = os.environ.get(CONFIG_ENV_VAR)
+    if env_value:
+        return Path(env_value).expanduser()
+    return (default_config or default_config_path()).expanduser()
+
+
 def load(
     config_path: str | Path | None = None,
     *,
@@ -76,11 +89,7 @@ def load(
     if config_path is not None:
         return _read(Path(config_path).expanduser())
 
-    env_value = os.environ.get(CONFIG_ENV_VAR)
-    if env_value:
-        return _read(Path(env_value).expanduser())
-
-    path = (default_config or default_config_path()).expanduser()
+    path = active_config_path(default_config=default_config)
     if not path.is_file():
         _write_minimal(path)
     return _read(path)
@@ -99,14 +108,35 @@ def load_with_skills(
     if config_path is not None:
         return _read_with_skills(Path(config_path).expanduser())
 
-    env_value = os.environ.get(CONFIG_ENV_VAR)
-    if env_value:
-        return _read_with_skills(Path(env_value).expanduser())
-
-    path = (default_config or default_config_path()).expanduser()
+    path = active_config_path(default_config=default_config)
     if not path.is_file():
         _write_minimal(path)
     return _read_with_skills(path)
+
+
+def validate_engine(data: Mapping[str, object]) -> Settings:
+    """按启动时的同一套规则校验一份原始配置，不读盘、不落盘、不碰凭据。
+
+    配置写回时用它做前置校验：写坏一个键的后果是服务起不来，而用户点"保存"时
+    应该立刻被告知，而不是下次启动才发现。
+
+    `tests/unit/test_openmuse_config_write.py` 锁住了它与 `load_with_skills`
+    的判定一致性——两边规则漂移会让校验变成安慰剂。
+    """
+    body = dict(data)
+    for key in ("browser", "proactive_memory", SKILLS_DIRS_KEY):
+        body.pop(key, None)
+    agent = body.get("agent")
+    if isinstance(agent, dict):
+        # 必须拷贝：`_pop_provider_import` 是就地弹出，浅拷贝会让调用方传进来的
+        # dict 被悄悄改掉——校验函数有副作用，调用方第二次用它就少了这个键。
+        body["agent"] = dict(agent)
+    provider_import = _pop_provider_import(body)
+    settings = Settings.model_validate(body)
+    # 只把这段剥掉不执行，就等于放过一个"写着 but 启动必炸"的配置：
+    # 导入来源不存在、名单为空都只会在下次启动时抛。这里走同一条路径做一遍。
+    _apply_provider_import(settings, provider_import)
+    return settings
 
 
 def _read(path: Path) -> Settings:

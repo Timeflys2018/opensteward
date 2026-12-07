@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -316,7 +316,14 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         )
         app.state.feishu_channel = feishu_channel
         await feishu_channel.start()
-        logger.info("Feishu channel started")
+        # 按真实状态写日志：`start()` 在凭据/网络失败时会把通道标成 disconnected
+        # 并正常返回（不让整个应用起不来），此时再说"started"就是在撒谎。
+        if feishu_channel.status == "connected":
+            logger.info("Feishu channel started")
+        else:
+            logger.warning(
+                "Feishu channel 未能连接（状态：%s），应用继续启动", feishu_channel.status
+            )
 
     if settings.channels.web.enabled:
         from zeyi.channels.session_router import SessionRouter
