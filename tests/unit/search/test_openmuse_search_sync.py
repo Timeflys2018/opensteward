@@ -1,0 +1,143 @@
+"""补齐器：只补新增、重复不重复、且绝不改动引擎的库。"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from openmuse.search.index import SearchIndex
+from openmuse.search.sync import sync
+
+
+def _make_sessions_db(path: Path, rows: list[tuple[str, str, str, str, str]]) -> Path:
+    conn = sqlite3.connect(path)
+    # 与引擎真实结构一致：归属看 session_key，不是 workspace_id。
+    conn.execute(
+        "CREATE TABLE sessions (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, "
+        "session_key TEXT NOT NULL)"
+    )
+    conn.execute(
+        """
+        CREATE TABLE session_entries (
+            session_id TEXT, entry_id TEXT, parent_id TEXT, timestamp TEXT,
+            role TEXT, content_json TEXT, tool_calls_json TEXT, tool_call_id TEXT,
+            partial INTEGER, metadata_json TEXT, sort_order INTEGER
+        )
+        """
+    )
+    conn.execute("INSERT INTO sessions VALUES ('s1', 'admin', 'web:admin:main')")
+    for session_id, entry_id, role, timestamp, text in rows:
+        conn.execute(
+            "INSERT INTO session_entries(session_id, entry_id, role, timestamp, content_json) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (session_id, entry_id, role, timestamp, json.dumps(text, ensure_ascii=False)),
+        )
+    conn.commit()
+    conn.close()
+    return path
+
+
+@pytest.fixture()
+def setup(tmp_path: Path) -> tuple[SearchIndex, Path]:
+    sessions = _make_sessions_db(
+        tmp_path / "sessions.db",
+        [
+            ("s1", "e1", "user", "2026-12-01T00:00:00+00:00", "我喜欢手冲咖啡"),
+            ("s1", "e2", "assistant", "2026-12-02T00:00:00+00:00", "记住了，不加糖"),
+        ],
+    )
+    index = SearchIndex(tmp_path / "search.db")
+    index.init()
+    return index, sessions
+
+
+class TestSync:
+    def test_indexes_all_on_first_run(self, setup: tuple[SearchIndex, Path]) -> None:
+        index, sessions = setup
+
+        result = sync(index, sessions)
+
+        assert result.indexed == 2
+        assert [h.entry_id for h in index.search("咖啡")] == ["e1"]
+
+    def test_only_new_entries_on_second_run(self, setup: tuple[SearchIndex, Path]) -> None:
+        index, sessions = setup
+        sync(index, sessions)
+
+        result = sync(index, sessions)
+
+        assert result.indexed == 0, "已经索引过的不该重复处理"
+
+    def test_new_message_is_picked_up(self, setup: tuple[SearchIndex, Path]) -> None:
+        index, sessions = setup
+        sync(index, sessions)
+        conn = sqlite3.connect(sessions)
+        conn.execute(
+            "INSERT INTO session_entries(session_id, entry_id, role, timestamp, content_json) "
+            "VALUES ('s1', 'e3', 'user', '2026-12-03T00:00:00+00:00', ?)",
+            (json.dumps("明天天气如何", ensure_ascii=False),),
+        )
+        conn.commit()
+        conn.close()
+
+        result = sync(index, sessions)
+
+        assert result.indexed == 1
+        assert [h.entry_id for h in index.search("天气")] == ["e3"]
+
+    def test_session_key_is_carried(self, setup: tuple[SearchIndex, Path]) -> None:
+        index, sessions = setup
+
+        sync(index, sessions)
+
+        assert index.search("咖啡")[0].session_key == "web:admin:main"
+
+    def test_engine_db_schema_is_untouched(self, setup: tuple[SearchIndex, Path]) -> None:
+        """索引绝不能往引擎库建表、加列或建触发器。"""
+        index, sessions = setup
+        before = sqlite3.connect(sessions).execute(
+            "SELECT name, type FROM sqlite_master ORDER BY name"
+        ).fetchall()
+
+        sync(index, sessions)
+
+        after = sqlite3.connect(sessions).execute(
+            "SELECT name, type FROM sqlite_master ORDER BY name"
+        ).fetchall()
+        assert after == before
+
+    def test_rebuild_replaces_everything(self, setup: tuple[SearchIndex, Path]) -> None:
+        index, sessions = setup
+        sync(index, sessions)
+
+        result = sync(index, sessions, rebuild=True)
+
+        assert result.indexed == 2
+        assert len(index.search("咖啡")) == 1
+
+    def test_missing_sessions_db_reports_not_raises(self, tmp_path: Path) -> None:
+        index = SearchIndex(tmp_path / "search.db")
+        index.init()
+
+        result = sync(index, tmp_path / "absent.db")
+
+        assert result.indexed == 0
+        assert result.error
+
+    def test_unknown_schema_is_reported_not_raised(self, tmp_path: Path) -> None:
+        """上游换了表结构也只该是"现在补不了"，不能让服务起不来。"""
+        broken = tmp_path / "broken.db"
+        conn = sqlite3.connect(broken)
+        conn.execute("CREATE TABLE something_else (x TEXT)")
+        conn.commit()
+        conn.close()
+        index = SearchIndex(tmp_path / "search.db")
+        index.init()
+
+        result = sync(index, broken)
+
+        assert result.indexed == 0
+        assert result.error

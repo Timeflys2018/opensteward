@@ -11,8 +11,18 @@ export type PaletteAction =
   | { kind: 'show-shortcuts' }
   | { kind: 'set-tier'; tier: 'read-only' | 'approval' | 'yolo' }
 
+export interface MessageHit {
+  session_id: string
+  session_key: string
+  entry_id: string
+  role: string
+  timestamp: string
+  snippet: string
+}
+
 export type PaletteSelection =
   | { kind: 'session'; sessionId: string }
+  | { kind: 'message'; sessionId: string; entryId: string }
   | { kind: 'action'; action: PaletteAction }
   | { kind: 'slash'; command: string }
 
@@ -36,22 +46,46 @@ interface ActionEntry {
 interface Props {
   open: boolean
   conversations: Conversation[]
+  /** 消息全文检索结果；关键词太短或没有命中时为空。 */
+  messageHits?: MessageHit[]
+  /** 查询词变化时回调，由上层去请求全文检索。 */
+  onQueryChange?: (query: string) => void
   theme: 'dark' | 'light'
   onClose: () => void
   onSelect: (selection: PaletteSelection) => void
 }
 
+function Highlighted({ text, match }: { text: string; match?: string }) {
+  const needle = (match || '').trim()
+  if (!needle) return <>{text}</>
+  const index = text.toLowerCase().indexOf(needle.toLowerCase())
+  if (index < 0) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark className="bg-transparent text-[var(--c-accent)] font-semibold">
+        {text.slice(index, index + needle.length)}
+      </mark>
+      {text.slice(index + needle.length)}
+    </>
+  )
+}
+
 interface FlatRow {
-  group: 'sessions' | 'actions' | 'slash'
+  group: 'sessions' | 'messages' | 'actions' | 'slash'
   key: string
   label: string
   hint?: string
+  /** 需要在标签里高亮的命中词。 */
+  match?: string
   selection: PaletteSelection
 }
 
 export default function CommandPalette({
   open,
   conversations,
+  messageHits = [],
+  onQueryChange,
   theme,
   onClose,
   onSelect,
@@ -106,6 +140,20 @@ export default function CommandPalette({
       selection: { kind: 'session', sessionId: c.id },
     }))
 
+    const messageRows: FlatRow[] = messageHits.map((hit) => {
+      const who = hit.role === 'user' ? '你' : '助手'
+      // 只给角色会让人看不出这条来自哪一段对话、什么时候说的。
+      const when = hit.timestamp.slice(5, 16).replace('T', ' ')
+      return {
+        group: 'messages' as const,
+        key: `message:${hit.entry_id}`,
+        label: hit.snippet.split('\n')[0].slice(0, 80),
+        hint: `${who} · ${when}`,
+        match: query.trim(),
+        selection: { kind: 'message' as const, sessionId: hit.session_id, entryId: hit.entry_id },
+      }
+    })
+
     const actionRows: FlatRow[] = fuzzyFilter(
       query,
       actions,
@@ -132,14 +180,17 @@ export default function CommandPalette({
       selection: { kind: 'slash', command: s.command },
     }))
 
-    return [...sessionRows, ...actionRows, ...slashRows]
-  }, [actions, conversations, query])
+    return [...sessionRows, ...messageRows, ...actionRows, ...slashRows]
+  }, [actions, conversations, messageHits, query])
 
   useEffect(() => {
     if (!open) return
     setQuery('')
+    onQueryChange?.('')
     setActiveIndex(0)
     requestAnimationFrame(() => inputRef.current?.focus())
+    // 只在开关变化时清空；把 onQueryChange 放进依赖会让每次输入都重跑这个 effect。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   useEffect(() => {
@@ -183,6 +234,7 @@ export default function CommandPalette({
 
   const groups: Array<{ id: FlatRow['group']; label: string }> = [
     { id: 'sessions', label: 'Sessions' },
+    { id: 'messages', label: 'Messages' },
     { id: 'actions', label: 'Actions' },
     { id: 'slash', label: 'Slash commands' },
   ]
@@ -199,8 +251,11 @@ export default function CommandPalette({
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search sessions, actions, slash commands…"
+            onChange={(e) => {
+              setQuery(e.target.value)
+              onQueryChange?.(e.target.value)
+            }}
+            placeholder="搜索会话、消息内容、动作、斜杠命令…"
             className="w-full bg-transparent text-sm text-[var(--c-text)] placeholder:text-[var(--c-text-secondary)]/60
                        focus:outline-none"
           />
@@ -242,9 +297,15 @@ export default function CommandPalette({
                       )}
                     >
                       <RowIcon group={row.group} theme={theme} />
-                      <span className="flex-1 truncate">{row.label}</span>
+                      <span className="flex-1 truncate">
+                        <Highlighted text={row.label} match={row.match} />
+                      </span>
                       {row.hint && (
-                        <span className="text-[10px] text-[var(--c-text-secondary)]/70 font-mono uppercase">
+                        <span
+                          className={`text-[10px] text-[var(--c-text-secondary)]/70 shrink-0 ${
+                            row.match ? '' : 'font-mono uppercase'
+                          }`}
+                        >
                           {row.hint}
                         </span>
                       )}
@@ -269,6 +330,9 @@ function RowIcon({
 }) {
   void theme
   if (group === 'sessions') {
+    return <MessageSquare size={14} className="text-[var(--c-text-secondary)] shrink-0" />
+  }
+  if (group === 'messages') {
     return <MessageSquare size={14} className="text-[var(--c-text-secondary)] shrink-0" />
   }
   if (group === 'slash') {

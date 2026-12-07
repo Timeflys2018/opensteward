@@ -17,6 +17,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import ToolApprovalModal from '../components/ToolApproval'
 import ErrorBanner from '../components/ErrorBanner'
 import CommandPalette, { type PaletteSelection } from '../components/CommandPalette'
+import { useMessageSearch } from '../hooks/useMessageSearch'
 import StatusPanel from '../components/StatusPanel'
 import SettingsDialog from '../components/SettingsDialog'
 import LibraryDialog from '../components/LibraryDialog'
@@ -72,6 +73,7 @@ export default function Chat() {
   const [statusOpen, setStatusOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
+  const [paletteQuery, setPaletteQuery] = useState('')
   const [sessionError, setSessionError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null)
   const handleNewSessionRef = useRef<() => void>(() => {})
@@ -323,9 +325,16 @@ export default function Chat() {
     handleSelectSessionRef.current = handleSelectSession
   }, [handleSelectSession])
 
+  const messageHits = useMessageSearch(token, paletteQuery, commandPaletteOpen)
+
   const handlePaletteSelect = useCallback(
     (selection: PaletteSelection) => {
       if (selection.kind === 'session') {
+        void handleSelectSession(selection.sessionId)
+        return
+      }
+      if (selection.kind === 'message') {
+        // 跳到那条消息所在的会话。定位到具体气泡需要消息锚点，先打开会话。
         void handleSelectSession(selection.sessionId)
         return
       }
@@ -545,6 +554,8 @@ export default function Chat() {
       <CommandPalette
         open={commandPaletteOpen}
         conversations={conversations}
+        messageHits={messageHits}
+        onQueryChange={setPaletteQuery}
         theme={theme}
         onClose={() => setCommandPaletteOpen(false)}
         onSelect={handlePaletteSelect}

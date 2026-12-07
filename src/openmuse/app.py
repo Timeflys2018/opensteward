@@ -356,16 +356,24 @@ def _assemble(
     # 设置接口写回时要认同一个文件、把密钥落到同一个数据根。
     app.state.data_root = _data_root(settings)
     app.state.config_path = active_config_path()
+    # 全文索引放产品库（与调度/状态同库），消息只从引擎会话库里读。
+    app.state.search_db = _data_root(settings) / _DB_FILENAME
+    app.state.sessions_db = _data_root(settings) / "sessions" / "sessions.db"
+    from openmuse.search.index import SearchIndex
+
+    SearchIndex(app.state.search_db).init()
     audit_sink.install(store)
 
     if settings.channels.web.enabled:
         from openmuse.status.library_routes import router as library_router
         from openmuse.status.routes import router as status_router
+        from openmuse.status.search_routes import router as search_router
         from openmuse.status.settings_routes import router as settings_router
 
         app.include_router(status_router)
         app.include_router(settings_router)
         app.include_router(library_router)
+        app.include_router(search_router)
         _unshadow_spa(app)
 
     return app
