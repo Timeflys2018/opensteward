@@ -49,7 +49,21 @@ capabilities:
 真机结果：填凭据后连接器 `available=true`，而「审批卡片」「接收用户消息（入站）」
 两条如实报告 `missing-config:channels.feishu.enabled`；开开关后五条能力全部可用。
 
-### D3　填错凭据会让整个应用起不来（引擎 E14）
+### D3　`{file:}` 引用只有"判定层"解析，引擎拿到的是引用串（复验抓到的）
+
+这是本次最坏的一个假绿，也是复验第二轮才发现的：保存密钥后配置里是
+`{file:...}`，而**只有连接器判定那一层**（`connector_config.flat_config`）会解析它。
+引擎与 `openmuse feishu` 直接把字面引用串当 app secret 去换令牌。
+
+后果正是本变更立项要消灭的那一类：界面与 `connector_search` 都说"可用"，实际一条
+消息也发不出去。修法给装载路径补一层解析（`_resolve_channel_secrets`），**解析失败
+置空而不是抛**——抛就复活了 E14 那个"填错凭据连设置界面都打不开"。
+
+真机验证：配置里写 `{file:/…/feishu-appSecret}`，
+`load_with_skills(...).channels.feishu.app_secret` 拿到 `'REAL-SECRET-ABC'`；
+文件不存在时得到 `''` 且有 warning，不抛。
+
+### D4　填错凭据会让整个应用起不来（引擎 E14）
 
 真机踩到的：在界面里填了假 appId/appSecret 并开启入站，重启后引擎向飞书换令牌失败
 `ObtainAccessTokenException`，**整个应用启动失败**。用户于是打不开设置界面，也就无法

@@ -133,9 +133,14 @@ def validate_engine(data: Mapping[str, object]) -> Settings:
         body["agent"] = dict(agent)
     provider_import = _pop_provider_import(body)
     settings = Settings.model_validate(body)
-    # 只把这段剥掉不执行，就等于放过一个"写着 but 启动必炸"的配置：
-    # 导入来源不存在、名单为空都只会在下次启动时抛。这里走同一条路径做一遍。
+    # 与 `_read_with_skills` 走同一条流水线，只省掉会写盘的 `apply_credentials` 与
+    # 只提示不判断的 `warn_about_legacy_data`。少做一步就是放过一个"保存时不说、
+    # 启动时必炸"的配置：导入来源不存在、密钥引用解不开、默认模型没被声明都属此类。
     _apply_provider_import(settings, provider_import)
+    _resolve_provider_keys(settings)
+    _apply_product_defaults(settings, body)
+    _apply_agent_defaults(settings)
+    _resolve_channel_secrets(settings)
     return settings
 
 
@@ -160,7 +165,9 @@ def load_channels(config_path: str | Path | None = None) -> Settings:
     if isinstance(agent, dict):
         data["agent"] = dict(agent)
     _pop_provider_import(data)
-    return Settings.model_validate(data)
+    settings = Settings.model_validate(data)
+    _resolve_channel_secrets(settings)
+    return settings
 
 
 def _read(path: Path) -> Settings:
@@ -179,6 +186,7 @@ def _read_with_skills(path: Path) -> tuple[Settings, SkillsExport]:
     settings = Settings.model_validate(data)
     _apply_provider_import(settings, provider_import)
     _resolve_provider_keys(settings)
+    _resolve_channel_secrets(settings)
     _apply_product_defaults(settings, data)
     _apply_agent_defaults(settings)
     apply_credentials(settings)
@@ -312,6 +320,26 @@ def _resolve_provider_keys(settings: Settings) -> None:
             provider.api_key = resolve_secret(spec)
         except ConfigError as exc:
             raise ConfigError(f"供应商 {name} 的密钥无法解析：{exc}") from exc
+
+
+def _resolve_channel_secrets(settings: Settings) -> None:
+    """通道密钥与供应商密钥一样认 ``{env:}`` / ``{file:}``，必须在这里解析成真实值。
+
+    不解析的后果是最坏的那种：连接器判定那一层解析了（于是显示"可用"），而引擎与
+    `openmuse feishu` 拿到的是字面引用串，第一次换令牌就失败——用户看到可用却一条
+    消息也发不出去。
+
+    解析失败**不许抛**：抛就是 E14 那个"填错凭据连设置界面都打不开"复活。置空可以让
+    它走同一条可恢复路径，`cli.py` 的凭据提示也照常生效。
+    """
+    feishu = settings.channels.feishu
+    spec = feishu.app_secret
+    if isinstance(spec, str) and spec.strip().startswith("{"):
+        try:
+            feishu.app_secret = resolve_secret(spec)
+        except ConfigError as exc:
+            logger.warning("channels.feishu.appSecret 无法解析（%s），按未配置处理", exc)
+            feishu.app_secret = ""
 
 
 def _apply_agent_defaults(settings: Settings) -> None:

@@ -10,7 +10,7 @@
 
 ## 2. 连接器声明
 
-- [ ] 2.1 `registry.py`：解析 `config:` 段（`path`/`kind`/`label`/`help`/`secret_store`）；
+- [ ] 2.1 `registry.py`：解析 `config:` 段（`path`/`kind`/`label`/`help`）；
       `kind` 不在支持集合内 → 记 `ConnectorProblem`，MUST NOT 退化。
 - [ ] 2.2 `registry.py`：`capabilities` 支持 `{name, requires}` 结构；`describe()` 逐条判定并给出原因。
 - [ ] 2.3 `feishu/connector.yaml`：拆能力（发送 / 入站接收），入站声明 `requires: [channels.feishu.enabled]`；
@@ -39,5 +39,5 @@
 - [ ] 5.1 `pytest tests/unit tests/integration -m "not e2e"` 与基线双向差集为空。
 - [ ] 5.2 `mypy src/openmuse` 干净、`ruff check` 逐文件干净、`npx tsc --noEmit` 与 `npm run build` 通过。
 - [ ] 5.3 真机 CDP：界面填 appId/appSecret → 显示可用；删密钥 → 显示缺什么；
-      `secrets.json` 权限 0600；`connector_search` 结果跟着变。
+      `secrets/<id>-<字段>` 权限 0600；`connector_search` 结果跟着变。
 - [ ] 5.4 4-slot 审查最后一轮 0 🔴；archive + 报告。

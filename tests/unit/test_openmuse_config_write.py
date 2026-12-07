@@ -306,3 +306,118 @@ class TestChannelOnlyLoad:
         from openmuse.settings import load_channels
 
         assert load_channels(path).channels.feishu.app_id == "cli_x"
+
+
+class TestChannelSecretsResolved:
+    """`{file:}` 引用只被"可用性判定"解析、没被装载解析，是本 change 最坏的假绿：
+
+    界面与 `connector_search` 说可用（那一层解析了），引擎与 `openmuse feishu` 拿到的
+    却是字面引用串，第一次换令牌就失败。
+    """
+
+    def test_file_reference_becomes_real_secret(self, tmp_path: Path) -> None:
+        from openmuse.settings import load_channels
+
+        target = tmp_path / "s"
+        target.write_text("REAL-APP-SECRET\n", encoding="utf-8")
+        path = _dump(
+            tmp_path / "chan",
+            {"channels": {"feishu": {"appId": "cli_x", "appSecret": f"{{file:{target}}}"}}},
+        )
+
+        loaded, _sk = load_with_skills(path)
+        assert loaded.channels.feishu.app_secret == "REAL-APP-SECRET"
+        assert load_channels(path).channels.feishu.app_secret == "REAL-APP-SECRET"
+
+    def test_unresolvable_reference_empties_instead_of_raising(self, tmp_path: Path) -> None:
+        """解析失败必须置空而不是抛：抛就是 E14 那个"填错凭据连设置界面都打不开"复活。"""
+        from openmuse.settings import load_channels
+
+        path = _dump(
+            tmp_path / "chan2",
+            {
+                "channels": {
+                    "feishu": {
+                        "appId": "cli_x",
+                        "appSecret": "{file:/nonexistent/secret}",
+                    }
+                }
+            },
+        )
+
+        loaded, _sk = load_with_skills(path)
+        assert loaded.channels.feishu.app_secret == ""
+        assert load_channels(path).channels.feishu.app_secret == ""
+
+
+class TestSecretNameBraces:
+    def test_braces_are_rejected(self, tmp_path: Path) -> None:
+        """名字里带 `}` 会让 `{file:...}` 匹配不上，引用解析退化成返回字面串。"""
+        for name in ("feishu}-appSecret", "feishu-{appSecret", "a{b}c"):
+            with pytest.raises(ConfigWriteError):
+                write_secret(tmp_path, name, "v")
+
+
+class TestValidateMatchesLoaderOnProviderKeys:
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            pytest.param(
+                {
+                    "agent": {
+                        "default_provider": "mify",
+                        "default_model": "deepseek/deepseek-v4-pro",
+                        "providers": {
+                            "mify": {
+                                "api_key": "{env:OPENMUSE_TEST_UNSET_KEY}",
+                                "base_url": "http://x/v1",
+                                "models": {"deepseek/deepseek-v4-pro": {}},
+                            }
+                        },
+                    }
+                },
+                id="unresolvable-key",
+            ),
+            pytest.param(
+                {
+                    "agent": {
+                        "default_provider": "mify",
+                        "default_model": "deepseek/deepseek-v4-pro",
+                        "providers": {
+                            "mify": {
+                                "api_key": "{file:/nonexistent/key}",
+                                "base_url": "http://x/v1",
+                                "models": {"deepseek/deepseek-v4-pro": {}},
+                            }
+                        },
+                    }
+                },
+                id="missing-key-file",
+            ),
+            pytest.param(
+                {
+                    "agent": {
+                        "default_provider": "mify",
+                        "default_model": "not/declared-model",
+                        "providers": {
+                            "mify": {
+                                "api_key": "sk-x",
+                                "base_url": "http://x/v1",
+                                "models": {"deepseek/deepseek-v4-pro": {}},
+                            }
+                        },
+                    }
+                },
+                id="undeclared-default-model",
+            ),
+        ],
+    )
+    def test_validate_engine_rejects_what_loader_rejects(
+        self, tmp_path: Path, payload: dict, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("OPENMUSE_TEST_UNSET_KEY", raising=False)
+
+        with pytest.raises(Exception):
+            validate_engine(payload)
+        with pytest.raises(Exception):
+            load_with_skills(_dump(tmp_path / "bad", payload))

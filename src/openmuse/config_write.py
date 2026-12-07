@@ -89,7 +89,17 @@ def write_secret(data_root: Path, name: str, value: str) -> str:
         raise ConfigWriteError("密钥为空")
     # 名字来自 connector.yaml 的配置路径与连接器 id，两者都可能被用户目录里的
     # 自定义连接器影响。不拦就成了"用一份 yaml 往数据根外写文件"。
-    if not name or "/" in name or "\\" in name or ".." in name or name.startswith("."):
+    # 花括号也要拒：名字里带 `}` 会让 `{file:...}` 匹配不上，`resolve_secret` 于是
+    # 把**引用串本身**当密钥返回——文件写成了、界面说已配置、引擎拿到一串引用。
+    if (
+        not name
+        or "/" in name
+        or "\\" in name
+        or "{" in name
+        or "}" in name
+        or ".." in name
+        or name.startswith(".")
+    ):
         raise ConfigWriteError(f"密钥名不合法：{name!r}")
     target = secret_path(data_root, name)
     try:
