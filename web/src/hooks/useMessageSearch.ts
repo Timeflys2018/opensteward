@@ -19,6 +19,8 @@ export function useMessageSearch(token: string | null, query: string, active: bo
 
   useEffect(() => {
     if (!active || !token || query.trim().length < 1) {
+      // 必须 bump：否则在途请求返回后仍会 setHits，清空输入却冒出旧结果。
+      seq.current++
       setHits([])
       return
     }

@@ -33,18 +33,12 @@ class HitView(BaseModel):
 class SearchView(BaseModel):
     hits: list[HitView]
     truncated: bool
+    #: 索引还没补完（库很大时首次使用会经历这个阶段）。
+    indexing_pending: bool = False
 
 
 def _index(request: Request) -> SearchIndex:
     return SearchIndex(Path(request.app.state.search_db))
-
-
-def _owner_of(session_key: str) -> str | None:
-    """`web:{owner}:...` → owner；非 web 会话没有可归属的用户。"""
-    parts = session_key.split(":")
-    if len(parts) >= 2 and parts[0] == "web":
-        return parts[1]
-    return None
 
 
 @router.get("", response_model=SearchView)
@@ -57,12 +51,12 @@ async def search(
     index = _index(request)
     # 每次查询先把还没进索引的消息补上：否则用户刚说完的话搜不到，
     # 看起来就像搜索坏了。
-    sync(index, Path(request.app.state.sessions_db), limit=200)
-    hits = index.search(q, limit=limit * 4)
-    # fail-closed：只给明确属于当前用户的会话。没有 `web:{user}:` 前缀的旧会话
-    # 不在这里露出来——"没归属"不等于"所有人都能看"。
-    mine = [h for h in hits if _owner_of(h.session_key) == user]
+    synced = sync(index, Path(request.app.state.sessions_db), limit=200)
+    # 归属由 SQL 下推（`web:{user}:` 前缀比较，与引擎侧口径一致）。
+    # fail-closed：没有该前缀的会话一律不返回。
+    hits = index.search(q, limit=limit + 1, owner=user)
     return SearchView(
-        hits=[HitView(**h.__dict__) for h in mine[:limit]],
-        truncated=len(mine) > limit,
+        hits=[HitView(**h.__dict__) for h in hits[:limit]],
+        truncated=len(hits) > limit,
+        indexing_pending=not synced.done,
     )

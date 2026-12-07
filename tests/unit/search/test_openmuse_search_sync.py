@@ -141,3 +141,50 @@ class TestSync:
 
         assert result.indexed == 0
         assert result.error
+
+
+class TestWindowDoesNotFreeze:
+    """补齐窗口不能停在最新一批。
+
+    `ORDER BY timestamp DESC LIMIT 200` 之后在 Python 里丢已索引的，窗口就永远
+    停在最新的 200 条——索引从此不再增长，而界面上只表现为"老消息搜不到"。
+    真机复现：连跑 4 次，indexed 依次 170/0/0/0。
+    """
+
+    def _add(self, path: Path, entry_id: str, timestamp: str, text: str) -> None:
+        conn = sqlite3.connect(path)
+        conn.execute(
+            "INSERT INTO session_entries(session_id, entry_id, role, timestamp, content_json) "
+            "VALUES ('s1', ?, 'user', ?, ?)",
+            (entry_id, timestamp, json.dumps(text, ensure_ascii=False)),
+        )
+        conn.commit()
+        conn.close()
+
+    def test_older_unindexed_message_is_still_picked_up(
+        self, setup: tuple[SearchIndex, Path]
+    ) -> None:
+        index, sessions = setup
+        # 先把窗口塞满更新的消息
+        for i in range(30):
+            self._add(sessions, f"new{i:02d}", f"2026-12-05T{i:02d}:00:00+00:00", "咖啡")
+        sync(index, sessions, limit=30)
+        # 再放一条更旧的
+        self._add(sessions, "ancient", "2020-01-01T00:00:00+00:00", "很老的记忆")
+
+        result = sync(index, sessions, limit=30)
+
+        # 夹具自带 2 条，加上这条更旧的一共 3 条；关键是**更旧的那条也在里面**。
+        assert result.indexed == 3
+        assert [h.entry_id for h in index.search("很老的记忆")] == ["ancient"]
+
+    def test_all_entries_reachable_across_calls(self, setup: tuple[SearchIndex, Path]) -> None:
+        index, sessions = setup
+        for i in range(25):
+            self._add(sessions, f"m{i:02d}", f"2026-12-06T{i:02d}:00:00+00:00", f"第{i}条咖啡")
+
+        total = 0
+        for _ in range(10):
+            total += sync(index, sessions, limit=5).indexed
+
+        assert total >= 25, f"分页补齐应最终覆盖全部，实际只补了 {total}"

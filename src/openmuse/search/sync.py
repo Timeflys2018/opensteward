@@ -23,6 +23,8 @@ class SyncResult:
     scanned: int
     indexed: int
     error: str | None = None
+    #: 库是否已全部索引过（界面据此决定"还有更多"提示）。
+    done: bool = True
 
 
 def session_key_owners(sessions_db: Path) -> dict[str, str]:
@@ -44,35 +46,62 @@ def session_key_owners(sessions_db: Path) -> dict[str, str]:
                 rows = conn.execute("SELECT id, workspace_id FROM sessions").fetchall()
         except sqlite3.Error:
             return {}
-    return {str(r[0]): str(r[1]) for r in rows}
+    # 空会话键必须退回 session_id：真库里 22/26 个会话的 session_key 是空串，
+    # 而 web 通道的 session_id 本身就是 `web:{user}:{conv}`，归属信息在里面。
+    # 不退的话 `.get(sid, sid)` 的默认值永远用不上（键存在、值是空串），
+    # 归属过滤会把几乎所有内容滤掉——真机上表现为"搜什么都没结果"。
+    return {str(r[0]): (str(r[1]) if str(r[1]).strip() else str(r[0])) for r in rows}
 
 
-def _pending_rows(sessions_db: Path, known: set[str], limit: int) -> list[dict[str, Any]]:
-    with sqlite3.connect(f"file:{sessions_db}?mode=ro", uri=True) as conn:
-        rows = conn.execute(
-            """
-            SELECT entry_id, session_id, role, timestamp, content_json
-            FROM session_entries
-            ORDER BY timestamp DESC
-            LIMIT ?
-            """,
-            (limit,),
-        ).fetchall()
+_BATCH = 500
+
+
+def _pending_rows(
+    sessions_db: Path, known: set[str], limit: int
+) -> tuple[list[dict[str, Any]], bool]:
+    """按键集翻页找出尚未索引的条目，返回 (条目, 是否已扫到头)。
+
+    关键点：**过滤不能放在 SQL 的 LIMIT 之后**。按 `timestamp DESC LIMIT 200` 取，
+    再把已索引的丢掉，窗口就永远停在最新的 200 条——索引从此不再增长，而界面上
+    只表现为"老消息搜不到"。（真机复现：连跑 4 次，indexed 依次 170/0/0/0。）
+
+    所以按 (timestamp, entry_id) 升序做键集翻页，跳过已索引的，直到凑够 limit。
+    """
     out: list[dict[str, Any]] = []
-    for row in rows:
-        entry_id = str(row[0] or "")
-        if not entry_id or entry_id in known:
-            continue
-        out.append(
-            {
-                "entry_id": entry_id,
-                "session_id": str(row[1] or ""),
-                "role": str(row[2] or ""),
-                "timestamp": str(row[3] or ""),
-                "content_json": str(row[4] or ""),
-            }
-        )
-    return out
+    last_timestamp = ""
+    last_entry = ""
+    with sqlite3.connect(f"file:{sessions_db}?mode=ro", uri=True) as conn:
+        while len(out) < limit:
+            rows = conn.execute(
+                """
+                SELECT entry_id, session_id, role, timestamp, content_json
+                FROM session_entries
+                WHERE (timestamp, entry_id) > (?, ?)
+                ORDER BY timestamp, entry_id
+                LIMIT ?
+                """,
+                (last_timestamp, last_entry, _BATCH),
+            ).fetchall()
+            if not rows:
+                return out, True
+            for row in rows:
+                entry_id = str(row[0] or "")
+                last_timestamp = str(row[3] or "")
+                last_entry = entry_id
+                if not entry_id or entry_id in known:
+                    continue
+                out.append(
+                    {
+                        "entry_id": entry_id,
+                        "session_id": str(row[1] or ""),
+                        "role": str(row[2] or ""),
+                        "timestamp": last_timestamp,
+                        "content_json": str(row[4] or ""),
+                    }
+                )
+                if len(out) >= limit:
+                    return out, False
+    return out, True
 
 
 def sync(
@@ -92,13 +121,13 @@ def sync(
     key_of = session_key_owners(Path(sessions_db))
     try:
         if rebuild:
-            rows = _pending_rows(Path(sessions_db), set(), limit)
+            rows, _done = _pending_rows(Path(sessions_db), set(), limit)
             written = index.rebuild(rows, session_key_of=key_of)
             return SyncResult(scanned=len(rows), indexed=written)
         known = index.indexed_ids()
-        rows = _pending_rows(Path(sessions_db), known, limit)
+        rows, done = _pending_rows(Path(sessions_db), known, limit)
         written = index.index_entries(rows, session_key_of=key_of)
-        return SyncResult(scanned=len(rows), indexed=written)
+        return SyncResult(scanned=len(rows), indexed=written, done=done)
     except sqlite3.Error as exc:
         # 上游换了表结构也只是"现在补不了"，不该让服务起不来。
         logger.warning("全文索引补齐失败：%s", exc)
