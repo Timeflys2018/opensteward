@@ -325,7 +325,7 @@ export default function Chat() {
     handleSelectSessionRef.current = handleSelectSession
   }, [handleSelectSession])
 
-  const messageHits = useMessageSearch(token, paletteQuery, commandPaletteOpen)
+  const search = useMessageSearch(token, paletteQuery, commandPaletteOpen)
 
   const handlePaletteSelect = useCallback(
     (selection: PaletteSelection) => {
@@ -554,7 +554,8 @@ export default function Chat() {
       <CommandPalette
         open={commandPaletteOpen}
         conversations={conversations}
-        messageHits={messageHits}
+        messageHits={search.hits}
+        messagePending={search.pending}
         onQueryChange={setPaletteQuery}
         theme={theme}
         onClose={() => setCommandPaletteOpen(false)}

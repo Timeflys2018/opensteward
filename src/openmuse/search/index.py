@@ -26,7 +26,25 @@ _WORD = re.compile(r"[0-9A-Za-z_]+")
 
 RESULT_LIMIT = 50
 SNIPPET_CHARS = 160
+SNIPPET_LEAD = 24
 MAX_QUERY_TOKENS = 32
+
+
+def snippet_around(body: str, query: str) -> str:
+    """截一段**包含命中词**的摘要。
+
+    直接取前 N 字是错的：FTS 匹配整条正文，命中词可能在 200 字之后，
+    于是用户看到一条结果却看不出匹配在哪里。找不到命中词时退回开头。
+    """
+    needle = (query or "").strip()
+    if not needle:
+        return body[:SNIPPET_CHARS]
+    at = body.lower().find(needle.lower())
+    if at < 0:
+        return body[:SNIPPET_CHARS]
+    start = max(0, at - SNIPPET_LEAD)
+    prefix = "…" if start > 0 else ""
+    return f"{prefix}{body[start : start + SNIPPET_CHARS]}"
 
 
 def _escape_like(value: str) -> str:
@@ -127,10 +145,28 @@ class SearchIndex:
         with self._connect() as conn:
             for row in rows:
                 entry_id = str(row.get("entry_id") or "")
-                body = _message_text(row.get("content_json") or "")
-                if not entry_id or not body.strip():
+                if not entry_id:
                     continue
+                body = _message_text(row.get("content_json") or "")
                 session_id = str(row.get("session_id") or "")
+                if not body.strip():
+                    # 没有可搜正文（图片消息、纯工具调用）也要留一条"已处理"记录。
+                    # 不留的话它永远不在 `indexed_ids()` 里，每次补齐都会重新占满
+                    # 窗口——真库 18% 的条目属于这类，索引会因此永久停滞。
+                    # 不插 FTS 行：它不该被文本搜索命中。
+                    self._delete(conn, session_id, entry_id)
+                    conn.execute(
+                        "INSERT INTO search_docs VALUES (?, ?, ?, ?, ?, '')",
+                        (
+                            entry_id,
+                            session_id,
+                            session_key_of.get(session_id, session_id),
+                            str(row.get("role") or ""),
+                            str(row.get("timestamp") or ""),
+                        ),
+                    )
+                    written += 1
+                    continue
                 self._delete(conn, session_id, entry_id)
                 conn.execute(
                     "INSERT INTO search_docs VALUES (?, ?, ?, ?, ?, ?)",
@@ -224,7 +260,7 @@ class SearchIndex:
                 entry_id=str(r["entry_id"]),
                 role=str(r["role"]),
                 timestamp=str(r["timestamp"]),
-                snippet=str(r["body"])[:SNIPPET_CHARS],
+                snippet=snippet_around(str(r["body"]), query),
             )
             for r in rows
         ]

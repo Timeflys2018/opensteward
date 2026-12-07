@@ -13,8 +13,19 @@ import type { MessageHit } from '../components/CommandPalette'
 
 const DEBOUNCE_MS = 200
 
-export function useMessageSearch(token: string | null, query: string, active: boolean) {
+export interface MessageSearchState {
+  hits: MessageHit[]
+  /** 索引还在补齐：此时"搜不到"不等于"没有"。 */
+  pending: boolean
+}
+
+export function useMessageSearch(
+  token: string | null,
+  query: string,
+  active: boolean,
+): MessageSearchState {
   const [hits, setHits] = useState<MessageHit[]>([])
+  const [pending, setPending] = useState(false)
   const seq = useRef(0)
 
   useEffect(() => {
@@ -22,6 +33,7 @@ export function useMessageSearch(token: string | null, query: string, active: bo
       // 必须 bump：否则在途请求返回后仍会 setHits，清空输入却冒出旧结果。
       seq.current++
       setHits([])
+      setPending(false)
       return
     }
     const id = ++seq.current
@@ -36,8 +48,14 @@ export function useMessageSearch(token: string | null, query: string, active: bo
             if (id === seq.current) setHits([])
             return
           }
-          const body = (await res.json()) as { hits: MessageHit[] }
-          if (id === seq.current) setHits(body.hits)
+          const body = (await res.json()) as {
+            hits: MessageHit[]
+            indexing_pending?: boolean
+          }
+          if (id === seq.current) {
+            setHits(body.hits)
+            setPending(Boolean(body.indexing_pending))
+          }
         } catch {
           if (id === seq.current) setHits([])
         }
@@ -46,5 +64,5 @@ export function useMessageSearch(token: string | null, query: string, active: bo
     return () => window.clearTimeout(timer)
   }, [active, query, token])
 
-  return hits
+  return { hits, pending }
 }

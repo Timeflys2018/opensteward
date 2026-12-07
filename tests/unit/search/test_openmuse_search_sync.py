@@ -188,3 +188,40 @@ class TestWindowDoesNotFreeze:
             total += sync(index, sessions, limit=5).indexed
 
         assert total >= 25, f"分页补齐应最终覆盖全部，实际只补了 {total}"
+
+
+class TestTextlessEntriesDoNotStallFill:
+    """没有可搜正文的条目不能把补齐窗口堵死。
+
+    真库 18% 的条目是图片消息或纯工具调用。只"跳过"不留痕的话，它们永远不在
+    `indexed_ids()` 里，于是每次补齐都重新占满 200 的窗口——索引最终彻底停滞，
+    而界面上只表现为"补不完"。
+    """
+
+    def _add(self, path: Path, entry_id: str, timestamp: str, content: object) -> None:
+        conn = sqlite3.connect(path)
+        conn.execute(
+            "INSERT INTO session_entries(session_id, entry_id, role, timestamp, content_json) "
+            "VALUES ('s1', ?, 'user', ?, ?)",
+            (entry_id, timestamp, json.dumps(content, ensure_ascii=False)),
+        )
+        conn.commit()
+        conn.close()
+
+    def test_textless_backlog_does_not_block_later_entries(
+        self, setup: tuple[SearchIndex, Path]
+    ) -> None:
+        index, sessions = setup
+        # 300 条无正文的图片消息，全部比可索引的更旧
+        for i in range(300):
+            self._add(sessions, f"img{i:03d}", f"2020-01-01T{i // 60:02d}:{i % 60:02d}:00+00:00",
+                      [{"type": "image", "source": {"data": "x"}}])
+        # 一条可索引的，排在它们之后；用夹具里不存在的词，避免误命中
+        self._add(sessions, "real", "2026-12-07T00:00:00+00:00", "这里有关键词区块链")
+
+        for _ in range(10):
+            sync(index, sessions, limit=100)
+
+        assert [h.entry_id for h in index.search("区块链")] == ["real"], (
+            "300 条无正文条目把窗口堵死后，后面的可索引消息就永远补不上了"
+        )

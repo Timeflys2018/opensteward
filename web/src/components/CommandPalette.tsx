@@ -48,11 +48,25 @@ interface Props {
   conversations: Conversation[]
   /** 消息全文检索结果；关键词太短或没有命中时为空。 */
   messageHits?: MessageHit[]
+  /** 索引尚未补齐：此时"搜不到"与"没有"是两件事，必须分开说。 */
+  messagePending?: boolean
   /** 查询词变化时回调，由上层去请求全文检索。 */
   onQueryChange?: (query: string) => void
   theme: 'dark' | 'light'
   onClose: () => void
   onSelect: (selection: PaletteSelection) => void
+}
+
+/** 取包含命中词的那一行做摘要；否则多行消息里命中词根本不在显示的这一行。 */
+function snippetAround(snippet: string, needle: string): string {
+  const lines = snippet.split('\n').map((l) => l.trim()).filter(Boolean)
+  const hit = needle ? lines.find((l) => l.toLowerCase().includes(needle.toLowerCase())) : undefined
+  const line = hit ?? lines[0] ?? ''
+  if (!needle) return line.slice(0, 80)
+  const at = line.toLowerCase().indexOf(needle.toLowerCase())
+  if (at < 0) return line.slice(0, 80)
+  const start = Math.max(0, at - 24)
+  return `${start > 0 ? '…' : ''}${line.slice(start, start + 80)}`
 }
 
 function Highlighted({ text, match }: { text: string; match?: string }) {
@@ -85,6 +99,7 @@ export default function CommandPalette({
   open,
   conversations,
   messageHits = [],
+  messagePending = false,
   onQueryChange,
   theme,
   onClose,
@@ -147,7 +162,7 @@ export default function CommandPalette({
       return {
         group: 'messages' as const,
         key: `message:${hit.entry_id}`,
-        label: hit.snippet.split('\n')[0].slice(0, 80),
+        label: snippetAround(hit.snippet, query.trim()),
         hint: `${who} · ${when}`,
         match: query.trim(),
         selection: { kind: 'message' as const, sessionId: hit.session_id, entryId: hit.entry_id },
@@ -264,7 +279,8 @@ export default function CommandPalette({
         <div ref={listRef} className="max-h-[60vh] overflow-y-auto py-1">
           {rows.length === 0 && (
             <div className="px-4 py-8 text-center text-sm text-[var(--c-text-secondary)]">
-              No matches
+              {/* 索引还在补时，"没有匹配"可能只是还没索引到——不能说得像已经搜遍全库。 */}
+              {messagePending ? '索引正在补齐，暂时可能搜不全' : 'No matches'}
             </div>
           )}
 

@@ -98,13 +98,19 @@ class TestWhatGetsIndexed:
         assert index.search("secretcmd") == []
         assert [h.entry_id for h in index.search("文件")] == ["e1"]
 
-    def test_image_only_message_produces_nothing(self, index: SearchIndex) -> None:
+    def test_image_only_message_is_recorded_but_not_searchable(self, index: SearchIndex) -> None:
+        """没有可搜正文的消息要留一条"已处理"占位，但不进 FTS。
+
+        只"跳过"不留痕的话，它永远不在 `indexed_ids()` 里，每次补齐都会重新占满
+        窗口——真库 18% 的条目属于这类，索引会因此永久停滞。
+        """
         content = [{"type": "image", "source": {"data": "..."}}]
         row = _row("e1", "")
         row["content_json"] = json.dumps(content)
         index.index_entries([row], session_key_of={})
 
-        assert index.indexed_ids() == set()
+        assert "e1" in index.indexed_ids(), "必须记为已处理，否则补齐窗口会被它堵死"
+        assert index.search("e1") == [], "它不该被文本搜索命中"
 
     def test_text_blocks_are_joined(self, index: SearchIndex) -> None:
         content = [{"type": "text", "text": "第一段"}, {"type": "text", "text": "第二段"}]
@@ -180,3 +186,21 @@ class TestResultShape:
 
         assert len(index.search("咖啡")) == 50
         assert len(index.search("咖啡", limit=10)) == 10
+
+
+class TestSnippetAroundMatch:
+    """摘要必须包含命中词，否则用户看到结果却看不出匹配在哪里。"""
+
+    def test_snippet_contains_term_far_into_body(self, index: SearchIndex) -> None:
+        body = "无关内容。" * 60 + "这里才提到咖啡"
+        index.index_entries([_row("e1", body)], session_key_of={})
+
+        hit = index.search("咖啡")[0]
+
+        assert "咖啡" in hit.snippet, "命中词在 200 字之后时，摘要也要包含它"
+        assert hit.snippet.startswith("…"), "截断处应有省略号"
+
+    def test_short_body_snippet_has_no_leading_ellipsis(self, index: SearchIndex) -> None:
+        index.index_entries([_row("e1", "我爱咖啡")], session_key_of={})
+
+        assert index.search("咖啡")[0].snippet == "我爱咖啡"
