@@ -359,11 +359,13 @@ def _assemble(
     audit_sink.install(store)
 
     if settings.channels.web.enabled:
+        from openmuse.status.library_routes import router as library_router
         from openmuse.status.routes import router as status_router
         from openmuse.status.settings_routes import router as settings_router
 
         app.include_router(status_router)
         app.include_router(settings_router)
+        app.include_router(library_router)
         _unshadow_spa(app)
 
     return app

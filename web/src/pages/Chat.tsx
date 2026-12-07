@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, LogOut, Wifi, WifiOff, PanelLeftOpen, Settings } from 'lucide-react'
+import { Activity, FolderOpen, LogOut, Wifi, WifiOff, PanelLeftOpen, Settings } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useChatSocket, FAILED_RECONNECTS_BEFORE_BANNER } from '../hooks/useChatSocket'
 import { useSessionLoader } from '../hooks/useSessionLoader'
@@ -19,6 +19,7 @@ import ErrorBanner from '../components/ErrorBanner'
 import CommandPalette, { type PaletteSelection } from '../components/CommandPalette'
 import StatusPanel from '../components/StatusPanel'
 import SettingsDialog from '../components/SettingsDialog'
+import LibraryDialog from '../components/LibraryDialog'
 import ShortcutsModal from '../components/ShortcutsModal'
 import ConfirmModal from '../components/ConfirmModal'
 import { purgeConversation } from '../stores'
@@ -70,6 +71,7 @@ export default function Chat() {
   const [pendingInputPrefill, setPendingInputPrefill] = useState<{ text: string; nonce: number } | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [sessionError, setSessionError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null)
   const handleNewSessionRef = useRef<() => void>(() => {})
@@ -391,6 +393,11 @@ export default function Chat() {
         key: ',',
         handler: () => setSettingsOpen((v) => !v),
       },
+      {
+        modifier: 'mod',
+        key: 'l',
+        handler: () => setLibraryOpen((v) => !v),
+      },
     ],
     [toggleSidebar],
   )
@@ -426,6 +433,16 @@ export default function Chat() {
           {wsIndicator}
         </div>
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setLibraryOpen(true)}
+            title="Library：产品替你产出的文件"
+            aria-label="打开 Library"
+            className="p-1.5 rounded-lg text-[var(--c-text-secondary)] hover:bg-[var(--c-surface)]
+                       hover:text-[var(--c-text)] transition-colors cursor-pointer"
+          >
+            <FolderOpen size={14} />
+          </button>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
@@ -521,6 +538,8 @@ export default function Chat() {
       />
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      <LibraryDialog open={libraryOpen} onClose={() => setLibraryOpen(false)} />
 
       <CommandPalette
         open={commandPaletteOpen}
