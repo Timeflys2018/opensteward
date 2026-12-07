@@ -431,9 +431,11 @@ def main(argv: list[str] | None = None) -> int:
     # 混进同一个 parser 会让 `openmuse feishu send --to …` 被当成未知参数拒绝。
     if raw[:1] == ["feishu"]:
         from openmuse.connectors.feishu.cli import run as run_feishu
-        from openmuse.settings import load
+        from openmuse.settings import load_channels
 
-        settings = load()
+        # 不用 `load()`：它会解析模型供应商密钥，没 export 就抛，把这个不需要模型的
+        # 命令直接卡死。
+        settings = load_channels()
         return run_feishu(raw[1:], settings=settings.channels.feishu)
 
     parser = build_parser()

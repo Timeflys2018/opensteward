@@ -139,6 +139,30 @@ def validate_engine(data: Mapping[str, object]) -> Settings:
     return settings
 
 
+def load_channels(config_path: str | Path | None = None) -> Settings:
+    """只为"主动调飞书"这类不需要模型的命令装载配置。
+
+    `openmuse feishu probe|send|read` 用的是飞书自己的凭据，与模型无关；走 `load()`
+    会因为没 export 模型密钥的**环境变量**直接抛 ConfigError，把一个本来能用的命令卡死。
+    这里跳过供应商密钥解析与默认模型校验——它们只影响对话，不影响发消息。
+    """
+    path = (
+        Path(config_path).expanduser()
+        if config_path is not None
+        else active_config_path()
+    )
+    if not path.is_file():
+        raise FileNotFoundError(f"配置文件不存在: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("browser", "proactive_memory", SKILLS_DIRS_KEY):
+        data.pop(key, None)
+    agent = data.get("agent")
+    if isinstance(agent, dict):
+        data["agent"] = dict(agent)
+    _pop_provider_import(data)
+    return Settings.model_validate(data)
+
+
 def _read(path: Path) -> Settings:
     return _read_with_skills(path)[0]
 

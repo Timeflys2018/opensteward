@@ -252,3 +252,57 @@ class TestValidateEnginePurity:
             validate_engine(payload)
 
         assert payload == before, "校验把输入改掉了"
+
+
+class TestChannelOnlyLoad:
+    """`openmuse feishu probe|send|read` 与模型无关，不该被模型密钥卡死。
+
+    真机踩到：没 export MIFY_GATEWAY_KEY 的 shell 里跑 `feishu probe`，
+    报的是"无法取得模型密钥"——一个不需要模型的命令被模型密钥拦下。
+    """
+
+    def test_load_channels_ignores_missing_model_key(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openmuse.settings import load_channels
+
+        monkeypatch.delenv("MIFY_GATEWAY_KEY", raising=False)
+        path = _dump(
+            tmp_path / "chan",
+            {"channels": {"feishu": {"appId": "cli_x", "appSecret": "shh"}}},
+        )
+
+        settings = load_channels(path)
+
+        assert settings.channels.feishu.app_id == "cli_x"
+
+    def test_load_still_fails_on_unresolvable_provider_key(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """放松的只能是"不需要模型"的路径；配置里写了 {env:VAR} 而变量没设时，
+        普通装载必须继续报错——那是真实部署会炸的地方，不能一起放过。"""
+        monkeypatch.delenv("MIFY_GATEWAY_KEY", raising=False)
+        path = _dump(
+            tmp_path / "chan2",
+            {
+                "agent": {
+                    "default_provider": "mify",
+                    "default_model": "deepseek/deepseek-v4-pro",
+                    "providers": {
+                        "mify": {
+                            "api_key": "{env:MIFY_GATEWAY_KEY}",
+                            "base_url": "http://x/v1",
+                            "models": {"deepseek/deepseek-v4-pro": {}},
+                        }
+                    },
+                },
+                "channels": {"feishu": {"appId": "cli_x", "appSecret": "s"}},
+            },
+        )
+
+        with pytest.raises(Exception):
+            load_with_skills(path)
+        # 同一条配置走 feishu 的入口必须能过
+        from openmuse.settings import load_channels
+
+        assert load_channels(path).channels.feishu.app_id == "cli_x"
