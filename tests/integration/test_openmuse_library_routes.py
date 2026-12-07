@@ -226,3 +226,27 @@ class TestDownload:
 
         assert ok.status_code == 200
         assert blocked.status_code == 400
+
+
+class TestDownloadHeaders:
+    def test_nosniff_is_sent(self, env: dict[str, Any]) -> None:
+        """不靠 Content-Disposition 顺手保住，显式声明不嗅探类型。"""
+        response = env["client"].get(
+            "/api/library/workspaces/download",
+            params={"path": "web_admin/page.html"},
+            headers=_auth(env),
+        )
+
+        assert response.headers.get("x-content-type-options") == "nosniff"
+
+    def test_svg_is_not_served_as_svg(self, env: dict[str, Any]) -> None:
+        svg = env["root"] / "workspaces" / "web_admin" / "pic.svg"
+        svg.write_text("<svg onload='alert(1)'/>", encoding="utf-8")
+
+        response = env["client"].get(
+            "/api/library/workspaces/download",
+            params={"path": "web_admin/pic.svg"},
+            headers=_auth(env),
+        )
+
+        assert response.headers["content-type"].startswith("application/octet-stream")

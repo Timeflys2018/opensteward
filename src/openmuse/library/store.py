@@ -75,7 +75,12 @@ _BY_ID = {c.id: c for c in COLLECTIONS}
 def _root_of(data_root: Path, collection: Collection) -> Path | None:
     if collection.subdir is None:
         return None
-    return Path(data_root).expanduser().resolve() / collection.subdir
+    try:
+        # 先拼再解析：集合根自己可能是符号链接（把 workspaces 链到外置盘是常见用法）。
+        # 只解析 data_root 再拼，会让"根是链接"的部署整块不可用。
+        return (Path(data_root).expanduser() / collection.subdir).resolve()
+    except (OSError, ValueError, RuntimeError):
+        return None
 
 
 def collections(data_root: Path) -> list[dict[str, Any]]:
@@ -130,7 +135,9 @@ def resolve_entry(data_root: Path, collection_id: str, relative: str) -> Path:
     下载与预览都必须走这一个函数。写两套判定必然分歧，一套修了另一套没修。
     """
     item = _collection(data_root, collection_id)
-    raw = (relative or "").strip()
+    raw = relative or ""
+    if raw.strip() == "":
+        raw = ""
     if raw.startswith("/") or raw.startswith("\\"):
         # 绝对路径要拒绝，而不是把前导斜杠 strip 掉当成集合内路径——
         # 那样 `/etc/passwd` 会变成"集合里的 etc/passwd"，语义完全变了。
@@ -141,12 +148,20 @@ def resolve_entry(data_root: Path, collection_id: str, relative: str) -> Path:
         # 只暴露点名的几个文件：数据根根目录还有 openmuse.db 与 openmuse.json。
         if cleaned not in item.files:
             raise CollectionError("该集合只提供固定的文件")
-        return Path(data_root).expanduser().resolve() / cleaned
+        try:
+            return Path(data_root).expanduser().resolve() / cleaned
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise CollectionError(f"路径无法解析：{exc}") from exc
 
     root = _root_of(data_root, item)
     assert root is not None
 
-    candidate = (root / cleaned).resolve()
+    try:
+        candidate = (root / cleaned).resolve()
+    except (OSError, ValueError, RuntimeError) as exc:
+        # NUL 字节是 ValueError、符号链接环是 RuntimeError、权限不足是 OSError。
+        # 不收敛它们，一个 `?path=%00` 或目录里一个链接环就能把接口打成 500。
+        raise CollectionError(f"路径无法解析：{exc}") from exc
     if candidate != root and not candidate.is_relative_to(root):
         raise CollectionError("路径超出该集合的范围")
     return candidate
@@ -165,9 +180,21 @@ def _is_binary(path: Path) -> bool:
     return b"\x00" in chunk
 
 
+#: 这些类型能被浏览器当文档渲染并执行脚本，一律降级成通用二进制。
+_EXECUTABLE_DOC_TYPES = frozenset(
+    {
+        "text/html",
+        "application/xhtml+xml",
+        "image/svg+xml",
+        "text/xml",
+        "application/xml",
+    }
+)
+
+
 def content_type_for(name: str) -> str:
     guessed, _ = mimetypes.guess_type(name)
-    if not guessed or guessed == "text/html":
+    if not guessed or guessed in _EXECUTABLE_DOC_TYPES:
         return _NEVER_HTML
     return guessed
 
@@ -212,16 +239,20 @@ def list_entries(data_root: Path, collection_id: str, relative: str = "") -> dic
         # 目录还不存在 = 这个功能还没产生过产物，不是故障。
         return {"entries": [], "truncated": False}
 
+    # 先切片再 stat：十万文件的目录不该被逐个 stat 一遍才发现只要前 500 个。
+    truncated = len(children) > MAX_LIST
     rows = []
-    for child in children:
-        # 逃逸到根外的符号链接既不可读也不该被看见。
+    for child in children[:MAX_LIST]:
+        # 单个子项出问题（逃逸链接、链接环、悬空链接、列出期间被删）只跳过它，
+        # 不能让整个集合变成 500——产品自己的产物里就可能出现悬空链接。
         try:
             resolved = child.resolve()
-        except OSError:
+            if resolved != root and not resolved.is_relative_to(root):
+                continue
+            is_dir = child.is_dir()
+            size = 0 if is_dir else child.stat().st_size
+        except (OSError, ValueError, RuntimeError):
             continue
-        if resolved != root and not resolved.is_relative_to(root):
-            continue
-        is_dir = child.is_dir()
         rows.append(
             {
                 "name": child.name,
@@ -231,13 +262,12 @@ def list_entries(data_root: Path, collection_id: str, relative: str = "") -> dic
                     else child.name
                 ),
                 "kind": "directory" if is_dir else "file",
-                "size": 0 if is_dir else child.stat().st_size,
+                "size": size,
                 "modified_at": _mtime(child),
             }
         )
 
-    truncated = len(rows) > MAX_LIST
-    return {"entries": rows[:MAX_LIST], "truncated": truncated}
+    return {"entries": rows, "truncated": truncated}
 
 
 def read_preview(data_root: Path, collection_id: str, relative: str) -> dict[str, Any]:
@@ -272,12 +302,6 @@ def read_preview(data_root: Path, collection_id: str, relative: str) -> dict[str
         "size": size,
         "content_type": content_type_for(name),
     }
-
-
-def is_symlink_escaping(data_root: Path, target: Path) -> bool:
-    """给下载路径做最后一道检查：解析后的真实位置仍在数据根内。"""
-    root = Path(data_root).expanduser().resolve()
-    return target != root and not target.is_relative_to(root)
 
 
 def display_name(collection_id: str, relative: str) -> str:

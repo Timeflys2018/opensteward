@@ -21,7 +21,6 @@ from openmuse.library.store import (
     CollectionNotFoundError,
     content_type_for,
     display_name,
-    is_symlink_escaping,
     list_entries,
     read_preview,
     resolve_entry,
@@ -122,11 +121,12 @@ async def download(
     except CollectionError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    if not target.is_file() or is_symlink_escaping(root, target):
+    if not target.is_file():
         raise HTTPException(status_code=404, detail="文件不存在")
 
     return FileResponse(
         target,
         media_type=content_type_for(target.name),
         filename=display_name(collection_id, path),
+        headers={"X-Content-Type-Options": "nosniff"},
     )

@@ -216,14 +216,16 @@ export default function LibraryDialog({ open, onClose }: Props) {
                         <span className="text-[11px] text-[var(--c-text)] font-medium truncate">
                           {entry.name}
                         </span>
-                        <a
-                          href={library.downloadUrl(activeCollection.id, entry.path)}
-                          className="inline-flex items-center gap-1 text-[11px] text-[var(--c-accent)] hover:underline shrink-0"
-                          download
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void library.download(activeCollection.id, entry.path, entry.name)
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] text-[var(--c-accent)] hover:underline shrink-0 cursor-pointer"
                         >
                           <Download size={11} />
                           下载
-                        </a>
+                        </button>
                       </div>
                       {library.preview.binary ? (
                         <p className="text-[11px] text-[var(--c-text-secondary)]">

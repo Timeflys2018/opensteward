@@ -99,3 +99,27 @@ def test_spa_still_serves_the_root(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert "SPA" in response.text
+
+
+def test_library_routes_are_not_shadowed_by_spa(client: TestClient) -> None:
+    """P7 的四个接口同样必须排在 SPA 挂载之前。
+
+    没有这条，`_assemble` 里漏掉一次 `_unshadow_spa` 就会让 Library 在装了前端产物
+    的部署里全部返回 index.html——而裸 router 的单测察觉不到。
+    """
+    for path in (
+        "/api/library/collections",
+        "/api/library/workspaces",
+        "/api/library/workspaces/preview?path=x",
+        "/api/library/workspaces/download?path=x",
+    ):
+        response = client.get(path)
+        assert response.status_code == 401, path
+        assert "application/json" in response.headers["content-type"], path
+        assert "<html>" not in response.text, path
+
+
+def test_settings_routes_are_not_shadowed_by_spa(client: TestClient) -> None:
+    response = client.get("/api/settings/connectors")
+    assert response.status_code == 401
+    assert "<html>" not in response.text

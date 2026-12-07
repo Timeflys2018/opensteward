@@ -394,7 +394,8 @@ export default function Chat() {
         handler: () => setSettingsOpen((v) => !v),
       },
       {
-        modifier: 'mod',
+        // ⌘L 在 macOS 被浏览器地址栏占用，事件不投递给页面；⇧⌘L 才能收到。
+        modifier: 'mod+shift',
         key: 'l',
         handler: () => setLibraryOpen((v) => !v),
       },

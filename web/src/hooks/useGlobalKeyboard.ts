@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
-export type ShortcutModifier = 'mod'
+//: `mod` 是 ⌘/Ctrl；`mod+shift` 用于被浏览器占用的组合（如 ⌘L 给了地址栏）。
+export type ShortcutModifier = 'mod' | 'mod+shift'
 
 export interface ShortcutBinding {
   modifier: ShortcutModifier
@@ -21,6 +22,8 @@ function eventMatches(event: KeyboardEvent, binding: ShortcutBinding): boolean {
   const modPressed = IS_MAC ? event.metaKey : event.ctrlKey
   const noOtherMod = IS_MAC ? !event.ctrlKey : !event.metaKey
   if (!modPressed || !noOtherMod) return false
+  const wantShift = binding.modifier === 'mod+shift'
+  if (event.shiftKey !== wantShift) return false
   return event.key.toLowerCase() === binding.key.toLowerCase()
 }
 

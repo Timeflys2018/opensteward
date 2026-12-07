@@ -267,3 +267,110 @@ class TestCollectionsSurface:
         for item in collections(data_root):
             assert item["title"]
             assert item["description"]
+
+
+class TestListingCost:
+    def test_only_kept_entries_are_statted(self, data_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """先收集全部再切片的写法会把十万个文件都 stat 一遍。
+
+        用计数器锁住"只 stat 保留的那 500 个"。
+        """
+        base = data_root / "workspaces" / "web_admin"
+        for i in range(MAX_LIST + 200):
+            (base / f"f{i:04d}.txt").write_text("", encoding="utf-8")
+
+        calls = {"n": 0}
+        original = Path.stat
+
+        def counting_stat(self: Path, *a: object, **k: object):  # type: ignore[no-untyped-def]
+            if self.parent == base:
+                calls["n"] += 1
+            return original(self, *a, **k)
+
+        monkeypatch.setattr(Path, "stat", counting_stat)
+        payload = list_entries(data_root, "workspaces", "web_admin")
+
+        assert len(payload["entries"]) == MAX_LIST
+        # 每个保留条目约 4 次 stat（is_dir / stat / resolve / mtime）。
+        # 不先切片的话这里是 (MAX_LIST+200)×4 = 2800 次，与 500 无关。
+        assert calls["n"] <= MAX_LIST * 6, f"stat 了 {calls['n']} 次，说明没先切片"
+
+
+class TestHostileInputsBecomeErrors:
+    """一个普通输入或产品自己的产物不该把接口打成 500。
+
+    NUL 是 ValueError、符号链接环是 RuntimeError、悬空链接是 FileNotFoundError——
+    不收敛它们，`?path=%00` 或目录里一个悬空链接就能让整个集合列不出来。
+    """
+
+    def test_nul_byte_is_rejected(self, data_root: Path) -> None:
+        with pytest.raises(CollectionError):
+            resolve_entry(data_root, "workspaces", "a\x00b")
+
+    def test_symlink_loop_is_rejected(self, data_root: Path) -> None:
+        base = data_root / "workspaces" / "web_admin"
+        os.symlink(base / "b", base / "a")
+        os.symlink(base / "a", base / "b")
+
+        with pytest.raises(CollectionError):
+            resolve_entry(data_root, "workspaces", "web_admin/a")
+
+    def test_dangling_symlink_does_not_break_listing(self, data_root: Path) -> None:
+        base = data_root / "workspaces" / "web_admin"
+        _write(base / "real.txt", "ok")
+        os.symlink(base / "gone", base / "dangling")
+
+        payload = list_entries(data_root, "workspaces", "web_admin")
+
+        assert [e["name"] for e in payload["entries"]] == ["real.txt"]
+
+    def test_symlink_loop_inside_dir_does_not_break_listing(self, data_root: Path) -> None:
+        base = data_root / "workspaces" / "web_admin"
+        _write(base / "real.txt", "ok")
+        os.symlink(base / "y", base / "x")
+        os.symlink(base / "x", base / "y")
+
+        payload = list_entries(data_root, "workspaces", "web_admin")
+
+        assert "real.txt" in {e["name"] for e in payload["entries"]}
+
+
+class TestWhitespaceFilenames:
+    def test_leading_space_name_is_readable(self, data_root: Path) -> None:
+        """文件名合法、列表也显示，点一下却报"不存在"——strip 把名字改掉了。"""
+        base = data_root / "workspaces" / "web_admin"
+        _write(base / " lead.txt", "ok")
+
+        payload = read_preview(data_root, "workspaces", "web_admin/ lead.txt")
+
+        assert payload["text"] == "ok"
+
+
+class TestCollectionRootMayBeSymlink:
+    def test_symlinked_collection_root_works(self, tmp_path: Path) -> None:
+        """把 workspaces 链到外置盘是常见用法；根解析不对称会让整个集合不可用。"""
+        outside = tmp_path / "external"
+        outside.mkdir()
+        (outside / "x.txt").write_text("ok", encoding="utf-8")
+        root = tmp_path / "data"
+        root.mkdir()
+        os.symlink(outside, root / "workspaces")
+
+        assert [e["name"] for e in list_entries(root, "workspaces", "")["entries"]] == ["x.txt"]
+        assert read_preview(root, "workspaces", "x.txt")["text"] == "ok"
+
+
+class TestExecutableDocTypes:
+    @pytest.mark.parametrize(
+        "name",
+        ["page.html", "doc.xhtml", "pic.svg", "feed.xml", "unknown.weirdext", "noext"],
+    )
+    def test_scriptable_documents_are_downgraded(self, name: str) -> None:
+        from openmuse.library.store import content_type_for
+
+        assert content_type_for(name) == "application/octet-stream"
+
+    def test_png_keeps_its_type(self) -> None:
+        from openmuse.library.store import content_type_for
+
+        assert content_type_for("shot.png") == "image/png"

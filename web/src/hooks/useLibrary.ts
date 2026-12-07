@@ -59,7 +59,8 @@ export function useLibrary(token: string | null, active: boolean) {
   const [preview, setPreview] = useState<LibraryPreview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const inflight = useRef(false)
+  const listSeq = useRef(0)
+  const previewSeq = useRef(0)
 
   const loadCollections = useCallback(async () => {
     if (!token) return
@@ -76,8 +77,9 @@ export function useLibrary(token: string | null, active: boolean) {
 
   const loadEntries = useCallback(
     async (collectionId: string, path = '') => {
-      if (!token || inflight.current) return
-      inflight.current = true
+      if (!token) return
+      // 序号而不是"有请求在飞就丢弃"：丢弃会让快速切换时显示上一个集合的文件。
+      const seq = ++listSeq.current
       setLoading(true)
       try {
         const query = new URLSearchParams(path ? { path } : {})
@@ -85,15 +87,17 @@ export function useLibrary(token: string | null, active: boolean) {
           `/api/library/${collectionId}?${query.toString()}`,
           token,
         )
+        if (seq !== listSeq.current) return
         setEntries(body.entries)
         setTruncated(body.truncated)
+        previewSeq.current += 1
         setPreview(null)
         setError(null)
       } catch (exc) {
+        if (seq !== listSeq.current) return
         setError(exc instanceof Error ? exc.message : '读取目录失败')
       } finally {
-        inflight.current = false
-        setLoading(false)
+        if (seq === listSeq.current) setLoading(false)
       }
     },
     [token],
@@ -102,17 +106,21 @@ export function useLibrary(token: string | null, active: boolean) {
   const loadPreview = useCallback(
     async (collectionId: string, path: string) => {
       if (!token) return
+      // 快速点两个文件时，先发的慢请求会后返回并覆盖预览——序号让过期响应作废。
+      const seq = ++previewSeq.current
       setLoading(true)
       try {
         const query = new URLSearchParams({ path })
-        setPreview(
-          await getJson<LibraryPreview>(
-            `/api/library/${collectionId}/preview?${query.toString()}`,
-            token,
-          ),
+        const body = await getJson<LibraryPreview>(
+          `/api/library/${collectionId}/preview?${query.toString()}`,
+          token,
         )
+        if (seq !== previewSeq.current) return
+        setPreview(body)
         setError(null)
       } catch (exc) {
+        if (seq !== previewSeq.current) return
+        setPreview(null)
         setError(exc instanceof Error ? exc.message : '读取预览失败')
       } finally {
         setLoading(false)
@@ -126,10 +134,31 @@ export function useLibrary(token: string | null, active: boolean) {
     void loadCollections()
   }, [active, loadCollections])
 
-  const downloadUrl = useCallback(
-    (collectionId: string, path: string) =>
-      `/api/library/${collectionId}/download?${new URLSearchParams({ path }).toString()}`,
-    [],
+  const download = useCallback(
+    async (collectionId: string, path: string, name: string) => {
+      if (!token) return
+      // 不能直接用 <a href>：鉴权走 Authorization 头，裸链接带不上，浏览器里必然 401。
+      try {
+        const res = await fetch(
+          `/api/library/${collectionId}/download?${new URLSearchParams({ path }).toString()}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        )
+        if (!res.ok) {
+          setError(`下载失败（HTTP ${res.status}）`)
+          return
+        }
+        const blob = await res.blob()
+        const href = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = href
+        anchor.download = name
+        anchor.click()
+        URL.revokeObjectURL(href)
+      } catch (exc) {
+        setError(exc instanceof Error ? exc.message : '下载失败')
+      }
+    },
+    [token],
   )
 
   return {
@@ -142,6 +171,6 @@ export function useLibrary(token: string | null, active: boolean) {
     loadCollections,
     loadEntries,
     loadPreview,
-    downloadUrl,
+    download,
   }
 }
