@@ -1,4 +1,4 @@
-# OpenMuse P2 报告：定时任务
+# OpenSteward P2 报告：定时任务
 
 - 变更：`openspec/changes/archive/2026-12-06-p2-scheduling/`（已归档；生效规格见 `openspec/specs/scheduling/` 与 `openspec/specs/notifications/`）
 - 日期：2026-12-06
@@ -31,14 +31,14 @@
 
 | 文件 | 内容 |
 |---|---|
-| `src/openmuse/scheduling/store.py` | `openmuse.db`（WAL）：`cron_jobs` / `cron_runs` / `notifications`；独立于引擎会话库与记忆库 |
-| `src/openmuse/scheduling/schedule.py` | `every`/`daily`/`once` 三种人话表达式、`next_due`、`runs_to_backfill` |
-| `src/openmuse/scheduling/approval.py` | `JobApprovalHook`：任务级预授权，只产出 `approve`/`deny` |
-| `src/openmuse/scheduling/runner.py` | `JobRunner`：`web:{owner}:cron:{job}` 会话里跑一次，只交结论 |
-| `src/openmuse/scheduling/notify.py` | 先落库再推送；`metadata.source='cron'` 让前端能区分来源 |
-| `src/openmuse/scheduling/scheduler.py` | 睡到最近到期、可唤醒、每轮取锁单飞 |
-| `src/openmuse/tools/cron.py` | 十个 `cron_*` 工具；用户身份在 `execute` 时从上下文取 |
-| `src/openmuse/app.py` | `SchedulingRuntime` + `on_startup` 装配，循环交给 `TaskManager` |
+| `src/opensteward/scheduling/store.py` | `opensteward.db`（WAL）：`cron_jobs` / `cron_runs` / `notifications`；独立于引擎会话库与记忆库 |
+| `src/opensteward/scheduling/schedule.py` | `every`/`daily`/`once` 三种人话表达式、`next_due`、`runs_to_backfill` |
+| `src/opensteward/scheduling/approval.py` | `JobApprovalHook`：任务级预授权，只产出 `approve`/`deny` |
+| `src/opensteward/scheduling/runner.py` | `JobRunner`：`web:{owner}:cron:{job}` 会话里跑一次，只交结论 |
+| `src/opensteward/scheduling/notify.py` | 先落库再推送；`metadata.source='cron'` 让前端能区分来源 |
+| `src/opensteward/scheduling/scheduler.py` | 睡到最近到期、可唤醒、每轮取锁单飞 |
+| `src/opensteward/tools/cron.py` | 十个 `cron_*` 工具；用户身份在 `execute` 时从上下文取 |
+| `src/opensteward/app.py` | `SchedulingRuntime` + `on_startup` 装配，循环交给 `TaskManager` |
 | `src/zeyi/app.py` | **E12**：`AppExtensions.on_startup` 钩子 |
 | `web/src/{types,useChatSocket,MessageBubble}` | `chat.notify` 处理与"来自后台任务"标识 |
 
@@ -48,16 +48,16 @@
 
 | 文件 | 条数 |
 |---|---|
-| `test_openmuse_cron_store.py` | 7 |
-| `test_openmuse_cron_schedule.py` | 22 |
-| `test_openmuse_job_approval.py` | 9 |
-| `test_openmuse_job_runner.py` | 6 |
-| `test_openmuse_cron_tools.py` | 13 |
-| `test_openmuse_notifications.py` | 14 |
-| `test_openmuse_scheduler_wiring.py` | 3 |
+| `test_opensteward_cron_store.py` | 7 |
+| `test_opensteward_cron_schedule.py` | 22 |
+| `test_opensteward_job_approval.py` | 9 |
+| `test_opensteward_job_runner.py` | 6 |
+| `test_opensteward_cron_tools.py` | 13 |
+| `test_opensteward_notifications.py` | 14 |
+| `test_opensteward_scheduler_wiring.py` | 3 |
 
 全量：**3579 passed / 10 failed（既有）/ 34 skipped**，与基线双向差集为空；
-`mypy src/openmuse` 28 文件 0 error；`ruff` 干净；前端 `tsc` 与 `vite build` 通过。
+`mypy src/opensteward` 28 文件 0 error；`ruff` 干净；前端 `tsc` 与 `vite build` 通过。
 
 ### 4.2 真机（真模型）
 
@@ -65,7 +65,7 @@
 |---|---|
 | 45 秒后到期 → 关页面等它跑 | `cron_runs` 记 `ok`，结论 `14:33:56` 写进 `web:admin:main`；期间无页面打开 |
 | 无预授权的 `write` | `needs_approval`、任务暂停、原因写明 `write path=…`，**文件确实没写** |
-| 批准（`cron_update` 加预授权）+ `cron_run` | 立即补跑成功，`wrote 5 bytes`，文件真存在于 `~/.openmuse/workspaces/cron_admin/probe.txt` |
+| 批准（`cron_update` 加预授权）+ `cron_run` | 立即补跑成功，`wrote 5 bytes`，文件真存在于 `~/.opensteward/workspaces/cron_admin/probe.txt` |
 | 问"是不是一变就通知" | 答"轮询不是监听"，并主动指出"我这边没看到你说的那个任务" |
 | `cron_*` 注册后的技能翻转 | **0**（更正文档：8 个技能提到 cron，没有一个仅差 cron；真正翻转靠 P3 的 `browser_*`，实测 60→42） |
 
@@ -81,7 +81,7 @@
 ## 6. 复现命令
 
 ```bash
-.venv/bin/python -m pytest tests/unit/test_openmuse_cron_*.py tests/unit/test_openmuse_job_*.py \
-  tests/integration/test_openmuse_notifications.py tests/integration/test_openmuse_scheduler_wiring.py -q
+.venv/bin/python -m pytest tests/unit/test_opensteward_cron_*.py tests/unit/test_opensteward_job_*.py \
+  tests/integration/test_opensteward_notifications.py tests/integration/test_opensteward_scheduler_wiring.py -q
 openspec validate p2-scheduling --strict
 ```

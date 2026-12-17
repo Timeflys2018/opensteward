@@ -1,8 +1,8 @@
 [package]
-name = "openmuse-desktop"
+name = "opensteward-desktop"
 version = "0.1.0"
 edition = "2021"
-description = "OpenMuse 桌面壳：托管本地服务、托盘常驻、原生通知"
+description = "OpenSteward 桌面壳：托管本地服务、托盘常驻、原生通知"
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }

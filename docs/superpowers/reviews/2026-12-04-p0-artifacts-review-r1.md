@@ -42,7 +42,7 @@
 
 | # | 处置 | 理由 |
 |---|---|---|
-| A | 产品层提供**零参数**的 `create_app()`（内部构造 extensions）供 uvicorn 字符串工厂调用；另提供 `create_openmuse_app(extensions)` 供测试。**不**用 module-level app、**不**关 reload | 只有零参数工厂能同时满足 reload 与注入；module-level app 会与 reload 冲突 |
+| A | 产品层提供**零参数**的 `create_app()`（内部构造 extensions）供 uvicorn 字符串工厂调用；另提供 `create_opensteward_app(extensions)` 供测试。**不**用 module-level app、**不**关 reload | 只有零参数工厂能同时满足 reload 与注入；module-level app 会与 reload 冲突 |
 | B | 引入配置化的所有者：`Settings.identity`（默认 `me`），所有渠道的主体都映射到 `owner:{identity}`；个人记忆只按它读写 | 单用户产品只有一个人类；这是唯一能让"记住这个人"成立的模型 |
 | C | 飞书记忆作用域按 id 段与 `ou_`/`oc_` 前缀判定：`ou_` → 个人；`oc_`（含带 user/thread 尾段）→ 场所；无法判定 → 视为场所（隐私安全方向）+ 记一次日志。场所会话**只读场所键**，不读个人记忆 | 宁可群聊少知道一点，也不能把个人记忆注入群聊 |
 | D | SDK 会话 → 个人作用域（SDK 是 owner 自己的工具），并在 spec 里写明；`sdk:{随机}` 不再产生孤立作用域 | 与单用户模型一致 |

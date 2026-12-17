@@ -1,6 +1,6 @@
 """真实导出基线：用**实现**在真数据上跑出的分布，而不是手算估值。
 
-`OPENMUSE_TEST_EXPORT` 未设时整个文件跳过——真导出不在仓库里，CI 上没有。
+`OPENSTEWARD_TEST_EXPORT` 未设时整个文件跳过——真导出不在仓库里，CI 上没有。
 设了就必须断言到具体数字：这是"分级判据没写歪"的唯一硬证据。
 
 基线来自 design G30（v4 实算）：direct 5 / partial 2 / unavailable 60。
@@ -14,15 +14,15 @@ from pathlib import Path
 
 import pytest
 
-from openmuse.skills.grading import Level
-from openmuse.skills.mirror import build_mirror
-from openmuse.skills.provider import ProductSkillProvider
+from opensteward.skills.grading import Level
+from opensteward.skills.mirror import build_mirror
+from opensteward.skills.provider import ProductSkillProvider
 from zeyi.infra.settings import Settings
 
-EXPORT = os.environ.get("OPENMUSE_TEST_EXPORT", "")
+EXPORT = os.environ.get("OPENSTEWARD_TEST_EXPORT", "")
 
 pytestmark = pytest.mark.skipif(
-    not EXPORT, reason="未设 OPENMUSE_TEST_EXPORT（真实导出不在仓库内）"
+    not EXPORT, reason="未设 OPENSTEWARD_TEST_EXPORT（真实导出不在仓库内）"
 )
 
 # 产品今天的工具面（含本 change 新增的两个工具）。

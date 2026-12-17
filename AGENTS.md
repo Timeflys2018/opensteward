@@ -38,7 +38,7 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 | # | 文件 | 改动内容 |
 |---|---|---|
 | E1 | `src/zeyi/app.py` | `create_app(extensions=None)` 用注入的 `Settings` 注册路由并存入 `app.state`；运行路径不再隐式调用 `load_settings()`；**会话存储是否落盘改读真实 `settings.storage`（原处新建只带 backend 的 `StorageSettings`，丢掉其余存储配置）并把目录钉在 `settings.data_root/sessions`** |
-| E1 | `src/openmuse/app.py`（新增） | `build_extensions` / `create_app_ext` / `create_app`（零参数）/ `serve` / `dev` / `main` |
+| E1 | `src/opensteward/app.py`（新增） | `build_extensions` / `create_app_ext` / `create_app`（零参数）/ `serve` / `dev` / `main` |
 | E2 | `src/zeyi/core/agent/factory.py` | 接受 `persona` / `skill_provider` / `tool_registrar(tools, deps)`；`SkillViewTool` 绑定注入后的提供者；**无条件**校验 `get_skill_detail` |
 | E3 | `src/zeyi/core/hooks.py` | `SkillProvider` 协议补 `get_skill_detail` |
 | E3 | `src/zeyi/core/agent/tools/skill_view.py` | 区分"正文为空"与"技能不存在" |
@@ -59,9 +59,9 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 | E8 | `src/zeyi/infra/settings.py` | `data_root` 派生各路径；`CONFIG_SEARCH_PATHS` 去掉两条 `~/.zeyi`；`_ensure_example_config` 写数据根；**`storage.session_backend` 默认 `memory` → `sqlite`**（原默认等于重启即丢历史，与 SDK 侧默认不一致） |
 | E8 | `src/zeyi/storage/workspace/file.py` | 路径改读 Settings（原硬编码 `~/.zeyi/workspaces`） |
 | E8 | `src/zeyi/storage/session/factory.py` | 路径改读 Settings（原硬编码 `~/.zeyi/sessions`） |
-| E9 | `pyproject.toml` | 名称 `openmuse`、license MIT、`all` extra 指向自身、入口 `openmuse` 并保留 `zeyi`/`zeyi-skill`、packages 含 `src/openmuse` |
+| E9 | `pyproject.toml` | 名称 `opensteward`、license MIT、`all` extra 指向自身、入口 `opensteward` 并保留 `zeyi`/`zeyi-skill`、packages 含 `src/opensteward` |
 | E9 | `scripts/start.sh` | 改为启动产品形态 |
-| E9 | `scripts/install.sh` | 改为从源码树安装到数据根，包装器名 `openmuse` |
+| E9 | `scripts/install.sh` | 改为从源码树安装到数据根，包装器名 `opensteward` |
 | E9 | `docker-compose.yml` | 发布端口绑回环 `127.0.0.1:8000:8000` |
 | E10 | `src/zeyi/channels/web/spa.py` | 入口文档 `no-cache`、`assets/*` 长期不可变缓存（原两者都不发 `Cache-Control`，浏览器会启发式缓存 `index.html`，部署后长期跑旧 bundle） |
 
@@ -78,7 +78,7 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 ## 技能导出与镜像（P1 起）
 
 产品能把一份**外部只读技能导出**变成模型可用的技能目录。开关只有一个：配置文件里的
-`skills_dirs`（或环境变量 `OPENMUSE_SKILLS_DIRS`，冒号分隔）。注意键名是下划线——
+`skills_dirs`（或环境变量 `OPENSTEWARD_SKILLS_DIRS`，冒号分隔）。注意键名是下划线——
 引擎 `Settings` 是 `extra=forbid`，写成 `skillsDirs` 会让启动直接失败。
 
 ```jsonc
@@ -87,7 +87,7 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 }
 ```
 
-运行期产物都落在数据根（`~/.openmuse`），**都不入库**：
+运行期产物都落在数据根（`~/.opensteward`），**都不入库**：
 
 | 落点 | 内容 | 何时产生 |
 |---|---|---|
@@ -112,13 +112,13 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 ## 连接器（P1 起）
 
 沿用 Muse 的形态：**一个 CLI + 一份 `CONNECTOR.md`**，模型读说明后经 `bash` 调用。
-`src/openmuse/connectors/<id>/` 下放这两样，外加 `connector.yaml`。
+`src/opensteward/connectors/<id>/` 下放这两样，外加 `connector.yaml`。
 
 ```yaml
 id: feishu
 title: 飞书
 status: active          # active | planned
-cli: openmuse feishu    # 模型应调用的命令前缀；没有入口就写 ""（不要省略）
+cli: opensteward feishu    # 模型应调用的命令前缀；没有入口就写 ""（不要省略）
 bins: []                # 本机可执行文件，缺任一即不可用
 env: []                 # 必需环境变量
 required_config:        # 必需配置项，缺任一即不可用
@@ -133,18 +133,18 @@ capabilities: [...]
 
 三条机械约束（`tests/integration/test_connector_docs.py`，改这块前先读）：
 
-- `cli` 的前缀必须在本进程可解析（`openmuse` → 子命令真实存在）。
+- `cli` 的前缀必须在本进程可解析（`opensteward` → 子命令真实存在）。
 - `mico` 的 `CONNECTOR.md` 必须与 `mico --help` **双向**一致（漏写或写错都算失败）。
 - `status: planned` 的连接器文档必须明说"未实现"，且 `cli` 为空。
 
 飞书的分工要记清：引擎的飞书通道是**入站**的（用户先说话才触发），
-`openmuse feishu probe|send|read` 是**主动**那一半，复用同一个 `FeishuClient`。
+`opensteward feishu probe|send|read` 是**主动**那一半，复用同一个 `FeishuClient`。
 引擎若将来提供 `send_text`，`connectors/feishu/transport.py` 里的直连实现要改调它
 （那里有注释标注）。
 
 ## 定时任务（P2 起）
 
-数据在 `<数据根>/openmuse.db`（SQLite WAL），**独立于**引擎的会话库与记忆库——
+数据在 `<数据根>/opensteward.db`（SQLite WAL），**独立于**引擎的会话库与记忆库——
 混进去等于让自己的 ALTER 和上游迁移打架。三张表：`cron_jobs`、`cron_runs`、`notifications`。
 
 三件必须记牢的事：
@@ -176,7 +176,7 @@ capabilities: [...]
 
 ## 浏览器（P3 起）
 
-`src/openmuse/browser/` 用**系统 Chrome + CDP**，不引入 Playwright：Python 包要连带下
+`src/opensteward/browser/` 用**系统 Chrome + CDP**，不引入 Playwright：Python 包要连带下
 约 200 MB 浏览器，而产品要用的本来就是用户机器上的浏览器。只依赖极小一组 CDP 方法
 （`Page.navigate` / `Runtime.evaluate` / `Page.captureScreenshot` / `Target.getTargets`），
 协议实测 1.3 稳定。
@@ -201,7 +201,7 @@ P2 报告里"真正带来翻转的是 browser 族"的预测。
 
 ## 主动记忆（P4 起）
 
-`src/openmuse/memory/` 在后台把"用户说过的话"变成长期事实，**不依赖模型主动调 `memorize`**。
+`src/opensteward/memory/` 在后台把"用户说过的话"变成长期事实，**不依赖模型主动调 `memorize`**。
 这是"会长期记住你"与"一个会话内记住你"的分界。
 
 四条不能破的约束：
@@ -234,14 +234,14 @@ P2 报告里"真正带来翻转的是 browser 族"的预测。
 // 密钥不写进主配置；主配置只留引用
 "channels": { "feishu": {
   "appId": "cli_xxx",
-  "appSecret": "{file:~/.openmuse/secrets/feishu-appSecret}",
+  "appSecret": "{file:~/.opensteward/secrets/feishu-appSecret}",
   "enabled": true
 }}
 ```
 
 | 落点 | 内容 | 权限 |
 |---|---|---|
-| `openmuse.json` | 可公开的标识与开关 | 默认 |
+| `opensteward.json` | 可公开的标识与开关 | 默认 |
 | `secrets/<连接器id>-<字段>` | 密钥本体（一个密钥一个文件） | 0600 |
 
 四条容易踩的：
@@ -286,14 +286,14 @@ resolve_entry(data_root, collection_id, relative)  # 唯一的判定入口
 逃逸的符号链接：列目录时过滤、直接访问时拒绝。集合根**自己**是符号链接要能工作
 （把 `workspaces` 链到外置盘是常见用法），所以先拼再 `resolve()`。
 
-`reports` 集合只暴露点名的文件：数据根根目录还有 `openmuse.db` 与 `openmuse.json`。
+`reports` 集合只暴露点名的文件：数据根根目录还有 `opensteward.db` 与 `opensteward.json`。
 
 下载必须走 **fetch + blob**，不能用裸 `<a href>`：鉴权是 `Authorization` 头，
 裸链接带不上，浏览器里必然 401。
 
 ## 消息全文搜索（P8 起）
 
-索引建在产品库 `openmuse.db`（`search_docs` + `search_fts`），**不塞进引擎会话库**。
+索引建在产品库 `opensteward.db`（`search_docs` + `search_fts`），**不塞进引擎会话库**。
 补齐器只读引擎库（`mode=ro`）。
 
 **中文必须按双字词搜。** SQLite 自带的两个分词器都不行（实测）：

@@ -2,10 +2,10 @@
 
 ## 1. 配置读写
 
-- [ ] 1.1 `src/openmuse/config_write.py`：`read_raw()` / `write_config(patch)`，
+- [ ] 1.1 `src/opensteward/config_write.py`：`read_raw()` / `write_config(patch)`，
       原子写（同目录 tmp + `os.replace`）、保留未知键、写前 `Settings.model_validate`。
 - [ ] 1.2 `write_secret(name, value)` / `secret_path(name)` / `secret_is_set(ref)`：
-      落 `~/.openmuse/secrets/`，权限 0600；`secret_is_set` 按 `{file:}` / `{env:}` 引用解析判定。
+      落 `~/.opensteward/secrets/`，权限 0600；`secret_is_set` 按 `{file:}` / `{env:}` 引用解析判定。
 - [ ] 1.3 单测：保留未知键、非法值被拒且文件不变、0600、`{file:}` 引用能解回原值。
 
 ## 2. 连接器声明
@@ -20,7 +20,7 @@
 
 ## 3. 接口
 
-- [ ] 3.1 `src/openmuse/status/settings_routes.py`：`GET /api/settings/connectors`（含每项配置与"是否已设置"）、
+- [ ] 3.1 `src/opensteward/status/settings_routes.py`：`GET /api/settings/connectors`（含每项配置与"是否已设置"）、
       `POST /api/settings/connectors/{id}`（写回 + 重探测 + 返回真实结论）。
 - [ ] 3.2 挂到 `_assemble()` 的路由表（必须在 SPA 挂载之前，复用 P5 的重排逻辑）。
 - [ ] 3.3 单测：401、未知连接器 404、写后返回与 `probe()` 一致、响应不含密钥内容。
@@ -37,7 +37,7 @@
 ## 5. 验证
 
 - [ ] 5.1 `pytest tests/unit tests/integration -m "not e2e"` 与基线双向差集为空。
-- [ ] 5.2 `mypy src/openmuse` 干净、`ruff check` 逐文件干净、`npx tsc --noEmit` 与 `npm run build` 通过。
+- [ ] 5.2 `mypy src/opensteward` 干净、`ruff check` 逐文件干净、`npx tsc --noEmit` 与 `npm run build` 通过。
 - [ ] 5.3 真机 CDP：界面填 appId/appSecret → 显示可用；删密钥 → 显示缺什么；
       `secrets/<id>-<字段>` 权限 0600；`connector_search` 结果跟着变。
 - [ ] 5.4 4-slot 审查最后一轮 0 🔴；archive + 报告。

@@ -1,6 +1,6 @@
 """人格分段与预算：核心段永不裁剪，附录段第一个被裁。
 
-这里用**真实人格**（`openmuse.persona`）做断言，不是造几段占位文本——
+这里用**真实人格**（`opensteward.persona`）做断言，不是造几段占位文本——
 预算规则只有在真人格上成立才算数。
 """
 
@@ -10,7 +10,7 @@ import re
 
 import pytest
 
-from openmuse.persona import PERSONA, PersonaParts
+from opensteward.persona import PERSONA, PersonaParts
 from zeyi.core.agent.system_prompt import (
     PromptInputs,
     PromptSection,
@@ -199,14 +199,14 @@ class TestPersonaAttributionAndHonesty:
             assert phrase not in text, f"人格承诺了底层没有的能力：{phrase}"
 
     def test_persona_supports_self_description(self) -> None:
-        assert "OpenMuse" in PERSONA.core
+        assert "OpenSteward" in PERSONA.core
 
 
 class TestSafetyRules:
     """外部内容不得改派任务：这条规则写进人格，就不能靠"记得写上"保证。"""
 
     def test_external_content_rule_is_present(self) -> None:
-        from openmuse.persona import PERSONA
+        from opensteward.persona import PERSONA
 
         text = PERSONA if isinstance(PERSONA, str) else str(PERSONA)
 

@@ -25,8 +25,8 @@ D1 **集合在代码里登记，不从客户端来。**
 | `workspace` | `workspace` | 引擎工作区（对话产出） | 引擎 |
 | `reports` | `.`（仅 `skills-report.json`） | 技能分级报告 | 技能导出 |
 
-`reports` 之所以只取一个文件名而不是整个数据根：数据根根目录还有 `openmuse.db`、
-`openmuse.json`、`credentials/`。**把一个目录整个暴露出去，就包含了你不想要的那部分。**
+`reports` 之所以只取一个文件名而不是整个数据根：数据根根目录还有 `opensteward.db`、
+`opensteward.json`、`credentials/`。**把一个目录整个暴露出去，就包含了你不想要的那部分。**
 
 D2 **归一化后再判一次。** 光靠"拒绝字符串里有 `..`"不够：`a/../../x`、
 `%2e%2e%2f`、符号链接都能绕过。做法是 `Path.resolve()` 之后比前缀，且用

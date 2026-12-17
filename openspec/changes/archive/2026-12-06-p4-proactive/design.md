@@ -8,9 +8,9 @@
 | G2 | 作用域键由会话 ID 派生；`web:{owner}:*` → `owner:{identity}` | `memory_scope.py`；P2 实测 `web:admin:main` → `personal/owner:me` |
 | G3 | 引擎已有 `archive_session_background` 与 `sop_extraction`，但都是"整段会话归档/流程抽取" | `core/memory_archive.py:49`、`core/sop_extraction.py:403` |
 | G4 | 显式 memorize 在真实对话里**不是每次都发生** | 实测：普通聊天里"我住杭州"从未触发 memorize；只有被明确要求"记住"时才有 `facts` 记录 |
-| G5 | 记忆库是 SQLite，`facts` 表按 `session_key` 分区 | `~/.openmuse/memory/owner_me.db` |
+| G5 | 记忆库是 SQLite，`facts` 表按 `session_key` 分区 | `~/.opensteward/memory/owner_me.db` |
 | G6 | 产品层已有 `on_startup` 钩子（E12）与 `TaskManager` | P2 交付；调度循环即走这条路 |
-| G7 | `openmuse.db` 是产品自有库（WAL），可自由加表 | P2 交付 |
+| G7 | `opensteward.db` 是产品自有库（WAL），可自由加表 | P2 交付 |
 
 ## 1. 决策
 

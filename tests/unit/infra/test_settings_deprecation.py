@@ -37,10 +37,10 @@ def _reset_deprecation_guard():
 
 class TestDefaultsMigrated:
     def test_managed_subagents_dir_default_under_data_root(self):
-        assert SubAgentSettings().managed_subagents_dir == "~/.openmuse/agents"
+        assert SubAgentSettings().managed_subagents_dir == "~/.opensteward/agents"
 
     def test_managed_skills_dir_default_under_data_root(self):
-        assert SkillSettings().managed_skills_dir == "~/.openmuse/skills"
+        assert SkillSettings().managed_skills_dir == "~/.opensteward/skills"
 
     def test_config_search_path_excludes_legacy_homes(self):
         assert "~/.zeyi/zeyi.json" not in CONFIG_SEARCH_PATHS

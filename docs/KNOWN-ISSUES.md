@@ -20,23 +20,23 @@
 
 ## 3. 引擎命令行/SDK 与产品的配置来源不同
 
-- **现象**：`zeyi` / `zeyi-skill` 两个入口保留，但它们按引擎的搜索顺序找配置（含工作目录里的 `zeyi.json`），而产品 `openmuse serve` 只读 `$OPENMUSE_CONFIG` 或 `~/.openmuse/openmuse.json`。
+- **现象**：`zeyi` / `zeyi-skill` 两个入口保留，但它们按引擎的搜索顺序找配置（含工作目录里的 `zeyi.json`），而产品 `opensteward serve` 只读 `$OPENSTEWARD_CONFIG` 或 `~/.opensteward/opensteward.json`。
 - **触发**：同时使用产品形态与引擎 CLI，且两处配置不一致。
 - **影响**：数据根一致（都由 `Settings.data_root` 派生），但**读到的配置可能不同**。
-- **复现**：在同一个工作目录下放一份 `zeyi.json`（写 `data_root: /tmp/a`），同时让 `~/.openmuse/openmuse.json` 写 `data_root: /tmp/b`；分别跑 `zeyi --version` 与 `openmuse serve`，前者读前者、后者读后者。
+- **复现**：在同一个工作目录下放一份 `zeyi.json`（写 `data_root: /tmp/a`），同时让 `~/.opensteward/opensteward.json` 写 `data_root: /tmp/b`；分别跑 `zeyi --version` 与 `opensteward serve`，前者读前者、后者读后者。
 
-## 4. `openmuse dev` 会装载两次配置
+## 4. `opensteward dev` 会装载两次配置
 
 - **现象**：`dev()` 自己装载一次用于取 host/port，uvicorn 的 reload 子进程再装载一次。
-- **触发**：只用 `openmuse dev`（生产形态 `serve()` 不存在这个问题，它传应用实例）。
+- **触发**：只用 `opensteward dev`（生产形态 `serve()` 不存在这个问题，它传应用实例）。
 - **影响**：开发时配置的两处副作用（如首次启动写默认配置）会执行两次；两次来自同一来源，内容一致。
-- **复现**：`openmuse dev` 启动后 `ps` 可见两个 Python 进程（reloader 父进程 + 服务子进程）；在 `load()` 里加一行日志，会看到两次输出。
+- **复现**：`opensteward dev` 启动后 `ps` 可见两个 Python 进程（reloader 父进程 + 服务子进程）；在 `load()` 里加一行日志，会看到两次输出。
 
-## 5. `openmuse dev` 下子进程崩溃会留下占端口的父进程
+## 5. `opensteward dev` 下子进程崩溃会留下占端口的父进程
 
 - **现象**：改配置改坏了，reload 子进程因装载失败退出，但 reloader 父进程不退出、端口一直被占。
-- **触发**：`openmuse dev` 运行中把配置改成非法内容。
-- **复现**：`openmuse dev` 起服务 → 把配置文件写成非法 JSON → 保存触发 reload → 子进程报错退出，`lsof -nP -iTCP:<port> -sTCP:LISTEN` 仍显示父进程在监听。
+- **触发**：`opensteward dev` 运行中把配置改成非法内容。
+- **复现**：`opensteward dev` 起服务 → 把配置文件写成非法 JSON → 保存触发 reload → 子进程报错退出，`lsof -nP -iTCP:<port> -sTCP:LISTEN` 仍显示父进程在监听。
 - **绕过**：杀掉那个父进程即可。**仅开发形态；生产形态 `serve()` 不使用 reload，不存在此问题。**
 
 ## 6. 非所有者会话里记忆工具仍会出现在提示词的工具清单中

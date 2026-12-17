@@ -1,4 +1,4 @@
-# OpenMuse 交付总结（P0–P4）
+# OpenSteward 交付总结（P0–P4）
 
 - 日期：2026-12-06
 - 环境：macOS arm64 / Python 3.12.9 / Node v24.15.0 / 系统 Chrome 158 / cargo 1.99.1
@@ -54,8 +54,8 @@ pytest tests/unit tests/integration -m "not e2e" -q
 → 3638 passed / 10 failed（既有，与基线双向差集为空）/ 34 skipped
 
 openspec validate --all --strict        → 15 passed
-mypy src/openmuse                        → 37 files, 0 error
-ruff check src/openmuse                  → clean
+mypy src/opensteward                        → 37 files, 0 error
+ruff check src/opensteward                  → clean
 cd web && npx tsc --noEmit               → pass
 cd desktop && cargo check                → pass
 ```

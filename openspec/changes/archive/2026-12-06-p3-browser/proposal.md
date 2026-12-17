@@ -12,7 +12,7 @@ P1/P2 之后，产品能对话、能记忆、能定时盯事——但**不能在
 
 ## What Changes
 
-- **新增 CDP 驱动层**（`src/openmuse/browser/`）：**不引入新依赖**，用系统 Chrome 的 DevTools 协议。
+- **新增 CDP 驱动层**（`src/opensteward/browser/`）：**不引入新依赖**，用系统 Chrome 的 DevTools 协议。
   - 惰性启动一个 headless Chrome（独立 profile 在数据根下，`--remote-debugging-port` 绑回环），进程退出时关闭。
   - 提供 `navigate` / `evaluate` / `screenshot` / `click` / `type` / `get_text` / `list_pages` 原语，全部带超时与可读错误。
 - **新增 6 个工具**（与设计 §8 对齐）：`browser_browse`（打开并返回标题与正文摘要）、`browser_open`（切到指定页/新开）、`browser_search`（在页内检索并返回命中片段）、`browser_find`（按选择器找元素并返回其可见文本）、`browser_windows`（列出标签页）、`browser_screenshot`（截图存数据根并返回路径）。
@@ -22,6 +22,6 @@ P1/P2 之后，产品能对话、能记忆、能定时盯事——但**不能在
 ## Impact
 
 - 受影响规格：新增 `browser`。
-- 受影响代码：`src/openmuse/browser/`（新增：`driver.py` 驱动、`session.py` 进程与页面管理）、`src/openmuse/tools/browser.py`（新增 6 个工具）、`src/openmuse/app.py`（装配与关闭）。
+- 受影响代码：`src/opensteward/browser/`（新增：`driver.py` 驱动、`session.py` 进程与页面管理）、`src/opensteward/tools/browser.py`（新增 6 个工具）、`src/opensteward/app.py`（装配与关闭）。
 - 不受影响：`src/zeyi/` **零改动**（CDP 走 HTTP + WebSocket，与引擎无关）。
 - 技能面：`browser_*` 一旦注册，依赖它们的技能会**自动**翻档（这是 P2 报告里"真正带来翻转的是 browser 族"的兑现点）。

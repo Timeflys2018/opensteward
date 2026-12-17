@@ -16,7 +16,7 @@ from starlette.testclient import TestClient
 
 from zeyi.channels.web.spa import SPAStaticFiles
 
-INDEX_HTML = "<!doctype html><title>OpenMuse</title>\n"
+INDEX_HTML = "<!doctype html><title>OpenSteward</title>\n"
 
 
 def _client(tmp_path: Path) -> TestClient:
@@ -53,5 +53,5 @@ def test_spa_fallback_still_revalidates(tmp_path: Path) -> None:
     res = _client(tmp_path).get("/deep/route")
 
     assert res.status_code == 200
-    assert "OpenMuse" in res.text
+    assert "OpenSteward" in res.text
     assert res.headers["cache-control"] == "no-cache"

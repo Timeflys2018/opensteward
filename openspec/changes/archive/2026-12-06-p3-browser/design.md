@@ -77,7 +77,7 @@ CDP 的报错是 `{"code": -32000, "message": "Cannot navigate to invalid URL"}`
 | 单测 | 驱动层用**假 CDP 通道**（可编程的 ws 替身）：命令 id 递增、超时、错误映射、截图 base64 落盘；6 个工具各自的参数校验与结果格式；未启动时惰性启动一次 |
 | 集成 | 用 `data:` URL 做真导航（不碰外网）：`browser_browse` 拿到标题与正文；`browser_screenshot` 产出合法 PNG；`browser_find` 命中元素；`browser_windows` 列出标签页 |
 | 真机 | 真 Chrome + 一个**本机表单页**（file:// 或本地 http）：导航 → 找到输入框 → 填 → 提交 → 截图；贴真实输出与截图路径 |
-| 技能翻转 | `OPENMUSE_TEST_EXPORT` 门控：`browser_*` 注册后不可用从 60 降到 42 左右（这是 P2 报告中已验证的预期） |
+| 技能翻转 | `OPENSTEWARD_TEST_EXPORT` 门控：`browser_*` 注册后不可用从 60 降到 42 左右（这是 P2 报告中已验证的预期） |
 
 **为什么真机不用外网站**：外网站的表单随时会变、可能需要登录或验证码，用它做验收等于把
 "我们能不能用"绑在"对方今天长什么样"上。本机表单页能稳定验证整条链路；外网站留给用户真实使用。

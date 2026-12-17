@@ -14,15 +14,15 @@ P0–P3 之后产品能对话、能记（**当模型主动调 `memorize` 时**�
 
 ## What Changes
 
-- **新增自动事实抽取**（`src/openmuse/memory/extractor.py`）：用一次严格的 JSON 提示，从最近若干轮**用户消息**里抽取"关于用户的稳定事实"（身份、长期偏好、固定安排、明确边界），跳过一次性指令与寒暄。写入走与 `memorize` **完全相同**的路径（`MemoryEntry` + `owner.personal_key`），不新建第二套记忆存储。
-- **新增增量水位与去重**：`openmuse.db` 加 `proactive_state` 表记录每个会话抽到哪里；新事实与既有记忆做近似去重（避免"我喝美式"记十遍）。
+- **新增自动事实抽取**（`src/opensteward/memory/extractor.py`）：用一次严格的 JSON 提示，从最近若干轮**用户消息**里抽取"关于用户的稳定事实"（身份、长期偏好、固定安排、明确边界），跳过一次性指令与寒暄。写入走与 `memorize` **完全相同**的路径（`MemoryEntry` + `owner.personal_key`），不新建第二套记忆存储。
+- **新增增量水位与去重**：`opensteward.db` 加 `proactive_state` 表记录每个会话抽到哪里；新事实与既有记忆做近似去重（避免"我喝美式"记十遍）。
 - **新增后台循环**：经 `AppExtensions.on_startup`（P2 的 E12）交给 `TaskManager`，定期扫描"有新用户消息的会话"并抽取；关停随 drain 取消。
 - **可解释可关闭**：抽取出的记忆带 `source_session_id`；配置 `proactive_memory.enabled`（默认开）与 `proactive_memory.min_messages`（默认 3）。用户说"别记这个"时，模型调 `forget` 删除——自动记忆必须能被显式撤销。
 
 ## Impact
 
 - 受影响规格：新增 `proactive-memory`。
-- 受影响代码：`src/openmuse/memory/`（新增：`extractor.py`、`proactive.py`）、`src/openmuse/scheduling/store.py`（加 `proactive_state` 表）、`src/openmuse/app.py`（装配）。
+- 受影响代码：`src/opensteward/memory/`（新增：`extractor.py`、`proactive.py`）、`src/opensteward/scheduling/store.py`（加 `proactive_state` 表）、`src/opensteward/app.py`（装配）。
 
 ## 非目标（本 change 不做）
 

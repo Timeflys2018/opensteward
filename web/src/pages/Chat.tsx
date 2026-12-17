@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, FolderOpen, LogOut, Wifi, WifiOff, PanelLeftOpen, Settings } from 'lucide-react'
+import { Wifi, WifiOff, PanelLeftOpen } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useChatSocket, FAILED_RECONNECTS_BEFORE_BANNER } from '../hooks/useChatSocket'
 import { useSessionLoader } from '../hooks/useSessionLoader'
@@ -13,11 +13,11 @@ import {
 } from '../stores'
 import SessionSidebar from '../components/SessionSidebar'
 import ChatArea from '../components/ChatArea'
-import ThemeToggle from '../components/ThemeToggle'
 import ToolApprovalModal from '../components/ToolApproval'
 import ErrorBanner from '../components/ErrorBanner'
 import CommandPalette, { type PaletteSelection } from '../components/CommandPalette'
 import { useMessageSearch } from '../hooks/useMessageSearch'
+import type { PanelTab } from '../hooks/useStatus'
 import StatusPanel from '../components/StatusPanel'
 import SettingsDialog from '../components/SettingsDialog'
 import LibraryDialog from '../components/LibraryDialog'
@@ -71,6 +71,7 @@ export default function Chat() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [pendingInputPrefill, setPendingInputPrefill] = useState<{ text: string; nonce: number } | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
+  const [statusTab, setStatusTab] = useState<PanelTab>('activity')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [paletteQuery, setPaletteQuery] = useState('')
@@ -94,7 +95,6 @@ export default function Chat() {
   const prependConversation = useSessionStore((s) => s.prependConversation)
 
   const theme = useUiStore((s) => s.theme)
-  const setTheme = useUiStore((s) => s.setTheme)
   const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed)
   const toggleSidebar = useUiStore((s) => s.toggleSidebar)
 
@@ -423,69 +423,31 @@ export default function Chat() {
 
   return (
     <div className="h-screen flex flex-col bg-[var(--c-bg)] text-[var(--c-text)]">
+      {/* 顶栏只留品牌与连接状态：导航归左栏（与 Muse 的形态一致）。 */}
       <header className="flex items-center justify-between h-13 px-4 shrink-0 bg-[var(--c-bg)]">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {sidebarCollapsed && (
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-label="Open sessions"
-              title="Open sessions"
-              className="md:hidden p-1.5 -ml-1 rounded-md hover:bg-[var(--c-surface)] text-[var(--c-text-secondary)] cursor-pointer"
-            >
-              <PanelLeftOpen size={16} />
-            </button>
+            <>
+              {/* 左栏折叠后：一个按钮展开它，并把品牌补回顶栏——展开时身份区已有代理名。 */}
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="展开会话列"
+                title="展开会话列"
+                className="p-1.5 -ml-1 rounded-md hover:bg-[var(--c-surface)] text-[var(--c-text-secondary)]
+                           hover:text-[var(--c-text)] transition-colors cursor-pointer"
+              >
+                <PanelLeftOpen size={16} />
+              </button>
+              <span className="inline-flex items-center gap-2 text-sm font-display font-semibold tracking-tight">
+                <span aria-hidden="true">{BRAND.agentEmoji}</span>
+                <span>{BRAND.agentLabel}</span>
+              </span>
+            </>
           )}
-          <span className="inline-flex items-center gap-2 text-sm font-display font-semibold tracking-tight">
-            <span aria-hidden="true">{BRAND.agentEmoji}</span>
-            <span>{BRAND.agentLabel}</span>
-          </span>
-          {wsIndicator}
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setLibraryOpen(true)}
-            title="Library：产品替你产出的文件"
-            aria-label="打开 Library"
-            className="p-1.5 rounded-lg text-[var(--c-text-secondary)] hover:bg-[var(--c-surface)]
-                       hover:text-[var(--c-text)] transition-colors cursor-pointer"
-          >
-            <FolderOpen size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            title="设置（连接器 / 外观 / 权限档）"
-            aria-label="打开设置"
-            className="p-1.5 rounded-lg text-[var(--c-text-secondary)] hover:bg-[var(--c-surface)]
-                       hover:text-[var(--c-text)] transition-colors cursor-pointer"
-          >
-            <Settings size={14} />
-          </button>
-          {userId && (
-            <button
-              type="button"
-              onClick={() => setStatusOpen(true)}
-              title="状态：Activity / Approvals / Upcoming / Identity"
-              aria-label="打开状态面板"
-              className="hidden sm:inline-flex items-center gap-1.5 mr-1 px-2 py-1 rounded-lg
-                         text-xs text-[var(--c-text-secondary)] hover:bg-[var(--c-surface)]
-                         hover:text-[var(--c-text)] transition-colors cursor-pointer"
-            >
-              <Activity size={14} />
-              <span>{userId}</span>
-            </button>
-          )}
-          <ThemeToggle theme={theme} onChange={setTheme} />
-          <button
-            onClick={logout}
-            className="p-2 rounded-lg hover:bg-[var(--c-surface)] text-[var(--c-text-secondary)]
-                       hover:text-[var(--c-text)] transition-colors cursor-pointer"
-            title="Sign out"
-          >
-            <LogOut size={16} />
-          </button>
+        <div className="flex items-center gap-2" title={wsState === 'ready' ? '已连接' : '未连接'}>
+          {wsIndicator}
         </div>
       </header>
 
@@ -498,6 +460,22 @@ export default function Chat() {
           onRename={handleRenameSession}
           onDeleteRequest={handleDeleteRequest}
           collapsed={sidebarCollapsed}
+          userId={userId}
+          agentLabel={BRAND.agentLabel}
+          agentEmoji={BRAND.agentEmoji}
+          theme={theme}
+          onOpenLibrary={() => setLibraryOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenStatus={() => {
+            setStatusTab('activity')
+            setStatusOpen(true)
+          }}
+          onOpenIdentity={() => {
+            setStatusTab('identity')
+            setStatusOpen(true)
+          }}
+          onToggleTheme={toggleThemeFn}
+          onLogout={logout}
           onToggle={toggleSidebar}
           isCreatingSession={isCreatingSession}
         />
@@ -540,6 +518,7 @@ export default function Chat() {
 
       <StatusPanel
         open={statusOpen}
+        initialTab={statusTab}
         onClose={() => setStatusOpen(false)}
         onDraftMessage={(text) => {
           setStatusOpen(false)

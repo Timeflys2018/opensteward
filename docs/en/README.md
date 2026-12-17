@@ -1,6 +1,6 @@
 # Zeyi Documentation (English)
 
-> The product is OpenMuse; the bundled engine keeps the package name `zeyi` (merged with full upstream history). These are the engine docs.
+> The product is OpenSteward; the bundled engine keeps the package name `zeyi` (merged with full upstream history). These are the engine docs.
 
 ## Getting started & operations
 

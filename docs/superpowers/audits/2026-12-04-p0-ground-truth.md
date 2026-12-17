@@ -59,7 +59,7 @@
 | `create_agent_runner_deps` 生产调用方：`app.py:151`、`_client.py:167`（SDK） | 全量 grep |
 | 有测试读 `app.py` **源码文本**，要求第一处 `create_agent_runner_deps(` 调用的参数里含 `lock_manager=lock_manager` | `tests/integration/test_app_curator_wiring.py:31-40` |
 
-**推论**：只给 `create_app` 加参数而不改 `_lifespan` 读配置的方式，OpenMuse 的配置会被 lifespan 静默丢弃（盲点 10：单测绿、真服务跑错配置）。
+**推论**：只给 `create_app` 加参数而不改 `_lifespan` 读配置的方式，OpenSteward 的配置会被 lifespan 静默丢弃（盲点 10：单测绿、真服务跑错配置）。
 
 ## A4. 技能协议（E3）
 
@@ -107,12 +107,12 @@
 | 本机已有 `~/.zeyi`（`memory/`、`workspaces/`），是 owner 的真实 zeyi 数据 | `ls ~/.zeyi` |
 | 本地 zeyi 有 gitignored 的 `configs/zeyi.json`（含密钥），不随历史合并进来 | `git ls-files configs/` 只有 example 与 md |
 
-**推论**：OpenMuse 若沿用默认值，会读写 owner 的 zeyi 记忆与会话；若只改 Settings 字段，硬编码处仍会落到 `~/.zeyi`。
+**推论**：OpenSteward 若沿用默认值，会读写 owner 的 zeyi 记忆与会话；若只改 Settings 字段，硬编码处仍会落到 `~/.zeyi`。
 
-## A8. openmuse 仓库现状
+## A8. opensteward 仓库现状
 
 | 事实 | 证据 |
 |---|---|
 | 1 个提交 `7d61c9a`；`docs/`、`.omo/` 未跟踪 | `git log`、`git status` |
 | `core.hooksPath=.githooks`；pre-push 范围 `--not --remotes=origin` | `.githooks/pre-push` |
-| `.gitignore` 不含 `zeyi.json` / `openmuse.json` | `.gitignore` |
+| `.gitignore` 不含 `zeyi.json` / `opensteward.json` | `.gitignore` |

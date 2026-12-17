@@ -10,7 +10,7 @@
 | G4 | 所有 agent 运行都由 `chat.send` 触发 | `src/zeyi/channels/web/chat.py` 的 `_run_chat`；连接断开即运行结束 |
 | G5 | 无审批钩子时需审批的调用一律被拒 | P1 真机复验：`mico auth status` 在无人工应答时 `deny / auto:timeout / 60000ms` |
 | G6 | 审批回传与 pending 的键已统一 | E11 修复：`web_session_id(user_id, conversation_id)` 两处共用 |
-| G7 | 数据根已有明确派生约定 | `settings.data_root`（`~/.openmuse`），credentials、skills-mirror、skills-report 都在其下 |
+| G7 | 数据根已有明确派生约定 | `settings.data_root`（`~/.opensteward`），credentials、skills-mirror、skills-report 都在其下 |
 | G8 | 引擎部署里已有后台循环与分布式锁 | 启动日志：`Curator background loop started`、`curator cycle using RedisLockManager`；无 Redis 时退化为单机 |
 | G9 | 运行入口是 `run_agent(request, deps, *, tool_workspace_path)` → `RunResult(final_text)` | `runner.py:218–235`；流式版 `run_agent_stream` 在 `runner.py:238–245`，web 通道用的就是它 |
 | G10 | `ensure_session` 按 caller 给的 `session_id` 自动建/续会话 | `runner.py:141–154`：`load()` 为 None 则建 header + save；**不写 `session_history`**（那张表只由 `set_current_session_id` 写） |
@@ -27,7 +27,7 @@
 ## 1. 存储：独立库，不动引擎的两块库
 
 ```
-<data_root>/openmuse.db        # SQLite, WAL
+<data_root>/opensteward.db        # SQLite, WAL
   cron_jobs(id PK, user_id, prompt, schedule_kind, schedule_value, timezone,
             status, deliver_to, preauth_json, next_due_at, created_at, updated_at)
   cron_runs(id PK, job_id FK, started_at, finished_at, status, summary, error)
@@ -111,7 +111,7 @@ while running:
 | 单测 | 存储字段往返、ID 稳定；三种表达式的到期计算（含时区与跨日）；补跑只补一次；预授权命中/未命中（含"同工具不同目标"）；十个工具的本人隔离；运行器只回结论 |
 | 集成 | 结论先落库再推送的顺序（假连接记录调用顺序）；写入失败不推送；无连接不报错；调度循环单实例、可唤醒、可取消 |
 | 真机 | 建 1 分钟后的任务 → **关掉页面** → 到点跑完 → 重开页面看到结论与未读；重启后任务仍在；审批未命中→批准→补跑；问"是不是实时监听"必须答"到点看一眼" |
-| 技能翻转 | `OPENMUSE_TEST_EXPORT` 门控：`cron_*` 注册后 unavailable 从 60 下降（预期到 42 左右） |
+| 技能翻转 | `OPENSTEWARD_TEST_EXPORT` 门控：`cron_*` 注册后 unavailable 从 60 下降（预期到 42 左右） |
 
 ## 8. 风险
 

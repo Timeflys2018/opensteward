@@ -2,9 +2,9 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OPENMUSE_HOME="${OPENMUSE_HOME:-$HOME/.openmuse}"
-VENV_DIR="$OPENMUSE_HOME/venv"
-BIN_DIR="${OPENMUSE_BIN_DIR:-$HOME/.local/bin}"
+OPENSTEWARD_HOME="${OPENSTEWARD_HOME:-$HOME/.opensteward}"
+VENV_DIR="$OPENSTEWARD_HOME/venv"
+BIN_DIR="${OPENSTEWARD_BIN_DIR:-$HOME/.local/bin}"
 PY_MIN_MAJOR=3
 PY_MIN_MINOR=12
 
@@ -45,24 +45,24 @@ if [ ! -d "$VENV_DIR" ]; then
   "$PYTHON_BIN" -m venv "$VENV_DIR"
 fi
 
-echo "Installing openmuse from $REPO_ROOT..."
+echo "Installing opensteward from $REPO_ROOT..."
 "$VENV_DIR/bin/pip" install --upgrade "$REPO_ROOT"
 
 mkdir -p "$BIN_DIR"
-cat > "$BIN_DIR/openmuse" <<WRAPPER
+cat > "$BIN_DIR/opensteward" <<WRAPPER
 #!/usr/bin/env bash
-exec "$VENV_DIR/bin/openmuse" "\$@"
+exec "$VENV_DIR/bin/opensteward" "\$@"
 WRAPPER
-chmod +x "$BIN_DIR/openmuse"
+chmod +x "$BIN_DIR/opensteward"
 
 echo ""
-echo "Installed: openmuse $($VENV_DIR/bin/pip show openmuse 2>/dev/null | grep Version || echo 'unknown')"
-echo "Data root: $OPENMUSE_HOME"
-echo "Binary: $BIN_DIR/openmuse"
+echo "Installed: opensteward $($VENV_DIR/bin/pip show opensteward 2>/dev/null | grep Version || echo 'unknown')"
+echo "Data root: $OPENSTEWARD_HOME"
+echo "Binary: $BIN_DIR/opensteward"
 echo ""
 if ! echo "$PATH" | grep -q "$BIN_DIR"; then
   echo "NOTE: $BIN_DIR is not in your PATH."
   echo "Add this line to your shell profile (~/.bashrc / ~/.zshrc):"
   echo "  export PATH=\"$BIN_DIR:\$PATH\""
 fi
-echo "Run: openmuse serve"
+echo "Run: opensteward serve"

@@ -70,8 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ user_id: uid, password }),
       })
       if (!res.ok) {
-        const body = await res.text()
-        throw new Error(body || `Login failed (${res.status})`)
+        // 不能把响应体原样抛给用户：那是 `{"detail":"Invalid credentials"}` 这种
+        // 后端内部串，界面上看起来像程序坏了。按状态码给一句人话。
+        if (res.status === 401) throw new Error('用户名或密码不正确')
+        if (res.status === 429) throw new Error('尝试过于频繁，稍后再试')
+        throw new Error(`登录失败（HTTP ${res.status}）`)
       }
       const data: AuthTokenResponse = await res.json()
       writeStored(STORAGE_KEYS.authToken, data.token)

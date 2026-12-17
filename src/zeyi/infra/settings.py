@@ -28,7 +28,7 @@ CONFIG_SEARCH_PATHS = [
     "configs/zeyi.json",
 ]
 
-DEFAULT_DATA_ROOT = "~/.openmuse"
+DEFAULT_DATA_ROOT = "~/.opensteward"
 
 DATA_ROOT_ENV_VAR = "ZEYI_DATA_ROOT"
 
@@ -123,7 +123,7 @@ class StorageSettings(BaseSettings):
 
 
 class MemorySettings(BaseSettings):
-    base_dir: str = Field("~/.openmuse/memory", alias="baseDir")
+    base_dir: str = Field("~/.opensteward/memory", alias="baseDir")
     l1_max_entries: int = 30
     l1_max_chars: int = 3000
     l1_ttl_seconds: int = 2_592_000  # 30 days
@@ -382,7 +382,7 @@ class ChannelsSettings(BaseSettings):
 
 
 class WorkspaceSettings(BaseSettings):
-    default: str = "~/.openmuse/workspaces"
+    default: str = "~/.opensteward/workspaces"
     backend: str = Field("file", alias="backend")
     bootstrap_files: list[str] = Field(
         default_factory=lambda: ["AGENTS.md"], alias="bootstrapFiles"
@@ -395,7 +395,7 @@ class SkillSettings(BaseSettings):
     workspace_skills_dir: str = "skills"
     project_agents_skills_dir: str = ".agents/skills"
     project_claude_skills_dir: str = ".claude/skills"
-    managed_skills_dir: str = "~/.openmuse/skills"
+    managed_skills_dir: str = "~/.opensteward/skills"
     personal_agents_skills_dir: str = "~/.agents/skills"
     personal_claude_skills_dir: str = "~/.claude/skills"
     bundled_skills_dir: str | None = None
@@ -416,7 +416,7 @@ class SkillSettings(BaseSettings):
         _maybe_warn_legacy_home_dir(
             setting_name="managedSkillsDir",
             effective_path=self.managed_skills_dir,
-            default_path="~/.openmuse/skills",
+            default_path="~/.opensteward/skills",
             legacy_path="~/.openclaw/skills",
         )
 
@@ -554,7 +554,7 @@ class SubAgentSettings(BaseSettings):
         "~/.agents/agents", alias="personalSubagentsDir"
     )
     managed_subagents_dir: str = Field(
-        "~/.openmuse/agents", alias="managedSubagentsDir"
+        "~/.opensteward/agents", alias="managedSubagentsDir"
     )
     model_routing: dict[str, str] = Field(
         default_factory=dict, alias="modelRouting"
@@ -589,7 +589,7 @@ class SubAgentSettings(BaseSettings):
         _maybe_warn_legacy_home_dir(
             setting_name="managedSubagentsDir",
             effective_path=self.managed_subagents_dir,
-            default_path="~/.openmuse/agents",
+            default_path="~/.opensteward/agents",
             legacy_path="~/.openclaw/agents",
         )
 
@@ -634,7 +634,7 @@ class Settings(BaseSettings):
     )
     admin_user_ids: list[str] = Field(default_factory=list)
     owner: OwnerSettings = Field(default_factory=lambda: OwnerSettings())
-    data_root: str = Field("~/.openmuse", alias="dataRoot")
+    data_root: str = Field("~/.opensteward", alias="dataRoot")
     # Graceful shutdown timeout in seconds.  Matches the default K8s
     # SIGTERM→SIGKILL window (30 s) so that TaskManager drain completes
     # before the orchestrator force-kills the process.

@@ -34,11 +34,11 @@
 | V | E 表不完整、E1 有歧义 | E 表补 `planning.py`、`hardening.py`；E1 拆为引擎侧 + 产品侧双位置 |
 | W | hardening 的修法在 D4 下无目标 | 改为**语义变更**：`estimate_tokens(text) > context_window * oversized_fraction`；spec 删掉"反推字符阈值" |
 | X | 6.7 的 grep 在组 6 必然非空 | grep 移到 11.3；6.7 改为修前缀匹配本身 |
-| Y | 配置位置未定义 | `$OPENMUSE_CONFIG` else `~/.openmuse/openmuse.json`，D3/D6/spec/3.1 四处一致 |
+| Y | 配置位置未定义 | `$OPENSTEWARD_CONFIG` else `~/.opensteward/opensteward.json`，D3/D6/spec/3.1 四处一致 |
 | Z | 三个未列出的会红测试 | `test_memory_archive`、`test_memory_e2e`、`test_context_engine_bootstrap` 进 6.6 |
 | AA | `.gitignore` 并集吞掉 `openspec/` | 1.4 排除 `openspec/` 并加 `check-ignore` 验证 |
 | AB | Dockerfile/start.sh 仍启动引擎工厂 | `start.sh` 进 9.2；Dockerfile 明确推迟到 P4 并记录理由 |
-| AC | 合并后的树装不上 | 1.5 先构建 `web/dist` 再装；1.6 改名后重装并 `import openmuse` |
+| AC | 合并后的树装不上 | 1.5 先构建 `web/dist` 再装；1.6 改名后重装并 `import opensteward` |
 
 ## 3. 第三轮剩余的 17 条 🔴（R4 逐条复核）
 

@@ -20,7 +20,7 @@
 | G13 | 引擎技能发现扫 7 个来源，按名字后者覆盖前者；`_scan_directory` 用 `sorted()` 保证候选顺序确定 | `src/zeyi/skills/discovery.py:64-116`、`src/zeyi/discovery_helpers.py:106` |
 | G14 | 引擎 `filter_eligible` 丢弃 `disable_model_invocation` 与不满足 `requires` 的技能 | `src/zeyi/skills/eligibility.py:41-56` |
 | G15 | `AppExtensions` 已有 `skill_provider` 注入位；`SkillProvider` 协议两个方法 | `src/zeyi/app.py:43-49`、`src/zeyi/core/hooks.py:69-72` |
-| G16 | 本机 `mico`、`mico-drive-cli` 在 PATH；`officecli` 不在；`openmuse.json` 未配 `channels.feishu` | `command -v`；读配置文件 |
+| G16 | 本机 `mico`、`mico-drive-cli` 在 PATH；`officecli` 不在；`opensteward.json` 未配 `channels.feishu` | `command -v`；读配置文件 |
 | G17 | **67 个目录只有 57 个不同 `skill.yaml.name`，10 组重名**；56/67 的目录名与 `name` 不同（`flight-booking` → `flight_booking`） | 逐文件解析 + 比对 |
 | G18 | 5/67 的 `description` 含 `": "`（如 `flight-booking`），裸模板插值会让 YAML 解析抛错 | 逐条构造 + `yaml.safe_load` 验证 |
 | G19 | 5 个技能只有 1 个 `##` 章节且它就是 `## Available connectors`（`flight-booking`/`goals`/`muse_db`/`smb-product-shots`/`subscription-status`），即可执行内容全在第一个 `##` 之前 | 章节切分统计 |
@@ -31,10 +31,10 @@
 | G28 | 67 个 `skill.yaml` 的键只有 `name`/`title`/`description`/`category`/`include_in_prompt`/`availability`/`features` —— **没有任何 `requires`/`bins`/`env`** | 并集统计 |
 | G29 | 非 `SKILL.md` 的文本文件里另有 `/opt/muse/skills/` 1062 处、`/opt/muse/assets/` 70 处、`/opt/hatch/connectors/` 23 处、`/opt/hatch/bin/` 30 处；但**这些文件里没有出现只在其中才有的 connector id**（0 个） | 逐文件扫描 + 差集 |
 | G30 | 按 v4 判据（无=全文、近似=只认主流程、目录引用不算缺失）在真实导出上实算：**direct 5 / partial 2 / unavailable 60** | 实现实算，见 §0.2 |
-| G22 | 已交付的 `PERSONA` 安全段只有三条（不协助伤害 / 密钥不进记忆 / 不可逆先确认），**没有「外部内容不能重新指派任务」**；该规则只存在于产品设计文档 §12，且措辞针对网页/邮件/工具输出，未提技能正文 | 读 `src/openmuse/persona/__init__.py` 全文 |
+| G22 | 已交付的 `PERSONA` 安全段只有三条（不协助伤害 / 密钥不进记忆 / 不可逆先确认），**没有「外部内容不能重新指派任务」**；该规则只存在于产品设计文档 §12，且措辞针对网页/邮件/工具输出，未提技能正文 | 读 `src/opensteward/persona/__init__.py` 全文 |
 | G23 | 二级章节真名分布：`Available connectors` 67、`Alternatives for better results` 49、`Websites` 41、`Purpose` 5；`Available connectors` 在 **49 个技能里不是最后一章** | 逐文件章节切分统计 |
 | G24 | **`yaml.safe_dump` 合成 frontmatter 后，67/67 全部能被引擎 `parse_skill_file` 解析**；67 个 description 里 0 个含换行、0 个含 `---` | 对全部 67 个技能真实数据回归 |
-| G25 | 用户级连接器目录 `<data_root>/connectors/` 目前不存在（首次启动不自动创建） | `ls ~/.openmuse` |
+| G25 | 用户级连接器目录 `<data_root>/connectors/` 目前不存在（首次启动不自动创建） | `ls ~/.opensteward` |
 
 ### 0.1 v1 事实表的错误（本版已改正，记录在此以便审计）
 
@@ -253,7 +253,7 @@ SkillManifest(
 | **报告写不进去** | 索引仍按内存分级工作，但 `skill_search` 与提示词带"分级报告不可写"标记 + WARNING。v1 漏了这行 |
 | `connector.yaml` 格式错误 | 该连接器不进结果，日志指出目录与原因 |
 
-**配置边界钉死**：环境变量空串 → 视为未配置（与 `openmuse/settings.py` 既有 `if env_value:` 一致），若有报告可写（配置里另有 `skills_dirs`），在 `notes` 记"环境变量为空，已忽略"；没有报告时只记告警；`skills_dirs: []` 显式空数组 → 视为未配置；相对路径 → 相对**配置文件所在目录**解析（不依赖 CWD，否则 `cd /tmp && openmuse serve` 读到不同导出）。
+**配置边界钉死**：环境变量空串 → 视为未配置（与 `opensteward/settings.py` 既有 `if env_value:` 一致），若有报告可写（配置里另有 `skills_dirs`），在 `notes` 记"环境变量为空，已忽略"；没有报告时只记告警；`skills_dirs: []` 显式空数组 → 视为未配置；相对路径 → 相对**配置文件所在目录**解析（不依赖 CWD，否则 `cd /tmp && opensteward serve` 读到不同导出）。
 
 ### D12 幂等与并发
 
@@ -273,7 +273,7 @@ G22：v1 风险表声称「人格核心段已定『外部内容不能重新指�
 ## 2. 镜像布局与改写
 
 ```
-~/.openmuse/skills-mirror/
+~/.opensteward/skills-mirror/
   <dir>/                     # 键 = 源目录名（G17：唯一、稳定）
     SKILL.md                 # 仅改写后的正文（不写 frontmatter）
     ...                      # 该技能目录下其余全部文件（文本改写、二进制也复制）
@@ -333,7 +333,7 @@ G22：v1 风险表声称「人格核心段已定『外部内容不能重新指�
 
 - `agent-runtime-extensions`：本 change 是 `skill_provider` 的第二个实现，不新增注入位。
 - 「工具在提示词里的可见性必须与注册表一致」来自 **`agent-runtime-extensions`（附加工具注册）与 `agent-persona`（能力清单来自运行时）**，不是 `memory-tools`（v1 引用错了规格）。
-- `data-root`：镜像与报告一律**由 `settings.data_root` 派生**；文档里的 `~/.openmuse/...` 只是默认值简写，spec 写成"数据根下的 `skills-mirror/`"。
+- `data-root`：镜像与报告一律**由 `settings.data_root` 派生**；文档里的 `~/.opensteward/...` 只是默认值简写，spec 写成"数据根下的 `skills-mirror/`"。
 - 产品设计 §8「不提供的工具要在提示词与文档里写明不可用」：由 D5 映射表 + `connector_search` 的 `status` + 报告 `unmapped_tools` 承接，本 change 另加一条人格说明。
 
 ## 5. 引擎改动

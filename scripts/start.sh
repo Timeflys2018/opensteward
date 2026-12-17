@@ -26,5 +26,5 @@ else
   echo "⚠️  Redis: not available (using in-memory sessions)"
 fi
 
-echo "Starting OpenMuse on http://127.0.0.1:8000"
-exec .venv/bin/openmuse serve
+echo "Starting OpenSteward on http://127.0.0.1:8000"
+exec .venv/bin/opensteward serve

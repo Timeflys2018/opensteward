@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from openmuse.app import SkillRuntime, build_extensions
-from openmuse.config import default_agent_settings
+from opensteward.app import SkillRuntime, build_extensions
+from opensteward.config import default_agent_settings
 from zeyi.infra.settings import Settings
 
 # 记忆工具只在 deps.memory_store 存在时注册（P0 已有覆盖），这里只锁本 change 新增的两个。

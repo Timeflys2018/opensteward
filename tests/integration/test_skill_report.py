@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from openmuse.skills.report import build_report, write_report
+from opensteward.skills.report import build_report, write_report
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -120,7 +120,7 @@ class TestDeterminism:
         script.write_text(
             """
 import json, sys
-from openmuse.skills.report import build_report, write_report
+from opensteward.skills.report import build_report, write_report
 
 rows = [
     {"dir": d, "name": "n" + d, "source": "mirror:" + d, "level": "partial",

@@ -2,7 +2,7 @@
 
 日期：2026-12-04
 测量对象：`agent.prompt_budget.system_zone_tokens` 的产品默认值
-人格版本：`src/openmuse/persona/__init__.py` 的 v1（真实人格，非占位文本）
+人格版本：`src/opensteward/persona/__init__.py` 的 v1（真实人格，非占位文本）
 
 ## 结论
 
@@ -77,7 +77,7 @@ tools / l1_snapshot 三段都在场且总量不超预算）。
 | 预算不足先裁附录 | `test_tight_budget_cuts_appendix_first_and_keeps_core_verbatim` |
 | 核心段超出预算 | `test_core_over_budget_stays_whole_and_warns`、`test_all_five_sections_survive_a_tight_budget` |
 | 空人格与仅空白人格被拒绝 | `TestPersonaPartsShape::test_blank_core_is_rejected`、`test_empty_core_is_rejected` |
-| 清单与实现一致 | `tests/unit/test_openmuse_injection.py::TestToolSurfaceConsistency::test_every_registered_tool_reaches_the_prompt` |
+| 清单与实现一致 | `tests/unit/test_opensteward_injection.py::TestToolSurfaceConsistency::test_every_registered_tool_reaches_the_prompt` |
 | 人格不重复列能力 | `test_core_and_appendix_have_no_capability_inventory` |
 | 未实现的能力不出现 | `test_persona_names_no_unimplemented_capability` |
 | 无第三方归属声明 | `TestPersonaAttributionAndHonesty::test_final_prompt_has_no_third_party_attribution` |

@@ -1,5 +1,5 @@
 /*
- * OpenMuse Service Worker —— 只做两件事：让应用可安装、让离线打开不白屏。
+ * OpenSteward Service Worker —— 只做两件事：让应用可安装、让离线打开不白屏。
  *
  * 刻意**不预缓存 `index.html`**：入口文档决定加载哪个带哈希的 bundle，服务端给它
  * `no-cache`（见 src/zeyi/channels/web/spa.py）。若在这里缓存一份，部署后用户会长期
@@ -11,7 +11,7 @@
  *   - /api、/v1、WebSocket：完全不碰
  */
 
-const CACHE = 'openmuse-v1';
+const CACHE = 'opensteward-v1';
 const PRECACHE = [
   '/manifest.webmanifest',
   '/icon-192.png',
@@ -24,7 +24,7 @@ const PRECACHE = [
 const OFFLINE_HTML = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>离线 · OpenMuse</title>
+<title>离线 · OpenSteward</title>
 <style>
   html,body{height:100%;margin:0}
   body{display:grid;place-items:center;background:#0a0a0b;color:#e4e4e7;
@@ -36,8 +36,8 @@ const OFFLINE_HTML = `<!doctype html>
          padding:.7rem 1.2rem;font-size:1rem;cursor:pointer}
 </style></head>
 <body><main>
-  <h1>现在连不上 OpenMuse</h1>
-  <p>你的对话与记忆都在本地服务上，网络恢复后会自动同步。请确认 OpenMuse 正在运行。</p>
+  <h1>现在连不上 OpenSteward</h1>
+  <p>你的对话与记忆都在本地服务上，网络恢复后会自动同步。请确认 OpenSteward 正在运行。</p>
   <button onclick="location.reload()">重试</button>
 </main></body></html>`;
 

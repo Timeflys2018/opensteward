@@ -1,5 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, MessageSquare, PanelLeftClose, Pencil, Trash2 } from 'lucide-react'
+import type { ReactNode } from 'react'
+import {
+  Activity,
+  FolderOpen,
+  LogOut,
+  Moon,
+  MessageSquare,
+  PanelLeftClose,
+  Pencil,
+  Plus,
+  Settings,
+  Sun,
+  Trash2,
+} from 'lucide-react'
 import clsx from 'clsx'
 import type { Conversation } from '../types'
 import { SidebarRowSkeleton } from './Skeleton'
@@ -14,9 +27,52 @@ interface Props {
   collapsed: boolean
   onToggle: () => void
   isCreatingSession?: boolean
+  /** 身份区的用户名；未登录时为空，此时不显示身份区。 */
+  userId?: string | null
+  agentLabel: string
+  agentEmoji: string
+  theme: 'dark' | 'light'
+  onOpenLibrary: () => void
+  onOpenSettings: () => void
+  /** 点身份区与底部状态图标都进状态面板，前者落在 Identity 分栏。 */
+  onOpenStatus: () => void
+  onOpenIdentity: () => void
+  onToggleTheme: () => void
+  onLogout: () => void
 }
 
 type TimeGroup = 'Today' | 'Last 7 days' | 'Earlier'
+
+function MenuButton({
+  icon,
+  label,
+  onClick,
+  collapsed,
+  className,
+}: {
+  icon: ReactNode
+  label: string
+  onClick: () => void
+  collapsed: boolean
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={clsx(
+        'rounded-md text-[var(--c-text-secondary)] hover:bg-[var(--c-surface)]',
+        'hover:text-[var(--c-text)] transition-colors cursor-pointer',
+        collapsed ? 'p-2' : 'p-1.5',
+        className,
+      )}
+    >
+      {icon}
+    </button>
+  )
+}
 
 function getTimeGroup(ts: number): TimeGroup {
   const startOfToday = new Date()
@@ -131,7 +187,7 @@ function ConversationRow({ conv, active, collapsed, onSelect, onRename, onDelete
       <button
         type="button"
         onClick={onSelect}
-        className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-sm cursor-pointer"
+        className="w-full flex items-center gap-2.5 px-2 py-2 text-left text-sm cursor-pointer"
       >
         <MessageSquare size={14} className="shrink-0" />
         {!collapsed && (
@@ -180,6 +236,16 @@ export default function SessionSidebar({
   collapsed,
   onToggle,
   isCreatingSession,
+  userId,
+  agentLabel,
+  agentEmoji,
+  theme,
+  onOpenLibrary,
+  onOpenSettings,
+  onOpenStatus,
+  onOpenIdentity,
+  onToggleTheme,
+  onLogout,
 }: Props) {
   const grouped = useMemo(() => groupAndSort(conversations), [conversations])
 
@@ -192,18 +258,49 @@ export default function SessionSidebar({
           : 'absolute inset-y-0 left-0 z-20 w-64 shadow-xl md:relative md:z-auto md:shadow-none',
       )}
     >
-      <div className="flex items-center justify-between h-13 px-3 border-b border-[var(--c-border)] shrink-0">
-        {!collapsed && (
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--c-text-secondary)]">
-            Sessions
-          </span>
+      {/* 身份区放在会话列顶部（Muse 的形态）：它是「我是谁」，跟下面的会话列表无关。 */}
+      <div
+        className={clsx(
+          'flex items-center gap-2 border-b border-[var(--c-border)] shrink-0 h-13',
+          collapsed ? 'justify-center px-1' : 'px-2',
         )}
+      >
         <button
-          onClick={onToggle}
-          className="p-1.5 rounded-md hover:bg-[var(--c-surface)] text-[var(--c-text-secondary)] cursor-pointer"
+          type="button"
+          onClick={onOpenIdentity}
+          disabled={!userId}
+          title={userId ? `身份：${userId}` : '未登录'}
+          aria-label="打开身份设置"
+          className={clsx(
+            'flex items-center gap-2 rounded-lg p-1 min-w-0 cursor-pointer',
+            'hover:bg-[var(--c-surface)] disabled:cursor-default disabled:hover:bg-transparent',
+          )}
         >
-          <PanelLeftClose size={16} className={clsx(collapsed && 'rotate-180')} />
+          <span
+            aria-hidden="true"
+            className="flex items-center justify-center w-7 h-7 rounded-full shrink-0
+                       bg-[var(--c-surface)] border border-[var(--c-border)] text-xs"
+          >
+            {userId ? userId.slice(0, 1).toUpperCase() : agentEmoji}
+          </span>
+          {!collapsed && (
+            <span className="min-w-0 text-left leading-tight">
+              <span className="block text-xs font-medium truncate">{agentLabel}</span>
+              <span className="block text-[10px] text-[var(--c-text-secondary)] truncate">
+                {userId ?? '未登录'}
+              </span>
+            </span>
+          )}
         </button>
+        {!collapsed && (
+          <button
+            onClick={onToggle}
+            aria-label="收起会话列"
+            className="ml-auto p-1.5 rounded-md hover:bg-[var(--c-surface)] text-[var(--c-text-secondary)] cursor-pointer shrink-0"
+          >
+            <PanelLeftClose size={16} />
+          </button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto py-2 px-2">
@@ -211,7 +308,7 @@ export default function SessionSidebar({
         {grouped.map(({ group, items }) => (
           <div key={group} className="mb-3">
             {!collapsed && (
-              <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--c-text-secondary)]/60">
+              <div className="px-4 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--c-text-secondary)]/60">
                 {group}
               </div>
             )}
@@ -238,12 +335,37 @@ export default function SessionSidebar({
           className={clsx(
             'flex items-center gap-2 rounded-lg text-sm font-medium transition-colors cursor-pointer',
             'text-[var(--c-text-secondary)] hover:text-[var(--c-text)] hover:bg-[var(--c-surface)]',
-            collapsed ? 'p-2 justify-center w-full' : 'px-2.5 py-2 w-full',
+            collapsed ? 'p-2 justify-center w-full' : 'px-2 py-2 w-full',
           )}
         >
           <Plus size={16} />
           {!collapsed && <span>New session</span>}
         </button>
+
+        {/* 跟会话无关的操作归到一处：它们不属于任何一条会话，放在列表底部才对。 */}
+        <div
+          className={clsx(
+            'mt-2 pt-2 border-t border-[var(--c-border)]',
+            collapsed ? 'flex flex-col items-center gap-0.5' : 'flex items-center gap-0.5',
+          )}
+        >
+          <MenuButton icon={<FolderOpen size={15} />} label="Library" onClick={onOpenLibrary} collapsed={collapsed} />
+          <MenuButton icon={<Settings size={15} />} label="设置" onClick={onOpenSettings} collapsed={collapsed} />
+          <MenuButton icon={<Activity size={15} />} label="状态" onClick={onOpenStatus} collapsed={collapsed} />
+          <MenuButton
+            icon={theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            label={theme === 'dark' ? '浅色' : '深色'}
+            onClick={onToggleTheme}
+            collapsed={collapsed}
+          />
+          <MenuButton
+            icon={<LogOut size={15} />}
+            label="登出"
+            onClick={onLogout}
+            collapsed={collapsed}
+            className={collapsed ? '' : 'ml-auto'}
+          />
+        </div>
       </div>
     </aside>
   )

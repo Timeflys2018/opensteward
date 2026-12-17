@@ -2,7 +2,7 @@
 
 ## 1. 文件模型（安全优先）
 
-- [ ] 1.1 `src/openmuse/library/store.py`：集合登记表（id/目录/标题/说明）与
+- [ ] 1.1 `src/opensteward/library/store.py`：集合登记表（id/目录/标题/说明）与
       `resolve_entry(collection, relative)`——`resolve()` 后 `is_relative_to()` 判定。
 - [ ] 1.2 `list_entries(collection, relative)`：类型/大小/mtime/相对路径，过滤逃逸的符号链接，
       500 项上限 + `truncated`。
@@ -11,7 +11,7 @@
 
 ## 2. 接口
 
-- [ ] 2.1 `src/openmuse/status/library_routes.py`：`GET /api/library/collections`、
+- [ ] 2.1 `src/opensteward/status/library_routes.py`：`GET /api/library/collections`、
       `GET /api/library/{cid}`（列目录）、`GET /api/library/{cid}/preview`、
       `GET /api/library/{cid}/download`。
 - [ ] 2.2 挂到 `_assemble()` 的路由表（SPA 挂载之前，复用 `_unshadow_spa`）。

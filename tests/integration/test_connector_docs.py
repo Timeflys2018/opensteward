@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from openmuse.connectors.registry import load_connectors
+from opensteward.connectors.registry import load_connectors
 
-CONNECTORS_ROOT = Path(__file__).resolve().parents[2] / "src" / "openmuse" / "connectors"
+CONNECTORS_ROOT = Path(__file__).resolve().parents[2] / "src" / "opensteward" / "connectors"
 
 
 def _specs():
@@ -28,16 +28,16 @@ def _specs():
 
 def test_every_cli_prefix_resolves_in_process() -> None:
     """`cli` 声明的前缀必须真能调到，否则模型会拿到一个必然失败的命令。"""
-    from openmuse.app import build_parser
+    from opensteward.app import build_parser
 
     known = set(build_parser()._subparsers._group_actions[0].choices)  # type: ignore[attr-defined]
     for spec in _specs().values():
         if not spec.cli:
             continue
         first = spec.cli.split()[0]
-        if first == "openmuse":
+        if first == "opensteward":
             sub = spec.cli.split()[1]
-            assert sub in known, f"{spec.id} 声明了 openmuse {sub}，但入口里没有这个子命令"
+            assert sub in known, f"{spec.id} 声明了 opensteward {sub}，但入口里没有这个子命令"
         else:
             assert shutil.which(first) is not None or first in {
                 "mico"

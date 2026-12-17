@@ -1,4 +1,4 @@
-# OpenMuse P4 报告：主动记忆
+# OpenSteward P4 报告：主动记忆
 
 - 变更：`openspec/changes/archive/2026-12-06-p4-proactive/`（已归档；生效规格见 `openspec/specs/proactive-memory/`）
 - 日期：2026-12-06
@@ -43,17 +43,17 @@
 
 | 文件 | 条数 | 覆盖 |
 |---|---|---|
-| `test_openmuse_fact_extractor.py` | 7 | 只喂用户消息、空数组零写入、非法 JSON 零写入、字段不全丢弃、owner 键写入、去重 |
-| `test_openmuse_proactive_state.py` | 7 | 水位往返/按会话隔离/只前进、增量只取新用户消息、辅助消息排除 |
-| `test_openmuse_proactive_loop.py` | 5 | 关闭零调用、逐会话处理、单个失败不连带、可取消、可唤醒 |
-| `test_openmuse_memory_forget.py` | 8 | 按内容删/多命中不猜/没命中明说/短 ID/索引为空但表里有 |
+| `test_opensteward_fact_extractor.py` | 7 | 只喂用户消息、空数组零写入、非法 JSON 零写入、字段不全丢弃、owner 键写入、去重 |
+| `test_opensteward_proactive_state.py` | 7 | 水位往返/按会话隔离/只前进、增量只取新用户消息、辅助消息排除 |
+| `test_opensteward_proactive_loop.py` | 5 | 关闭零调用、逐会话处理、单个失败不连带、可取消、可唤醒 |
+| `test_opensteward_memory_forget.py` | 8 | 按内容删/多命中不猜/没命中明说/短 ID/索引为空但表里有 |
 
 全量：**3631 passed / 10 failed（既有）/ 34 skipped**，与基线双向差集为空；
-`mypy src/openmuse` 37 文件 0 error；`ruff` 干净。
+`mypy src/opensteward` 37 文件 0 error；`ruff` 干净。
 
 ### 4.2 真机留证
 
-`/tmp/openmuse-cdp-p1/p4_{tell,recall,forget,after}.txt`。抽取结果（`facts` 表）：
+`/tmp/opensteward-cdp-p1/p4_{tell,recall,forget,after}.txt`。抽取结果（`facts` 表）：
 
 ```
 用户不吃辣。                                    ← web:admin:cdp-p4_tell
@@ -76,10 +76,10 @@
 ## 6. 复现命令
 
 ```bash
-.venv/bin/python -m pytest tests/unit/test_openmuse_fact_extractor.py \
-  tests/unit/test_openmuse_proactive_state.py tests/unit/test_openmuse_proactive_loop.py \
-  tests/unit/test_openmuse_memory_forget.py -q
+.venv/bin/python -m pytest tests/unit/test_opensteward_fact_extractor.py \
+  tests/unit/test_opensteward_proactive_state.py tests/unit/test_opensteward_proactive_loop.py \
+  tests/unit/test_opensteward_memory_forget.py -q
 
 # 配置里把间隔调短便于观察
-# ~/.openmuse/openmuse.json → "proactive_memory": {"interval_seconds": 20, "min_messages": 1}
+# ~/.opensteward/opensteward.json → "proactive_memory": {"interval_seconds": 20, "min_messages": 1}
 ```

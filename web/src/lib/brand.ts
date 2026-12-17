@@ -9,8 +9,8 @@
  */
 
 export const BRAND = {
-  appName: 'OpenMuse',
-  agentLabel: 'OpenMuse',
+  appName: 'OpenSteward',
+  agentLabel: 'OpenSteward',
   agentEmoji: '🐾',
 } as const
 
@@ -18,7 +18,7 @@ export const STORAGE_KEYS = {
   theme: 'zeyi-theme',
   permissionTier: 'zeyi-permission-tier',
   /** 新增键，没有存量包袱，用产品名。放 sessionStorage：随标签页消失，不长期留在磁盘。 */
-  authToken: 'openmuse-auth-token',
-  authUserId: 'openmuse-auth-user',
+  authToken: 'opensteward-auth-token',
+  authUserId: 'opensteward-auth-user',
 } as const
 

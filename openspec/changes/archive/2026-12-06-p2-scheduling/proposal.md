@@ -2,7 +2,7 @@
 
 ## Why
 
-P0/P1 交付后，OpenMuse 能对话、能记住人、能用外部技能与连接器——但它只在**用户说话时**存在。
+P0/P1 交付后，OpenSteward 能对话、能记住人、能用外部技能与连接器——但它只在**用户说话时**存在。
 产品的核心承诺之一是"能定时替你盯事"：关掉页面、过一段时间回来看，结果已经在那儿。今天做不到：
 
 1. **没有任何定时能力**。引擎里搜不到 cron/scheduler 实现，工具面里也没有 `cron_*`；67 个外部技能里有 18 个依赖 `cron.*`，它们今天是不可用级别。
@@ -12,7 +12,7 @@ P0/P1 交付后，OpenMuse 能对话、能记住人、能用外部技能与连�
 
 ## What Changes
 
-- **新增持久化调度**（`~/.openmuse/openmuse.db`，SQLite WAL，单独库、不动引擎的会话库与记忆库）：
+- **新增持久化调度**（`~/.opensteward/opensteward.db`，SQLite WAL，单独库、不动引擎的会话库与记忆库）：
   - `cron_jobs`：任务正文、稳定 ID、调度表达式（`every`/`daily`/`once` 三种）、时区、状态、**预授权清单**、**投递目标**、下次到期时间。
   - `cron_runs`：每次运行一行（开始/结束、状态、结论摘要、错误）。**运行历史才是真相**，用户问"7 点那个检查跑了吗"按它回答。
   - `notifications`：已投递的通知（会话 ID + 消息），先落库再推送。
@@ -25,5 +25,5 @@ P0/P1 交付后，OpenMuse 能对话、能记住人、能用外部技能与连�
 ## Impact
 
 - 受影响规格：新增 `scheduling` 与 `notifications`。
-- 受影响代码：`src/openmuse/scheduling/`（新增：存储、调度循环、执行器、审批钩子）、`src/openmuse/tools/cron_*.py`（新增 10 个）、`src/openmuse/app.py`（装配与生命周期）、`src/zeyi/channels/web/`（新增 `chat.notify` 事件与推送入口——引擎改动，登记 E 表）、前端（消息样式与未读）。
+- 受影响代码：`src/opensteward/scheduling/`（新增：存储、调度循环、执行器、审批钩子）、`src/opensteward/tools/cron_*.py`（新增 10 个）、`src/opensteward/app.py`（装配与生命周期）、`src/zeyi/channels/web/`（新增 `chat.notify` 事件与推送入口——引擎改动，登记 E 表）、前端（消息样式与未读）。
 - 不受影响：P0/P1 的注入面、记忆作用域、技能分级与连接器登记。技能分级会因为 `cron_*` 落地而**自动**把 18 个技能从不可用翻过来（D4 的"实际级别跟注册表走"）。

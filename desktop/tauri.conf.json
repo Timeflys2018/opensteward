@@ -1,18 +1,19 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OpenMuse",
+  "productName": "OpenSteward",
   "version": "0.1.0",
-  "identifier": "ai.openmuse.desktop",
+  "identifier": "ai.opensteward.desktop",
   "build": {
     "frontendDist": "../web/dist"
   },
   "app": {
     "windows": [
       {
-        "title": "OpenMuse",
+        "title": "OpenSteward",
         "width": 1180,
         "height": 800,
         "resizable": true,
+        "create": false,
         "url": "http://127.0.0.1:8000"
       }
     ],
@@ -24,6 +25,6 @@
     "active": true,
     "targets": "all",
     "icon": ["icons/icon.png"],
-    "resources": ["bin/openmuse"]
+    "resources": ["bin/opensteward"]
   }
 }

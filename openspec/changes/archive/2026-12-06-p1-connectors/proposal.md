@@ -11,13 +11,13 @@ P1 技能目录交付后，模型能读到 67 个技能、能搜索它们、能�
 
 ## What Changes
 
-- **新增 `openmuse feishu` 子命令**（`send` / `read` / `probe`），复用引擎的 `FeishuClient`，让模型经 `bash` 就能主动发消息、读群最近消息、探测机器人身份。缺凭据时以明确文案与退出码 2 失败，并点名 `channels.feishu.appId`/`appSecret`，不假装成功。
-- **`connector.yaml` 增加 `cli` 字段**（要调用的命令前缀），`connector_search` 把它返回给模型，并在报告里带上。三份登记目录分别填 `openmuse feishu`、`mico`、`gmail`（未实现则留空）。
-- **重写三份 `CONNECTOR.md`，以实测命令为准**：mico 补齐 26 个子命令并按真实分组组织；飞书写清 `openmuse feishu` 的每条用法与"发出不可撤回"的注意事项；gmail 保持"未实现"，但补上"如何确认它没实现"。
+- **新增 `opensteward feishu` 子命令**（`send` / `read` / `probe`），复用引擎的 `FeishuClient`，让模型经 `bash` 就能主动发消息、读群最近消息、探测机器人身份。缺凭据时以明确文案与退出码 2 失败，并点名 `channels.feishu.appId`/`appSecret`，不假装成功。
+- **`connector.yaml` 增加 `cli` 字段**（要调用的命令前缀），`connector_search` 把它返回给模型，并在报告里带上。三份登记目录分别填 `opensteward feishu`、`mico`、`gmail`（未实现则留空）。
+- **重写三份 `CONNECTOR.md`，以实测命令为准**：mico 补齐 26 个子命令并按真实分组组织；飞书写清 `opensteward feishu` 的每条用法与"发出不可撤回"的注意事项；gmail 保持"未实现"，但补上"如何确认它没实现"。
 - **本机不具备飞书凭据**，因此飞书的"真机收发"无法在本轮验证。交付的标准改为：CLI 行为有单测（假客户端）+ **缺凭据路径真机可复现**（贴真实输出）+ mico 走一次**真实调用**（`mico auth status`、`mico wiki` 只读查询）。等 owner 配上 appId/appSecret 后按报告里的命令复验一次即可。
 
 ## Impact
 
 - 受影响规格：`connector-registry`（新增 `cli` 字段与"模型如何知道怎么调用"的要求）、`skill-catalog`（连接器文档与判级的联动说明）。
-- 受影响代码：`src/openmuse/connectors/feishu/cli.py`（新增）、`src/openmuse/connectors/registry.py`（`cli` 字段）、`src/openmuse/tools/connector_search.py`（返回 `cli`）、`src/openmuse/app.py`（子命令挂载）、三份 `CONNECTOR.md` 与 `connector.yaml`。
+- 受影响代码：`src/opensteward/connectors/feishu/cli.py`（新增）、`src/opensteward/connectors/registry.py`（`cli` 字段）、`src/opensteward/tools/connector_search.py`（返回 `cli`）、`src/opensteward/app.py`（子命令挂载）、三份 `CONNECTOR.md` 与 `connector.yaml`。
 - 不受影响：`src/zeyi/` 零改动（AGENTS.md E 表不动）；gmail 实现推迟到 P4（设计 §20 第 4 问）。

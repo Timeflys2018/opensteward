@@ -51,10 +51,10 @@ P2 交付了定时任务，P3 交付了浏览器，P4 交付了主动记忆。�
 
 - 受影响规格：新增 `status-panel`。
   `web/src/hooks/useStatus.ts`。
-- 新增代码：`src/openmuse/status/{store,audit_sink,routes}.py`、`web/src/components/StatusPanel/*`、
+- 新增代码：`src/opensteward/status/{store,audit_sink,routes}.py`、`web/src/components/StatusPanel/*`、
   `web/src/hooks/useStatus.ts`。
-- 改动代码：`src/openmuse/app.py`（装配、路由顺序、图标栏钩子）、`src/openmuse/scheduling/approval.py`
-  与 `runner.py`（结构化拒绝）、`src/openmuse/scheduling/schedule.py` 与 `src/openmuse/tools/cron.py`
+- 改动代码：`src/opensteward/app.py`（装配、路由顺序、图标栏钩子）、`src/opensteward/scheduling/approval.py`
+  与 `runner.py`（结构化拒绝）、`src/opensteward/scheduling/schedule.py` 与 `src/opensteward/tools/cron.py`
   （共享恢复计算并修过期一次性任务）、`web/src/pages/Chat.tsx`、`web/src/stores/ui.ts`。
 - **引擎改动：一处（E13）。** 判定的数据源是既有审计日志，落库在产品层完成——这部分不改引擎。
   但为了让"路由顺序"这条测试不去动真实的 `web/dist`，给引擎加一个模块级 `spa_dist_dir()` 缝

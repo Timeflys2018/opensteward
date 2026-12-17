@@ -3,7 +3,7 @@
 ## A. 这一块要解决的问题
 
 用户在 P1 拿到的连接器是"一个 CLI 加一份说明"，**没有任何办法配置**。要接飞书只能手改
-`~/.openmuse/openmuse.json` 里三行 JSON——这是运维形态，不是产品形态。
+`~/.opensteward/opensteward.json` 里三行 JSON——这是运维形态，不是产品形态。
 
 判断标准：**用户能不能在界面里填完、看到"现在可用"，而不是"保存成功"。**
 
@@ -11,7 +11,7 @@
 
 | 层 | 内容 | 落点 | 为什么 |
 |---|---|---|---|
-| 配置 | 可公开的标识与开关（`appId`、`enabled`） | `openmuse.json` | 会被复制、会被贴进 issue，公开值留在这里没问题 |
+| 配置 | 可公开的标识与开关（`appId`、`enabled`） | `opensteward.json` | 会被复制、会被贴进 issue，公开值留在这里没问题 |
 | 密钥 | `appSecret` 一类 | `<数据根>/secrets/<id>-<字段>`（0600）+ 配置里只留 `{file:...}` | 见 D2 |
 | 权限 | 允不允许后台用它 | 已有的任务级预授权 | 与本 change 无关 |
 
@@ -24,12 +24,12 @@ D1 **不做"配置中心"，只做写回。** 引擎在启动时读一次配置�
 
 ## C. 密钥为什么必须分家
 
-`openmuse.json` 是一份会被复制的文件。把 `appSecret` 写进去，泄露是时间问题。
+`opensteward.json` 是一份会被复制的文件。把 `appSecret` 写进去，泄露是时间问题。
 我们在 `credentials/web.json` 上已经做对了（0600、`repr=False`），这里沿用同一条规矩。
 
 D2 **一个密钥一个文件，不共用一份 JSON。**
 现有解析器已支持 `{file:path}`（读整文件、去首尾空白），所以配置里写
-`"appSecret": "{file:~/.openmuse/secrets/feishu-appSecret}"` 即可，不需要新的解析逻辑。
+`"appSecret": "{file:~/.opensteward/secrets/feishu-appSecret}"` 即可，不需要新的解析逻辑。
 落点固定由 `<连接器 id>-<配置路径末段>` 拼出（`config_write._secret_name`），
 **不通过 `connector.yaml` 声明**——让 yaml 决定写哪个文件，等于给一份用户可写的
 配置文件开了往数据根外写文件的权限。共用一份 JSON 的话，任一密钥写回都要重写全部，
@@ -67,7 +67,7 @@ D7 **把"主动发送"与"入站接收"拆成两条能力，各自带依赖。**
 这样"主动发送可用、入站接收不可用"能被如实表达，而不是二选一。
 
 D8 **`enabled` 不进 `required_config`。** 放进去会把主动发送一起判死——
-`openmuse feishu send` 自己用凭据建客户端，不看 `enabled`。
+`opensteward feishu send` 自己用凭据建客户端，不看 `enabled`。
 
 ## F. 界面
 

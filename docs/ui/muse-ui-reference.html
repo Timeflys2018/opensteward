@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Muse 界面结构参考 · OpenMuse</title>
+<title>Muse 界面结构参考 · OpenSteward</title>
 <style>
 :root {
   --bg: #fcfcfc;
@@ -149,7 +149,7 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 64px; font-size: 13p
       <li><a href="#platforms"><span class="n">6.</span>平台差异</a></li>
       <li><a href="#delivery"><span class="n">7.</span>通知与审批的送达</a></li>
       <li><a href="#connectors"><span class="n">8.</span>连接器配置落在哪</a></li>
-      <li><a href="#gap"><span class="n">9.</span>与 OpenMuse 的对照</a></li>
+      <li><a href="#gap"><span class="n">9.</span>与 OpenSteward 的对照</a></li>
     </ol>
   </nav>
 
@@ -664,7 +664,7 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 64px; font-size: 13p
     <ul>
       <li><strong>没有设置界面。</strong>前端只有 Login 和 Chat 两个页面，没有任何 Settings 入口。</li>
       <li><strong><code>/api/settings</code> 是只读的</strong>，只回三个字段：默认权限档、审批超时、需审批的工具清单。没有任何写接口。</li>
-      <li><strong>配置只能手改文件。</strong><code>~/.openmuse/openmuse.json</code> 在启动时读一次。飞书要三项：<code>enabled</code>、<code>appId</code>、<code>appSecret</code>。</li>
+      <li><strong>配置只能手改文件。</strong><code>~/.opensteward/opensteward.json</code> 在启动时读一次。飞书要三项：<code>enabled</code>、<code>appId</code>、<code>appSecret</code>。</li>
     </ul>
 
     <p>也就是说，今天「用户自行配置」实际上等于「用户会用编辑器改 JSON」。这不是产品形态，是运维形态。</p>
@@ -681,19 +681,19 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 64px; font-size: 13p
         <tbody>
           <tr>
             <td>目录</td>
-            <td>包内 <code>src/openmuse/connectors/</code>；用户自加的在 <code>~/.openmuse/connectors/&lt;id&gt;/</code></td>
+            <td>包内 <code>src/opensteward/connectors/</code>；用户自加的在 <code>~/.opensteward/connectors/&lt;id&gt;/</code></td>
             <td><span class="tag yes">已有</span> 用户目录覆盖同名内置项</td>
             <td>不用新增机制，只是没有界面去编辑它</td>
           </tr>
           <tr>
             <td>配置（非敏感）</td>
-            <td><code>~/.openmuse/openmuse.json</code> 的 <code>channels.feishu.enabled</code> 一类</td>
+            <td><code>~/.opensteward/opensteward.json</code> 的 <code>channels.feishu.enabled</code> 一类</td>
             <td><span class="tag yes">可读</span> <span class="tag">不可写</span></td>
             <td>加一个配置写回：原子写、保留未知键、写前用现有模型校验</td>
           </tr>
           <tr>
             <td>凭据（密钥）</td>
-            <td>新建 <code>~/.openmuse/secrets.json</code>，权限 0600，与 <code>credentials/web.json</code> 同规格</td>
+            <td>新建 <code>~/.opensteward/secrets.json</code>，权限 0600，与 <code>credentials/web.json</code> 同规格</td>
             <td><span class="tag">不存在</span></td>
             <td>配置里只写引用；现有的 <code>{env:VAR}</code> 与 <code>{file:path}</code> 解析已经够用</td>
           </tr>
@@ -708,14 +708,14 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 64px; font-size: 13p
     </div>
 
     <h3>为什么密钥必须与配置分家</h3>
-    <p><code>openmuse.json</code> 是一份会被复制的文件：贴进 issue、发给同事、丢进备份。把 <code>appSecret</code> 写在里面，泄露是时间问题，不是概率问题。我们已经在 <code>credentials/web.json</code> 上做对了这件事——0600，且 admin 口令的 <code>repr=False</code> 让它不会进日志。连接器凭据应该沿用同一条规矩。</p>
+    <p><code>opensteward.json</code> 是一份会被复制的文件：贴进 issue、发给同事、丢进备份。把 <code>appSecret</code> 写在里面，泄露是时间问题，不是概率问题。我们已经在 <code>credentials/web.json</code> 上做对了这件事——0600，且 admin 口令的 <code>repr=False</code> 让它不会进日志。连接器凭据应该沿用同一条规矩。</p>
     <p>现有解析器已经支持两种间接写法，够用：</p>
     <pre><code>{
   "channels": {
     "feishu": {
       "enabled": true,
       "appId": "cli_xxxxxxxx",
-      "appSecret": "{file:~/.openmuse/secrets/feishu-app-secret}"
+      "appSecret": "{file:~/.opensteward/secrets/feishu-app-secret}"
     }
   }
 }</code></pre>
@@ -743,16 +743,16 @@ config:
     label: App Secret
     secret_store: feishu-app-secret
     help: 只写入 secrets.json，不回显</code></pre>
-    <p>面板读 <code>connector.yaml</code> 画表单，保存时把 <code>kind: secret</code> 的写进 <code>secrets.json</code>、其余写回 <code>openmuse.json</code>，然后<strong>立即重跑 <code>probe()</code></strong> 把结果给用户看。不是「保存成功」，而是「现在可用」或「还缺什么」。这样加一个新连接器只需要写一个目录，不需要改前端。</p>
+    <p>面板读 <code>connector.yaml</code> 画表单，保存时把 <code>kind: secret</code> 的写进 <code>secrets.json</code>、其余写回 <code>opensteward.json</code>，然后<strong>立即重跑 <code>probe()</code></strong> 把结果给用户看。不是「保存成功」，而是「现在可用」或「还缺什么」。这样加一个新连接器只需要写一个目录，不需要改前端。</p>
 
     <h3>一处现成的不一致</h3>
     <p>飞书的 <code>connector.yaml</code> 把能力写成「读群消息」「审批卡片」，这两件都是<strong>入站</strong>的，需要 <code>channels.feishu.enabled: true</code> 才会启动通道。但 <code>required_config</code> 只列了 <code>appId</code> 与 <code>appSecret</code>，而 <code>probe()</code> 只按这两项判可用。</p>
-    <p>结果：填了凭据、没开 <code>enabled</code>，连接器显示可用，飞书实际收不到消息。主动发送（<code>openmuse feishu send</code>）不受影响，因为它自己用凭据建客户端、不看 <code>enabled</code>。</p>
+    <p>结果：填了凭据、没开 <code>enabled</code>，连接器显示可用，飞书实际收不到消息。主动发送（<code>opensteward feishu send</code>）不受影响，因为它自己用凭据建客户端、不看 <code>enabled</code>。</p>
     <p>修法有两种：把 <code>channels.feishu.enabled</code> 加进 <code>required_config</code>，判得更严但会把主动发送一起判死；或者把能力拆成「主动发送」与「入站接收」两条，分别判可用。后者更诚实。</p>
   </section>
 
   <section id="gap">
-    <h2>9. 与 OpenMuse 的对照</h2>
+    <h2>9. 与 OpenSteward 的对照</h2>
     <p>我们现在的界面是一个纯聊天 SPA：会话列表、会话区、命令面板、审批卡、执行轨迹、主题切换。下面按 Muse 的每一块列差距，作为后续排期的依据。</p>
 
     <div class="tablewrap">
@@ -859,7 +859,7 @@ config:
 </div>
 
 <footer>
-  <div class="wrap">依据 Muse 导出文档整理（导出时间 2026-12-03 至 2026-12-04）。文档只描述 Muse 团队自己维护、可供脚本读取的那部分界面；未列出的行不代表不存在，只表示它不是文档能担保的事实。第 8、9 两节关于 OpenMuse 的判断来自本仓库代码与实测。</div>
+  <div class="wrap">依据 Muse 导出文档整理（导出时间 2026-12-03 至 2026-12-04）。文档只描述 Muse 团队自己维护、可供脚本读取的那部分界面；未列出的行不代表不存在，只表示它不是文档能担保的事实。第 8、9 两节关于 OpenSteward 的判断来自本仓库代码与实测。</div>
 </footer>
 
 <script>

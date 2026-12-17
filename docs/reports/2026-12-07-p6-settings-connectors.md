@@ -4,7 +4,7 @@
 
 ## 一句话
 
-P1 交付的连接器只能手改 `~/.openmuse/openmuse.json` 才能用——那是运维形态。P6 把它变成
+P1 交付的连接器只能手改 `~/.opensteward/opensteward.json` 才能用——那是运维形态。P6 把它变成
 能填的表单，并且**保存后告诉你"现在能不能用"，而不是"保存成功"**。
 
 ## 为什么"保存成功"是个陷阱
@@ -53,7 +53,7 @@ capabilities:
 
 这是本次最坏的一个假绿，也是复验第二轮才发现的：保存密钥后配置里是
 `{file:...}`，而**只有连接器判定那一层**（`connector_config.flat_config`）会解析它。
-引擎与 `openmuse feishu` 直接把字面引用串当 app secret 去换令牌。
+引擎与 `opensteward feishu` 直接把字面引用串当 app secret 去换令牌。
 
 后果正是本变更立项要消灭的那一类：界面与 `connector_search` 都说"可用"，实际一条
 消息也发不出去。修法给装载路径补一层解析（`_resolve_channel_secrets`），**解析失败
@@ -80,8 +80,8 @@ INFO:     Application startup complete.
 
 ## 密钥与主配置分家
 
-`openmuse.json` 是会被复制、会被贴进 issue 的文件。`appSecret` 落
-`~/.openmuse/secrets/<连接器id>-<字段名>`（0600），主配置只留 `{file:...}` 引用。
+`opensteward.json` 是会被复制、会被贴进 issue 的文件。`appSecret` 落
+`~/.opensteward/secrets/<连接器id>-<字段名>`（0600），主配置只留 `{file:...}` 引用。
 
 两条实施细节：
 
@@ -150,7 +150,7 @@ pytest tests/unit tests/integration -m "not e2e"
   → 10 failed / 3779 passed / 34 skipped
   → 与基线双向差集为空（10 条既有失败：6 条缺 python-docx、4 条读宿主 ~/.agents/skills）
 
-mypy src/openmuse          → 45 文件 0 error
+mypy src/opensteward          → 45 文件 0 error
 ruff check <改动文件>       → 干净（src/zeyi/app.py 余下的 E402/I001 纯净检出同样存在，属既有）
 openspec validate --all --strict → 17 passed / 0 failed
 npx tsc --noEmit && npm run build → 通过
@@ -171,10 +171,10 @@ npx tsc --noEmit && npm run build → 通过
 - **飞书真机收发未验证**（本机无真实 appId/appSecret）。可用性判定与能力分级已用真实
   接口验证到"缺什么"，但"填对之后真能收发"需要真实凭据。复验命令：
   ```bash
-  openmuse feishu probe      # 应输出 bot 身份
-  openmuse feishu send --to <open_id> --text hello
+  opensteward feishu probe      # 应输出 bot 身份
+  opensteward feishu send --to <open_id> --text hello
   ```
-- ~~`openmuse feishu probe` 在无模型密钥的 shell 里会崩~~ **已修**：`feishu` 子命令改用
+- ~~`opensteward feishu probe` 在无模型密钥的 shell 里会崩~~ **已修**：`feishu` 子命令改用
   新增的 `load_channels()`，跳过供应商密钥解析。它本来就不需要模型，之前却因为配置里
   写着 `{env:MIFY_GATEWAY_KEY}` 而该变量没 export，直接抛 `ConfigError`。
   现在同样的环境给出的是可操作的提示：

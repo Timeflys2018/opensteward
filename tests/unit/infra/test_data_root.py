@@ -23,7 +23,7 @@ class TestDataRootDerivation:
         settings = Settings()
         root = Path(settings.data_root).expanduser()
 
-        assert root.name == ".openmuse", f"默认数据根不是产品自己的目录：{root}"
+        assert root.name == ".opensteward", f"默认数据根不是产品自己的目录：{root}"
 
     def test_memory_base_dir_follows_data_root(self) -> None:
         settings = _settings_with_root(Path("/tmp/om-root/memory-check"))
@@ -68,7 +68,7 @@ class TestConfigSearchPaths:
         assert not offenders, f"引擎搜索路径里还有宿主旧目录：{offenders}"
 
     def test_product_config_path_is_not_added_to_engine_search(self) -> None:
-        offenders = [p for p in CONFIG_SEARCH_PATHS if "openmuse" in p]
+        offenders = [p for p in CONFIG_SEARCH_PATHS if "opensteward" in p]
         assert not offenders, (
             "产品配置路径不应进入引擎搜索：那会让引擎测试与 create_app() 读到真实用户配置"
         )

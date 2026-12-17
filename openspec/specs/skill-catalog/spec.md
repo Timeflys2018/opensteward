@@ -12,7 +12,7 @@
 
 #### Scenario: 未配置导出时不产生副作用
 
-- **WHEN** 配置文件没有 `skills_dirs`，且环境变量 `OPENMUSE_SKILLS_DIRS` 未设置或为空字符串
+- **WHEN** 配置文件没有 `skills_dirs`，且环境变量 `OPENSTEWARD_SKILLS_DIRS` 未设置或为空字符串
 - **THEN** 不创建镜像目录、不生成报告，技能来源与未引入本能力时逐字相同；若环境变量存在但为空，MUST 记一条"环境变量为空，已忽略"的告警（此时没有报告可写）
 
 #### Scenario: 技能目录里的非 references 资源也要可读

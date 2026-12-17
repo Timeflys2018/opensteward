@@ -4,14 +4,14 @@
 
 | # | 事实 | 证据 |
 |---|---|---|
-| G1 | 飞书凭据在本机**不存在** | `env \| grep -i feishu\|lark` 无输出；`~/.openmuse/openmuse.json` 的 `channels` 只有 `web` |
+| G1 | 飞书凭据在本机**不存在** | `env \| grep -i feishu\|lark` 无输出；`~/.opensteward/opensteward.json` 的 `channels` 只有 `web` |
 | G2 | 引擎飞书通道是**入站**的 | `src/zeyi/channels/feishu/` 13 个文件，入口是 `webhook.py`；`handler.py` 处理收到的消息 |
 | G3 | `FeishuClient` 现有方法：`probe_bot_identity`、`reply_text`、`reply_interactive_card`、`send_interactive_card(receive_id, receive_id_type, card_json)`、`patch_interactive_card`、`create_reaction`、`get_recent_messages(chat_id, limit)`、`download_image` | `client.py:39–195` |
 | G4 | **没有"向会话主动发纯文本"的方法** | 全文只有 `reply_text`（回复某条消息）与 `send_interactive_card`（发卡片） |
 | G5 | `mico` 在 PATH 上且已登录 | `/Users/timeriver/bin/mico`；`mico auth status` 返回 server 与 token 前 8 位 |
 | G6 | `mico` 实际 26 个子命令，现有 `CONNECTOR.md` 只写了 6 个 | `mico --help`：agent、autopilot、conversation、im、issue、label、market、project、repo、skill、squad、wiki、workbench、workflow、workspace、connector、daemon、runtime、attachment、auth |
 | G7 | `connector_search` 不返回"怎么调用" | `tools/connector_search.py` 的 `execute` 结果里只有 id/title/status/doc_path/capabilities |
-| G8 | `openmuse` 入口是 argparse 子命令结构，只有 `serve`/`dev` | `app.py:172–191` |
+| G8 | `opensteward` 入口是 argparse 子命令结构，只有 `serve`/`dev` | `app.py:172–191` |
 | G9 | 引擎发纯文本的实现可在本产品侧照抄：`CreateMessageRequest` + `msg_type("text")` 已在引擎里用过 | `client.py:54–70`（`reply_text`） |
 
 ## 1. 决策
@@ -32,9 +32,9 @@
 ### D2 命令面：三个子命令，参数按 Lark 的真实枚举
 
 ```
-openmuse feishu probe
-openmuse feishu send --to <id> [--to-type chat_id|open_id|user_id|email] (--text T | --card-file F)
-openmuse feishu read --chat <chat_id> [--limit N] [--json]
+opensteward feishu probe
+opensteward feishu send --to <id> [--to-type chat_id|open_id|user_id|email] (--text T | --card-file F)
+opensteward feishu read --chat <chat_id> [--limit N] [--json]
 ```
 
 - `--to-type` 默认 `chat_id`：技能里最常见的场景是"发到某个群"。
@@ -48,7 +48,7 @@ openmuse feishu read --chat <chat_id> [--limit N] [--json]
 ### D3 副作用与审批：靠 `bash` 现有的审批层，不另造一层
 
 `send` 是副作用动作。本产品的 `tools_requiring_approval` 默认含 `bash`（`FeishuSettings` 同款配置在
-`WebSettings` 里），所以模型经 `bash` 调 `openmuse feishu send` 时**已经**会被审批拦一道。
+`WebSettings` 里），所以模型经 `bash` 调 `opensteward feishu send` 时**已经**会被审批拦一道。
 CLI 内部不再叠一层确认——两层确认会让用户点两次，实际是把注意力训练成无条件点"同意"。
 
 `CONNECTOR.md` 里写清这一点，并要求模型在发之前把"发给谁、发什么、是不是群发"讲清楚。
@@ -57,7 +57,7 @@ CLI 内部不再叠一层确认——两层确认会让用户点两次，实际�
 
 ```yaml
 id: feishu
-cli: openmuse feishu
+cli: opensteward feishu
 ```
 
 - `connector_search` 结果里多一个 `cli` 字段；为空表示"没有可调用入口"，模型据此判断不要试着调。
@@ -70,8 +70,8 @@ cli: openmuse feishu
 
 - mico：按 `mico --help` 的**真实分组**（CORE / RUNTIME / ADDITIONAL）写全 26 个，并强调
   "具体参数以 `mico <子命令> --help` 为准，不要凭记忆拼参数"；写入类子命令标副作用。
-- feishu：写 `openmuse feishu` 的三条用法与四条注意事项（不可撤回、审批、群发要说明、缺凭据怎么办）。
-- gmail：保持"未实现"，补一条"如何确认它没实现"（`openmuse feishu probe` 不适用；用
+- feishu：写 `opensteward feishu` 的三条用法与四条注意事项（不可撤回、审批、群发要说明、缺凭据怎么办）。
+- gmail：保持"未实现"，补一条"如何确认它没实现"（`opensteward feishu probe` 不适用；用
   `connector_search` 看 `status: planned`、`cli` 为空）。
 
 ## 2. 验证策略：分三层，飞书那层诚实降级
@@ -79,7 +79,7 @@ cli: openmuse feishu
 | 层 | 飞书 | mico | 判据 |
 |---|---|---|---|
 | 单测（CI） | `cli.py` 注入假 `FeishuClient`：三个子命令的参数解析、互斥校验、缺凭据退出码 2、`--json` 输出结构 | `connector_search` 返回 `cli`；`connector.yaml` 的 `cli` 与 `CONNECTOR.md` 一致 | 断言具体值，不跑网络 |
-| 真机（本机） | **缺凭据路径**必须真跑：`openmuse feishu probe` → 退出码 2 + 点名两个配置键 | `mico auth status`、`mico wiki --help` 真实调用留证 | 贴真实终端输出 |
+| 真机（本机） | **缺凭据路径**必须真跑：`opensteward feishu probe` → 退出码 2 + 点名两个配置键 | `mico auth status`、`mico wiki --help` 真实调用留证 | 贴真实终端输出 |
 | 真机（需 owner） | 配好 appId/appSecret 后：`probe` 拿到 bot 身份、`send` 发到自己、`read` 读回 | — | 报告里给逐条命令，标注"待 owner 提供凭据" |
 
 **为什么飞书不做假客户端当验收**：假客户端只能证明"我调用了我自己写的假对象"。

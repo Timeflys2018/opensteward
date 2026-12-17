@@ -28,7 +28,7 @@
 | V | E 表不完整：`planning.py` 不在任何清单、`hardening.py` 不在 E 表；E1 位置有歧义 | R6 | — | Y1 | — | 2/4 |
 | W | `hardening.py:78` 的修法在 D4 下无目标（没有 token→char 函数），spec 还保留"反推字符阈值" | R7 | — | — | Y2-8 | 2/4 |
 | X | 任务 6.7 的 grep 在组 6 必然非空（删除在 11.3） | R8 | — | F5 | — | 2/4 |
-| Y | `openmuse.json` 位置未定义；D6 否掉唯一安全的装载函数；保留的 CLI/SDK 读 `zeyi.json` 而非它 | R9 | — | — | — | 1/4 |
+| Y | `opensteward.json` 位置未定义；D6 否掉唯一安全的装载函数；保留的 CLI/SDK 读 `zeyi.json` 而非它 | R9 | — | — | — | 1/4 |
 | Z | 三个未列出的会红测试（`test_memory_archive`、`test_memory_e2e`、`test_context_engine_bootstrap`） | — | — | F1 | — | 1/4 |
 | AA | `.gitignore` 取并集会忽略 `openspec/`（zeyi 的 `.gitignore:20`），本 change 的产物无法提交 | — | — | F2 | — | 1/4 |
 | AB | Dockerfile:34 / start.sh:30 仍启动引擎工厂 → 发布形态绕过产品层 | — | — | F3 | — | 1/4 |
@@ -46,26 +46,26 @@
 | S | SDK 语义改为"**标识即真相**"：`sdk:` 前缀 → 个人；显式传入场所形状标识 → 按场所处理（显式意图）。spec 场景改写，`_resources.py` 加入 E 表与任务 |
 | T | 3.5 移到 7.2 之后，并改 `HOME=$(mktemp -d)` 的隔离启动；后端名改 `sqlite` |
 | U | 全文把 `file` 改为 `sqlite`；`/health` 断言改为 `SqliteSessionStore` |
-| V | E 表补 `compaction/planning.py`、`compaction/hardening.py`；E1 位置写明 `src/zeyi/app.py` 与 `src/openmuse/app.py` 的分工；任务 1.7 比对**文件清单**而非仅 E 号 |
+| V | E 表补 `compaction/planning.py`、`compaction/hardening.py`；E1 位置写明 `src/zeyi/app.py` 与 `src/opensteward/app.py` 的分工；任务 1.7 比对**文件清单**而非仅 E 号 |
 | W | `hardening.py:78` 改为语义变更：比较 `estimate_tokens(text) > context_window * oversized_fraction`；删除 spec 里"反推字符阈值"从句；新增中文超长消息测试 |
 | X | 6.7 只保留后端断言；grep 移到 11.3 |
-| Y | 配置位置固定为 `$OPENMUSE_CONFIG` else `~/.openmuse/openmuse.json`；产品层用 `load_settings(<显式路径>)`（该函数不搜索不写示例）；`CONFIG_SEARCH_PATHS` 的两条 `~/.zeyi` 换成 `~/.openmuse/openmuse.json`，供保留的 CLI/SDK 使用 |
+| Y | 配置位置固定为 `$OPENSTEWARD_CONFIG` else `~/.opensteward/opensteward.json`；产品层用 `load_settings(<显式路径>)`（该函数不搜索不写示例）；`CONFIG_SEARCH_PATHS` 的两条 `~/.zeyi` 换成 `~/.opensteward/opensteward.json`，供保留的 CLI/SDK 使用 |
 | Z | 三个测试加入 6.6；D5 写明 workspace 派生（`context_engine.py:28-31`）**不在**作用域收敛范围（它派生 workspace 桶，不是记忆键） |
 | AA | 1.4 的并集规则明确"排除 `openspec/`"，验证 `git check-ignore openspec/` 非零 |
-| AB | 9.2 把 Dockerfile 与 start.sh 的命令换成 `openmuse.app:create_app`，并验证注入生效（工具清单含记忆工具） |
+| AB | 9.2 把 Dockerfile 与 start.sh 的命令换成 `opensteward.app:create_app`，并验证注入生效（工具清单含记忆工具） |
 | AC | 新增任务 1.4b：在合并后的树里先 `bun run build` 产出 `web/dist`，再建 venv 装一次；1.1/1.6/12.1 的命令全部绑定合并后的树 |
 
 **新增决定（由 Slot4 的 Y2-4/Y2-5 与 Slot3 的 Y6 共同推出）**：把启动形态拆成两个命令，解决"一次加载"与"僵尸 supervisor 持端口"两个问题：
 
-- `openmuse serve`（默认）：**不用字符串工厂、不用 reload**，`uvicorn.run(create_app_ext(build_extensions(settings)), …)` —— 全进程只加载一次配置、只有一个对象，生产形态。
-- `openmuse dev`：字符串工厂 + reload，仅供开发；文档写明此形态会有两次装载（同一来源）。
+- `opensteward serve`（默认）：**不用字符串工厂、不用 reload**，`uvicorn.run(create_app_ext(build_extensions(settings)), …)` —— 全进程只加载一次配置、只有一个对象，生产形态。
+- `opensteward dev`：字符串工厂 + reload，仅供开发；文档写明此形态会有两次装载（同一来源）。
 
 ## 3. 吸收的 🟡（要点）
 
 锚点：`:363-367`→`:357-361`、`:329`→`:330`；反向换算枚举补 `system_prompt.py:223`；`cron` 不是真实入口（引擎 0 命中）→ 从 D5 与 spec 场景移除。
 语义：`progressive_disclosure=false` 时也要做 `get_skill_detail` 校验（校验放工厂而非该开关内）；空白人格核心视为空；`{env:}` 空白与 `{file:}` 的 CRLF 要处理；`default_model` 必须显式声明在某供应商的 models 里（否则前缀路由会放行）；场所里的显式"记住"也只进场所键（删掉 spec 的 WHEN 豁免）；D5 补 `web:{user_id}:<任意尾段>` → 个人。
 凭据：复用既有文件时也要 chmod 0600；凭据文件里是公开字面量时要重新生成。
-流程：1.5 先落 `src/openmuse/__init__.py` 存根并在 3.1 复验安装；2.5 的"确定默认值"移到 5.3 之后；proposal 的同步清单指向第 3、6、7 组；pre-push 两个 range 分支都要排除 upstream；品牌任务补 `stores/ui.ts`、`stores/permission.ts`；仓库级品牌残留（`scripts/install.sh`、`Makefile`、`README_EN.md`、`deploy/nginx*`、`docs/zh`）加一条允许清单式 grep 任务；设计文档 §5.3 加取代说明（E1–E7 → 新 E1–E10）。
+流程：1.5 先落 `src/opensteward/__init__.py` 存根并在 3.1 复验安装；2.5 的"确定默认值"移到 5.3 之后；proposal 的同步清单指向第 3、6、7 组；pre-push 两个 range 分支都要排除 upstream；品牌任务补 `stores/ui.ts`、`stores/permission.ts`；仓库级品牌残留（`scripts/install.sh`、`Makefile`、`README_EN.md`、`deploy/nginx*`、`docs/zh`）加一条允许清单式 grep 任务；设计文档 §5.3 加取代说明（E1–E7 → 新 E1–E10）。
 
 ## 4. READY GATE（第二轮）
 

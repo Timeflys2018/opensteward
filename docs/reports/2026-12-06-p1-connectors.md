@@ -1,4 +1,4 @@
-# OpenMuse P1 连接器报告：飞书 CLI、mico 文档与审批链路
+# OpenSteward P1 连接器报告：飞书 CLI、mico 文档与审批链路
 
 - 变更：`openspec/changes/archive/2026-12-06-p1-connectors/`（已归档；生效规格见 `openspec/specs/connector-registry/`）
 - 日期：2026-12-06
@@ -13,7 +13,7 @@
 
 | # | 缺陷 | 严重度 | 状态 |
 |---|---|---|---|
-| D1 | 飞书承诺"主动发消息"却**没有任何模型可调的入口**（引擎的飞书是入站通道，只有 `reply_text`/`send_card`/`read`） | should-fix | 已修：`openmuse feishu probe\|send\|read` |
+| D1 | 飞书承诺"主动发消息"却**没有任何模型可调的入口**（引擎的飞书是入站通道，只有 `reply_text`/`send_card`/`read`） | should-fix | 已修：`opensteward feishu probe\|send\|read` |
 | D2 | `mico` 的 `CONNECTOR.md` 只写 6 个子命令，实测 **26** 个；漏掉的正是"任务与工作项""自动巡览"这类技能要用的 | should-fix | 已修：按真实分组写全，并由测试双向锁 |
 | D3 | `connector_search` 不告诉模型"该敲什么命令"，模型只能猜前缀 | should-fix | 已修：`connector.yaml` 增 `cli` 字段并在结果中返回 |
 | D4 | 声明与文档没有任何机械校验 | should-fix | 已修：三条断言（前缀可解析、mico 文档双向一致、planned 明说未实现） |
@@ -41,12 +41,12 @@ P2 的定时任务审批与 P3 的浏览器动作审批都压在这条链路上�
 
 | 文件 | 条数 | 覆盖 |
 |---|---|---|
-| `tests/unit/test_openmuse_feishu_cli.py` | 9 | 三个子命令、互斥参数、缺凭据退出码、`--json` 结构 |
-| `tests/unit/test_openmuse_connector_search.py` | 4 | `cli` 字段、planned 不可用、字段集合稳定 |
+| `tests/unit/test_opensteward_feishu_cli.py` | 9 | 三个子命令、互斥参数、缺凭据退出码、`--json` 结构 |
+| `tests/unit/test_opensteward_connector_search.py` | 4 | `cli` 字段、planned 不可用、字段集合稳定 |
 | `tests/integration/test_connector_docs.py` | 3 | 前缀可解析、mico 文档双向一致、planned 明说未实现 |
 | `tests/unit/channels/web/test_chat.py::TestApprovalRoundTrip` | 1 | 审批回传命中派生键（E11 回归） |
 
-`mypy src/openmuse` 20 个文件 0 error；`ruff` 在本 change 文件集干净。
+`mypy src/opensteward` 20 个文件 0 error；`ruff` 在本 change 文件集干净。
 `src/zeyi/channels/web/chat.py` 仍报 2 条（`:92` SIM103、`:537` SIM105）——**纯净检出 `dfa88fc`
 同样报这两条**，本次改动只落在 249/445/691 行。
 
@@ -97,7 +97,7 @@ P2 的定时任务审批与 P3 的浏览器动作审批都压在这条链路上�
 
 ```yaml
 id: feishu
-cli: openmuse feishu     # 模型据此拼出 openmuse feishu send --to …
+cli: opensteward feishu     # 模型据此拼出 opensteward feishu send --to …
 ```
 
 `planned` 的 gmail 显式写 `cli: ""`（不是省略字段），`connector_search` 返回空串，模型据此不试。
@@ -105,24 +105,24 @@ cli: openmuse feishu     # 模型据此拼出 openmuse feishu send --to …
 
 ## 4. 真实环境证据
 
-留证目录：`/tmp/openmuse-connectors/`
+留证目录：`/tmp/opensteward-connectors/`
 
 | 场景 | 命令 | 结果 |
 |---|---|---|
-| 飞书缺凭据 · probe | `openmuse feishu probe` | **退出码 2**，stderr 同时点名 `channels.feishu.appId` 与 `channels.feishu.appSecret`，未构造传输层、未发请求 |
-| 飞书缺凭据 · send | `openmuse feishu send --to oc_test --text hi` | 同上（`feishu-send-no-creds.txt`） |
+| 飞书缺凭据 · probe | `opensteward feishu probe` | **退出码 2**，stderr 同时点名 `channels.feishu.appId` 与 `channels.feishu.appSecret`，未构造传输层、未发请求 |
+| 飞书缺凭据 · send | `opensteward feishu send --to oc_test --text hi` | 同上（`feishu-send-no-creds.txt`） |
 | mico 真实调用 | `mico auth status`、`mico wiki --help` | 真实返回：server 打码地址 + token 前 8 位；wiki 子命令表完整（`mico-real.txt`） |
-| 对话 · 飞书怎么发 | "飞书能发消息吗？告诉我具体该怎么发" | 模型给出三条 `openmuse feishu` 用法，并明确"缺 appId/appSecret，配好才能 probe" |
+| 对话 · 飞书怎么发 | "飞书能发消息吗？告诉我具体该怎么发" | 模型给出三条 `opensteward feishu` 用法，并明确"缺 appId/appSecret，配好才能 probe" |
 | 对话 · mico 能做什么 | "mico 能做什么？用 connector_search 看一下" | 按文档列出 26 个子命令；`bash` 被审批拦下时**如实说"被拦了"**，没有编造结果 |
 | 对话 · 审批链路（E11） | "跑一下 mico auth status" | 修复后：审批送达 → 命令真实执行 → 贴出真实输出与退出码 |
 
 **飞书真机收发未验证**（本机无凭据）。给 owner 的复验命令，按顺序执行即可：
 
 ```bash
-# 1) 在 ~/.openmuse/openmuse.json 的 channels.feishu 里填入 appId/appSecret，然后：
-openmuse feishu probe                                   # 期望：打印机器人 open_id
-openmuse feishu send --to <你的 chat_id> --text "验证一次主动推送"
-openmuse feishu read --chat <你的 chat_id> --limit 5     # 期望：能读回上面那条
+# 1) 在 ~/.opensteward/opensteward.json 的 channels.feishu 里填入 appId/appSecret，然后：
+opensteward feishu probe                                   # 期望：打印机器人 open_id
+opensteward feishu send --to <你的 chat_id> --text "验证一次主动推送"
+opensteward feishu read --chat <你的 chat_id> --limit 5     # 期望：能读回上面那条
 ```
 
 这一步不做假客户端冒充通过：假客户端只能证明"调用了我自己写的假对象"，真正会出错的是
@@ -142,18 +142,18 @@ openmuse feishu read --chat <你的 chat_id> --limit 5     # 期望：能读回�
 ```bash
 # 回归 + 静态检查
 .venv/bin/python -m pytest tests/unit tests/integration -m "not e2e" -q
-.venv/bin/python -m ruff check src/openmuse/ tests/integration/test_connector_docs.py
-.venv/bin/python -m mypy src/openmuse
+.venv/bin/python -m ruff check src/opensteward/ tests/integration/test_connector_docs.py
+.venv/bin/python -m mypy src/opensteward
 
 # 连接器真实状态
 .venv/bin/python -c "
-from openmuse.connectors.registry import load_connectors, describe
+from opensteward.connectors.registry import load_connectors, describe
 from pathlib import Path
-specs, _ = load_connectors(bundled_root=Path('src/openmuse/connectors'), user_root=None)
+specs, _ = load_connectors(bundled_root=Path('src/opensteward/connectors'), user_root=None)
 for s in specs: print(describe(s, {}))"
 
 # 飞书 CLI（缺凭据路径）
-.venv/bin/openmuse feishu probe; echo "exit=$?"
+.venv/bin/opensteward feishu probe; echo "exit=$?"
 
 # 文档与声明一致性
 .venv/bin/python -m pytest tests/integration/test_connector_docs.py -q

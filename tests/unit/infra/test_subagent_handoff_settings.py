@@ -76,4 +76,4 @@ class TestPhase12FieldsUntouched:
         assert settings.enabled is True
         assert settings.max_depth == 1
         assert settings.max_parallel_per_turn == 5
-        assert settings.managed_subagents_dir == "~/.openmuse/agents"
+        assert settings.managed_subagents_dir == "~/.opensteward/agents"

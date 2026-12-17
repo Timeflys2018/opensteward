@@ -68,7 +68,7 @@ P2/P3/P4 都交付了"用户不在场时也在工作"的能力，但用户没有
 ```
 pytest tests/unit tests/integration -m "not e2e"  → 3721 passed / 10 failed（既有）/ 34 skipped
 comm 双向差集                                     → 空
-mypy src/openmuse                                 → 41 files, 0 error
+mypy src/opensteward                                 → 41 files, 0 error
 ruff / tsc / npm run build                        → 干净
 openspec validate --all --strict                  → 16 passed
 ```

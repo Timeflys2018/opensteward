@@ -9,7 +9,7 @@ from zeyi.infra.settings import Settings
 
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path, monkeypatch):
-    # 数据根默认 ~/.openmuse，而它会派生会话库路径；测试必须把 HOME 指到 tmp，
+    # 数据根默认 ~/.opensteward，而它会派生会话库路径；测试必须把 HOME 指到 tmp，
     # 否则 create_app() 会往真实家目录写 sessions.db。
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -33,7 +33,7 @@ def test_session_store_on_app_state_persists_by_default(tmp_path) -> None:
         store = app.state.session_store
 
     assert type(store).__name__ == "SqliteSessionStore"
-    assert (tmp_path / ".openmuse" / "sessions" / "sessions.db").exists(), (
+    assert (tmp_path / ".opensteward" / "sessions" / "sessions.db").exists(), (
         "会话库没有落在数据根下"
     )
 
