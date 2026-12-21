@@ -26,7 +26,16 @@ python -m venv .venv
 .venv/bin/opensteward dev        # 开发形态：导入字符串工厂 + 自动重载
 ```
 
-首次启动会在数据根（默认 `~/.opensteward`）创建最小配置、随机生成 JWT 密钥与管理员口令（权限 0600），并只监听 `127.0.0.1`。用 `$OPENSTEWARD_CONFIG` 可指定配置文件路径。
+首次启动会在数据根（默认 `~/.opensteward`）创建最小配置、生成 JWT 密钥与一个临时管理员口令（权限 0600），并把账号口令在终端打印一次；服务只监听 `127.0.0.1`。打开页面后会直接进入「创建管理员账号」，自己设用户名和密码。也可以不用浏览器：
+
+```bash
+.venv/bin/opensteward credentials set --user alice   # 交互输入密码（至少 8 位）
+.venv/bin/opensteward credentials show                # 查看当前账号与来源（不显示密码）
+```
+
+无人值守（如容器）可在**首次启动前**用环境变量 `OPENSTEWARD_ADMIN_USER` / `OPENSTEWARD_ADMIN_PASSWORD` 指定账号；凭据文件已存在时这两个变量不生效。用 `$OPENSTEWARD_CONFIG` 可指定配置文件路径。
+
+完成首次设置之前不要把服务暴露到公网：账号尚未由人设置时，设置接口对任何能访问到页面的人开放（默认只监听 `127.0.0.1` 就是为此）。
 
 ## 仓库结构
 

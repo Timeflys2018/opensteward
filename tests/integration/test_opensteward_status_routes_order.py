@@ -123,3 +123,11 @@ def test_settings_routes_are_not_shadowed_by_spa(client: TestClient) -> None:
     response = client.get("/api/settings/connectors")
     assert response.status_code == 401
     assert "<html>" not in response.text
+
+
+def test_setup_route_is_not_shadowed_by_spa(client: TestClient) -> None:
+    """首次设置接口必须是产品层的 JSON，不能是 SPA 的 index.html。"""
+    response = client.get("/api/auth/setup")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/json")
+    assert "<html>" not in response.text

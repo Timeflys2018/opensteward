@@ -32,7 +32,7 @@ class MemoryScope:
     key: str
 
 
-@dataclass(frozen=True)
+@dataclass
 class OwnerSpec:
     web_user_ids: frozenset[str]
     identity: str
@@ -40,6 +40,13 @@ class OwnerSpec:
     @property
     def personal_key(self) -> str:
         return f"owner:{self.identity}"
+
+    def set_web_user_ids(self, web_user_ids: frozenset[str]) -> None:
+        """运行期账号变更（首次设置改用户名）后原地更新。
+
+        同一个实例被工具、上下文引擎与巡检循环共用；换一个新对象改不到它们手里的引用。
+        """
+        self.web_user_ids = web_user_ids
 
 
 def resolve_owner(

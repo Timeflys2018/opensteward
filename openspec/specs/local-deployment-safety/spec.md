@@ -54,6 +54,22 @@
 - **WHEN** 配置里仍带着引擎自带的公开密钥字面量
 - **THEN** 启动时以生成值替换并告警，MUST NOT 用该字面量签发令牌
 
+### Requirement: 账号可由用户自行设置
+
+首个账号的用户名与口令 MUST 允许用户自行设置，MUST NOT 只接受系统生成的随机口令。口令 MUST 只以不可逆摘要落盘。
+
+#### Scenario: 首次设置页
+- **WHEN** 首次启动且尚无用户设置过账号
+- **THEN** 登录页显示「创建管理员账号」，提交用户名与口令后可以立刻用该账号登录，无需重启
+
+#### Scenario: 终端与无人值守
+- **WHEN** 用户运行 `opensteward credentials set`，或在首次启动前设置 `OPENSTEWARD_ADMIN_USER` / `OPENSTEWARD_ADMIN_PASSWORD`
+- **THEN** 账号取自用户输入或环境变量；凭据文件里只有口令摘要，不出现明文
+
+#### Scenario: 已设置后不可匿名重置
+- **WHEN** 账号已经设置过（含通过环境变量或命令行设置）
+- **THEN** 首次设置接口拒绝（409），MUST NOT 覆盖已有口令
+
 ### Requirement: 默认权限档不是全放行
 
 首个账号的默认工具权限档 MUST NOT 是无审批的全放行档。

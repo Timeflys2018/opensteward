@@ -215,3 +215,20 @@ class TestNoOwnerConfigured:
 
         assert scope.kind == "guest"
         assert scope.key == "guest:anyone"
+
+
+class TestOwnerUpdatesInPlace:
+    def test_set_web_user_ids_is_visible_to_holders(self) -> None:
+        """首次设置改用户名后，工具、上下文引擎与巡检循环手里是**同一个** OwnerSpec。
+
+        换一个新对象改不到它们手里的引用，新账号就会掉进 guest 作用域。
+        """
+        owner = resolve_owner(
+            web_user_ids=None, configured_web_users=["admin"], identity="me"
+        )
+        holder = owner
+
+        owner.set_web_user_ids(frozenset({"alice"}))
+
+        assert holder.web_user_ids == frozenset({"alice"})
+        assert memory_scope_of("web:alice", owner=holder).kind == "personal"

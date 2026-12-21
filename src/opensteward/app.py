@@ -365,11 +365,13 @@ def _assemble(
     audit_sink.install(store)
 
     if settings.channels.web.enabled:
+        from opensteward.auth_routes import router as setup_router
         from opensteward.status.library_routes import router as library_router
         from opensteward.status.routes import router as status_router
         from opensteward.status.search_routes import router as search_router
         from opensteward.status.settings_routes import router as settings_router
 
+        app.include_router(setup_router)
         app.include_router(status_router)
         app.include_router(settings_router)
         app.include_router(library_router)
@@ -431,6 +433,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="主动使用飞书：probe / send / read（opensteward feishu --help 看详情）",
         add_help=False,
     )
+    sub.add_parser(
+        "credentials",
+        help="查看或设置登录账号：show / set --user NAME（opensteward credentials --help 看详情）",
+        add_help=False,
+    )
     return parser
 
 
@@ -447,6 +454,11 @@ def main(argv: list[str] | None = None) -> int:
         # 命令直接卡死。
         settings = load_channels()
         return run_feishu(raw[1:], settings=settings.channels.feishu)
+
+    if raw[:1] == ["credentials"]:
+        from opensteward.credentials_cli import run as run_credentials
+
+        return run_credentials(raw[1:])
 
     parser = build_parser()
     args = parser.parse_args(raw)

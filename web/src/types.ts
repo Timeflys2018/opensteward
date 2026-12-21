@@ -229,6 +229,15 @@ export interface AuthTokenResponse {
   token: string
 }
 
+export interface SetupStatusResponse {
+  needs_setup: boolean
+}
+
+export interface SetupResponse {
+  ok: boolean
+  user_id: string
+}
+
 /* ─── Theme ─── */
 
 export type Theme = 'dark' | 'light'

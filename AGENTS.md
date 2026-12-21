@@ -72,6 +72,9 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 | E13 | `src/zeyi/app.py` | 抽出模块级 `spa_dist_dir()`（保留 `src/zeyi/web/dist` 与仓库 `web/dist` 两个候选），`create_app` 改调它。**给测试留的缝**：测「产品路由不被 SPA 的 `/` 挂载遮蔽」必须能替换前端产物目录，否则只能去造/删真实的 `web/dist`（本机真实构建产物，并行跑互相踩）。**同时提醒**：引擎在 `create_app` 末尾 `mount("/")`，产品层拿到 app 之后 `include_router` 会被遮蔽——必须先 include 再原地重排路由表（P5 的 `_assemble()` 有实现与测试） |
 | E14 | `src/zeyi/channels/feishu/webhook.py` | `start()` 里 `probe_bot_identity()` 失败时**不许向上抛**：记 `disconnected` 并 return。**修的是一个 blocker**：P6 在界面里填错 appId/appSecret 并开启入站后重启，引擎向飞书换令牌失败 `ObtainAccessTokenException`，整个应用起不来——用户于是打不开设置界面，也就无法把凭据改回去，只能手改配置文件才救得回来。凭据错误与网络不可达都是运行期可恢复，正确处置是这条通道自己停用 |
 | E14 | `src/zeyi/app.py` | 飞书通道日志按**真实状态**写（原先是无条件 `Feishu channel started`）：`start()` 失败返回后仍打印"已启动"，与 `disconnected` 自相矛盾；另补 `Awaitable` 导入（E12 的 `on_startup` 注解用到但没导入） |
+| E15 | `src/zeyi/channels/web/passwords.py`（新增） | PBKDF2-SHA256 口令摘要（`pbkdf2_sha256$迭代$salt$digest`）与 `verify_password`：摘要按算法常量时间校验；**旧明文**仍按常量时间比较（兼容直接写在配置 `channels.web.users` 里的账号）；空值与格式损坏的摘要一律不通过 |
+| E15 | `src/zeyi/channels/web/auth_routes.py` | 登录校验从 `hmac.compare_digest(user.password, ...)` 改为 `verify_password(user.password, ...)`：产品层写进 `web.users` 的是摘要而不是明文（旧明文账号照常能登） |
+| E15 | `src/zeyi/memory_scope.py` | `OwnerSpec` 去掉 `frozen=True` 并新增 `set_web_user_ids()`：首次设置页改了用户名后要**原地**更新唯一的 `OwnerSpec` 实例（工具、上下文引擎、巡检循环持有的是同一个引用）；换新对象改不到它们手里的引用，新名字的记忆会掉进 `guest:` |
 
 `src/zeyi/` 下共 **25 个文件**（19 个既有 + 3 个新增：`tokens.py`、`memory_scope.py`，以及 E13 抽出的 `spa_dist_dir()` 仍在 `app.py` 内；另加 E14 改到的 `channels/feishu/webhook.py`）。`channels/feishu/*` 原先**不在表内**（P0 不改它的任何文件：`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）；**P6 起是例外**——E14 改了 `webhook.py` 的启动容错，理由是该缺陷会让填错凭据的用户连设置界面都打不开。
 

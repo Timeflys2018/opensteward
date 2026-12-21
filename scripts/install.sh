@@ -66,3 +66,4 @@ if ! echo "$PATH" | grep -q "$BIN_DIR"; then
   echo "  export PATH=\"$BIN_DIR:\$PATH\""
 fi
 echo "Run: opensteward serve"
+echo "First login: open the page to create your admin account, or run 'opensteward credentials set' first."
