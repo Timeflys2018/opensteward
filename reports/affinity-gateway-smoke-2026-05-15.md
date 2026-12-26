@@ -5,8 +5,8 @@
 **Branch:** `feat/session-affinity-gateway` @ `d49f9a4`
 **Environment:**
 - Worktree: `.worktrees/session-affinity` (3 worker processes)
-- Redis: `ares.tj-info-ai-dms-mem0.cache.srv:22300` (shared dev Redis)
-- Feishu app: `cli_a938d17de2b85cc1` via WebSocket cluster mode
+- Redis: `redis.example.internal:22300` (shared dev Redis)
+- Feishu app: `cli_example_app_id` via WebSocket cluster mode
 - Web channel: `localhost:8000/8001/8002` (3 ports, no Nginx)
 - Real users: 4 distinct Feishu accounts (你, 温宁, 朱鉴, 高季尧, 张彤)
 
@@ -105,7 +105,7 @@ Expect: 你后续消息走 force_claim 路径
 
 ```
 INFO:pyclaw.gateway.router:gateway: target worker worker:MacBook-Pro-2.local:81807:63e7
-  not reachable; force-claiming session_key=feishu:cli_a938d17de2b85cc1:ou_d10c874b...
+  not reachable; force-claiming session_key=feishu:cli_example_app_id:ou_example...
 ```
 
 ### 验证清单 ✅

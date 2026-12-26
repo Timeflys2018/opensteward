@@ -35,8 +35,9 @@ scripts/desktop.sh            # 用现成二进制（release 优先，其次 deb
 scripts/desktop.sh --build    # 先编译 release 再启动
 ```
 
-脚本会做四件事：检查 `.venv`、缺前端产物就先构建、没 export 模型密钥时从本机
-opencode 配置里取、把 `OPENSTEWARD_SIDECAR` 指向 `.venv/bin/opensteward` 后启动壳。
+脚本会做三件事：检查 `.venv`、缺前端产物就先构建、把 `OPENSTEWARD_SIDECAR`
+指向 `.venv/bin/opensteward` 后启动壳。模型密钥不在启动前检查——没有密钥也能起服务，
+界面里的「设置 → 模型」可以填自己的 key。
 
 不装 `tauri-cli` 也能跑——壳就是一个普通 cargo 二进制。`npx tauri dev` / `tauri build`
 才需要它。

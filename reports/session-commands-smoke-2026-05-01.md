@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-01  
 **Changes tested:** `implement-session-key-rotation` + `implement-workspace-context-pipeline`  
-**Environment:** Real Feishu bot (cli_a938d17de2b85cc1) + Redis (ares.tj-info-ai-dms-mem0.cache.srv:22300)
+**Environment:** Real Feishu bot (cli_example_app_id) + Redis (redis.example.internal:22300)
 
 ## Results
 
@@ -10,7 +10,7 @@
 |---|------|--------|-------|
 | 1 | Start pyclaw | ✅ PASS | WS connected to msg-frontier.feishu.cn |
 | 2 | GET /health | ✅ PASS | `{"feishu": "connected", "redis": "ok"}` |
-| 3 | /whoami | ✅ PASS | `ou_d10c874bb699a95a80b099dc03f790d9`, ChatType: p2p |
+| 3 | /whoami | ✅ PASS | `ou_example_open_id`, ChatType: p2p |
 | 4 | /status | ✅ PASS | SessionKey + SessionId + 消息数 + 模型 + 创建时间 |
 | 5 | 你好 (normal reply) | ✅ PASS | Bot replied as "PyClaw 代码助手", AGENTS.md 生效 |
 | 6 | /new | ✅ PASS | "✨ 新会话已开始，之前的对话已归档。" |
@@ -37,7 +37,7 @@ skey:current → feishu:cli_...:ou_...:s:e982846febd5ca9f
 skey:history (3 entries):
   ...e982846febd5ca9f  created: 2026-05-01 15:19:57 (3rd /new)
   ...7c6a43efc82dba13  created: 2026-05-01 15:18:33 (2nd /new)
-  ...ou_d10c874bb699a  created: 2026-05-01 15:17:24 (migrated original)
+  ...ou_example_open_id  created: 2026-05-01 15:17:24 (migrated original)
 ```
 
 ## Verdict

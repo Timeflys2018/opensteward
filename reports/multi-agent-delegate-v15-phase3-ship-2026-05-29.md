@@ -174,7 +174,7 @@ Final: 2923 passed (+163 net), 32 skipped, 0 regression at every commit
 
 ## Real-LLM Verification Evidence (2026-05-29)
 
-Mify proxy (`http://model.mify.ai.srv/anthropic`) + `anthropic/ppio/pa/claude-sonnet-4-6`:
+Mify proxy (`http://gateway.example.com/anthropic`) + `anthropic/ppio/pa/claude-sonnet-4-6`:
 
 ```
 =========================== short test summary info ============================

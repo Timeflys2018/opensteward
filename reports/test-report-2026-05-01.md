@@ -18,7 +18,7 @@
 ## E2E Test Results (Real LLM)
 
 **Model:** `anthropic/ppio/pa/claude-sonnet-4-6` via Mify-Anthropic
-**Endpoint:** `http://model.mify.ai.srv/anthropic`
+**Endpoint:** `http://gateway.example.com/anthropic`
 **Total duration:** 33.71s
 
 | # | Scenario | Test Name | Result | Duration | What was verified |
@@ -36,7 +36,7 @@
 
 ## Integration Test Results (Real Redis)
 
-**Redis:** `ares.tj-info-ai-dms-mem0.cache.srv:22300`
+**Redis:** `redis.example.internal:22300`
 **Key prefix:** `pyclaw-test:` (isolated from production)
 
 | Test | Result | What was verified |

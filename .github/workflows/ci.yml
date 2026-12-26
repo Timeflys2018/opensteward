@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # 安装前必须先有 web/dist：pyproject 用 force-include 把它打进包里。
+      - name: Build frontend
+        working-directory: web
+        run: npm ci && npm run build
+
+      - name: Install package
+        run: pip install -e ".[all,dev]"
+
+      - name: Tests (unit + integration, no e2e)
+        run: python -m pytest tests/unit tests/integration -m "not e2e" -q
+
+      - name: mypy (product layer)
+        run: mypy src/opensteward
+
+      - name: ruff (product layer)
+        run: ruff check src/opensteward
+
+      # 引擎与测试目录带着历史 lint 债（约 300 条，上游带来的）；先只报告不拦路。
+      - name: ruff (engine + tests, informational)
+        continue-on-error: true
+        run: ruff check src tests
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Typecheck and build
+        working-directory: web
+        run: npm ci && npm run build

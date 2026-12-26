@@ -8,7 +8,7 @@
 | G2 | 引擎飞书通道是**入站**的 | `src/zeyi/channels/feishu/` 13 个文件，入口是 `webhook.py`；`handler.py` 处理收到的消息 |
 | G3 | `FeishuClient` 现有方法：`probe_bot_identity`、`reply_text`、`reply_interactive_card`、`send_interactive_card(receive_id, receive_id_type, card_json)`、`patch_interactive_card`、`create_reaction`、`get_recent_messages(chat_id, limit)`、`download_image` | `client.py:39–195` |
 | G4 | **没有"向会话主动发纯文本"的方法** | 全文只有 `reply_text`（回复某条消息）与 `send_interactive_card`（发卡片） |
-| G5 | `mico` 在 PATH 上且已登录 | `/Users/timeriver/bin/mico`；`mico auth status` 返回 server 与 token 前 8 位 |
+| G5 | `mico` 在 PATH 上且已登录 | `~/bin/mico`；`mico auth status` 返回 server 与 token 前 8 位 |
 | G6 | `mico` 实际 26 个子命令，现有 `CONNECTOR.md` 只写了 6 个 | `mico --help`：agent、autopilot、conversation、im、issue、label、market、project、repo、skill、squad、wiki、workbench、workflow、workspace、connector、daemon、runtime、attachment、auth |
 | G7 | `connector_search` 不返回"怎么调用" | `tools/connector_search.py` 的 `execute` 结果里只有 id/title/status/doc_path/capabilities |
 | G8 | `opensteward` 入口是 argparse 子命令结构，只有 `serve`/`dev` | `app.py:172–191` |

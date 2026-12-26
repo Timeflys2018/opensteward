@@ -141,6 +141,13 @@ class TestMerge:
 
 class TestDegradation:
     def test_internal_error_falls_back_to_native(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        # 工作区里放一个原生技能：降级结果非空要靠它，不能靠贡献者本机的个人技能目录。
+        native = tmp_path / "skills" / "fallback-native"
+        native.mkdir(parents=True)
+        (native / "SKILL.md").write_text(
+            "---\nname: fallback-native\ndescription: \"Native skill\"\n---\nBody.\n",
+            encoding="utf-8",
+        )
         provider = _provider([_mirrored("alpha", "alpha")], tools=TOOLS)
 
         def boom(*args: object, **kwargs: object) -> None:
@@ -151,6 +158,7 @@ class TestDegradation:
         index = provider.resolve_skills_prompt(str(tmp_path))
 
         assert index is not None
+        assert "fallback-native" in index
         assert "alpha" not in index
 
 

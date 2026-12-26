@@ -149,7 +149,7 @@ Change 2 (implement-memory-store) 是**纯新增存储层**，不修改现有 ag
 
 执行命令：
 ```bash
-PYCLAW_TEST_REDIS_HOST=ares.tj-info-ai-dms-mem0.cache.srv \
+PYCLAW_TEST_REDIS_HOST=redis.example.internal \
 PYCLAW_TEST_REDIS_PORT=22300 \
 PYCLAW_TEST_REDIS_PASSWORD=tM1hgzAoYqdP6A_mSgcgJL1Ahh_jOO9b \
 .venv/bin/pytest tests/integration/storage/memory/ -v

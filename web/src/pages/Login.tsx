@@ -185,7 +185,7 @@ export default function Login() {
           )}
         </button>
 
-        <div className="text-center text-xs">
+        <div className="text-center text-xs space-y-2">
           {isSetup ? (
             <button
               type="button"
@@ -211,6 +211,15 @@ export default function Login() {
               First time here? Create admin account
             </button>
           ) : null}
+          {!isSetup && (
+            <p className="text-[var(--c-text-secondary)] leading-relaxed">
+              忘记口令？在终端运行{' '}
+              <code className="px-1 py-0.5 rounded bg-[var(--c-bg)] border border-[var(--c-border)]">
+                opensteward credentials set --user {uid.trim() || 'admin'}
+              </code>{' '}
+              重置。
+            </p>
+          )}
         </div>
       </form>
     </div>

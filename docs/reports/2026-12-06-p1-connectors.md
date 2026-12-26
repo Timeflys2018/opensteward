@@ -4,7 +4,7 @@
 - 日期：2026-12-06
 - 环境：macOS arm64 / Python 3.12.9（仓库内 `.venv`）
 - 真实模型：`deepseek/deepseek-v4-pro`，经 Mify 网关
-- 本机连接器现状：`mico` 在 PATH（`/Users/timeriver/bin/mico`）且已登录；**飞书凭据不存在**；`gmail` 仅登记
+- 本机连接器现状：`mico` 在 PATH（`~/bin/mico`）且已登录；**飞书凭据不存在**；`gmail` 仅登记
 
 ## 1. 结论
 

@@ -74,7 +74,7 @@ V1.5 design doc § 1 列出 5 项 V1 缺口, Phase 2 解决 **#3 streaming**:
 
 #### 3.1.3 emit point 锁定
 
-[executor._loop](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/core/agent/subagent/executor.py#L275-L344) 加 3 个 emit:
+[executor._loop](src/pyclaw/core/agent/subagent/executor.py#L275-L344) 加 3 个 emit:
 
 | Emit point | 行号 | 触发条件 | 字段 |
 |---|---|---|---|
@@ -104,12 +104,12 @@ V1.5 design doc § 1 列出 5 项 V1 缺口, Phase 2 解决 **#3 streaming**:
 
 1. **N=5 fan-out 时, 子代理各自跑 → 250ms flush 一次 batch → 每秒最多 4 次 channel 更新** (远低于飞书 CardKit 5 QPS/card 极限)
 2. **Web SSE 1 条 batch event = 1 次 React `setState` 触发 1 次 re-render**, 比 A 的 N×多次 friendly
-3. **复用现有 [飞书 streaming throttle_ms=100](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/channels/feishu/streaming.py#L97) 模式**, 概念一致
+3. **复用现有 [飞书 streaming throttle_ms=100](src/pyclaw/channels/feishu/streaming.py#L97) 模式**, 概念一致
 4. **D 是问题不存在时的解药** — 当前没数据证明 250ms 不够用, 推 V2
 
 #### 3.2.3 实施位置
 
-[registry._run_subagent_parallel_bucket](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/core/agent/tools/registry.py#L290) 在 `dataclass replace` 注入 `parallel_batch_id` 的同时, **在同一路径再注入 `subagent_progress_emitter`**:
+[registry._run_subagent_parallel_bucket](src/pyclaw/core/agent/tools/registry.py#L290) 在 `dataclass replace` 注入 `parallel_batch_id` 的同时, **在同一路径再注入 `subagent_progress_emitter`**:
 
 ```python
 # 伪代码 (准实施细节)
@@ -295,7 +295,7 @@ interface ToolCallCardProps {
 
 `SERVER_SUBAGENT_PROGRESS` event, payload = `SubagentProgressBatch` 序列化。
 
-[Web channel chat.py:520-593](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/channels/web/chat.py#L520-L593) 在 `isinstance(event, ...)` 链里新增分支:
+[Web channel chat.py:520-593](src/pyclaw/channels/web/chat.py#L520-L593) 在 `isinstance(event, ...)` 链里新增分支:
 
 ```python
 elif isinstance(event, SubagentProgressBatch):
@@ -311,7 +311,7 @@ elif isinstance(event, SubagentProgressBatch):
     )
 ```
 
-[`web/protocol.ts`](file:///Users/timeriver/CascadeProjects/Project/pyclaw/web/src/protocol.ts) 加镜像常量:
+[`web/protocol.ts`](web/src/protocol.ts) 加镜像常量:
 ```ts
 export const SERVER_SUBAGENT_PROGRESS = "subagent_progress"
 ```
@@ -364,7 +364,7 @@ emoji 颜色对齐 Web 5 色调色板:
 
 #### 3.5.4 飞书 streaming.py 改动
 
-[FeishuStreamingCard](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/channels/feishu/streaming.py#L47) 加方法:
+[FeishuStreamingCard](src/pyclaw/channels/feishu/streaming.py#L47) 加方法:
 
 ```python
 async def update_subagents(self, batch: SubagentProgressBatch) -> None:
@@ -419,7 +419,7 @@ def _build_initial_card(self) -> dict:
     }
 ```
 
-[飞书 dispatch.py 父 runner 事件循环](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/channels/feishu/dispatch.py) 收到 `SubagentProgressBatch` 时调 `streaming_card.update_subagents(batch)`。
+[飞书 dispatch.py 父 runner 事件循环](src/pyclaw/channels/feishu/dispatch.py) 收到 `SubagentProgressBatch` 时调 `streaming_card.update_subagents(batch)`。
 
 ---
 
@@ -598,10 +598,10 @@ Phase 2 ship 的 hard gate:
 - Handoff: `DailyWork/handoff/handoff-2026-05-22-phase1-shipped-phase2-start.md`
 - Review methodology: `DailyWork/reviews/spec-review-methodology-lessons.md` (14 盲点, 4-slot SOP, 盲点 11 跨语言 protocol drift)
 - 代码 audit (read 2026-05-22):
-  - [`src/pyclaw/core/agent/subagent/executor.py`](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/core/agent/subagent/executor.py) (525 行, _loop 在 line 275-344)
-  - [`src/pyclaw/core/agent/tools/registry.py`](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/core/agent/tools/registry.py) (518 行, _run_subagent_parallel_bucket 在 line 238-305)
-  - [`src/pyclaw/channels/web/chat.py`](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/channels/web/chat.py) (line 520-593 是事件 dispatch chain)
-  - [`src/pyclaw/channels/feishu/streaming.py`](file:///Users/timeriver/CascadeProjects/Project/pyclaw/src/pyclaw/channels/feishu/streaming.py) (164 行, throttle_ms=100, STREAMING_ELEMENT_ID 模式)
+  - [`src/pyclaw/core/agent/subagent/executor.py`](src/pyclaw/core/agent/subagent/executor.py) (525 行, _loop 在 line 275-344)
+  - [`src/pyclaw/core/agent/tools/registry.py`](src/pyclaw/core/agent/tools/registry.py) (518 行, _run_subagent_parallel_bucket 在 line 238-305)
+  - [`src/pyclaw/channels/web/chat.py`](src/pyclaw/channels/web/chat.py) (line 520-593 是事件 dispatch chain)
+  - [`src/pyclaw/channels/feishu/streaming.py`](src/pyclaw/channels/feishu/streaming.py) (164 行, throttle_ms=100, STREAMING_ELEMENT_ID 模式)
 
 ---
 

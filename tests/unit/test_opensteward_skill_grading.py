@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import os
+
 from pathlib import Path
 
 import pytest
@@ -141,9 +143,12 @@ class TestGrading:
         assert got.missing_assets == []
 
 
+_REAL_EXPORT = os.environ.get("OPENSTEWARD_REAL_SKILLS_EXPORT", "")
+
+
 @pytest.mark.skipif(
-    not Path("/Users/timeriver/CascadeProjects/Project/muse/skills").is_dir(),
-    reason="真实导出不在本机",
+    not _REAL_EXPORT or not Path(_REAL_EXPORT).expanduser().is_dir(),
+    reason="设置 OPENSTEWARD_REAL_SKILLS_EXPORT 指向一份真实技能导出目录才跑",
 )
 class TestAgainstRealExport:
     def test_tts_is_not_killed_by_a_filename(self) -> None:
@@ -151,7 +156,7 @@ class TestAgainstRealExport:
 
         from opensteward.skills.grading import grade_skill as g
 
-        root = Path("/Users/timeriver/CascadeProjects/Project/muse/skills")
+        root = Path(_REAL_EXPORT).expanduser()
         text = (root / "tts" / "SKILL.md").read_text(encoding="utf-8")
         meta = json.loads("{}")  # 占位，下面用真实 skill.yaml
         import yaml

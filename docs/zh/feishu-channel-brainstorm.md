@@ -8,7 +8,7 @@
 
 ## 背景
 
-Zeyi 已有完整的 agent core（LLM loop、tools、session store、timeouts、abort、streaming）和 Redis session backend，但没有任何用户入口。飞书机器人（App ID: `cli_a938d17de2b85cc1`）已配置好，这个 change 让 Zeyi 能通过飞书接收和回复消息。
+Zeyi 已有完整的 agent core（LLM loop、tools、session store、timeouts、abort、streaming）和 Redis session backend，但没有任何用户入口。飞书机器人（App ID: `cli_example_app_id`）已配置好，这个 change 让 Zeyi 能通过飞书接收和回复消息。
 
 参考实现：`openclaw/extensions/openclaw-lark`（TypeScript，~24K LoC）。  
 Python SDK：`lark-oapi`（飞书官方），已验证 `lark_oapi.Client` 有 `.cardkit` 和 `.im` 属性。

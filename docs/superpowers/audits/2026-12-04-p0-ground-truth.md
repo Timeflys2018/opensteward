@@ -27,7 +27,7 @@
 | Chrome / Playwright Chromium | 已装（`chromium-1255`） |
 | Redis | 未装 → 必须走 zeyi 的无 Redis 模式 |
 | 端口 8000 / 5173 / 9222 | 空闲 |
-| Mify 网关 `model.mify.ai.srv` | 可达（无 key 返回 401） |
+| Mify 网关 `gateway.example.com` | 可达（无 key 返回 401） |
 | DeepSeek 官方 `api.deepseek.com` | 可达（无 key 返回 401）；本机未设 `DEEPSEEK_API_KEY` |
 
 **真实依赖冒烟（已跑）**：经 zeyi 自己的 `LLMClient`，`ProviderSettings(litellmProvider="openai", baseURL=<Mify>)` + 模型 `deepseek/deepseek-v4-pro`，流式返回 `tool_call_deltas`，模型以中文参数调用 `memory_search`。证明：带斜杠的网关模型名经 `custom_llm_provider="openai"` 原样到达网关，不会被 LiteLLM 当成内置 `deepseek` 供应商（`core/agent/llm.py:249-250`）。证据层：真实依赖。

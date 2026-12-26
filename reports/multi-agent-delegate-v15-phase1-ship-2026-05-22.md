@@ -53,7 +53,7 @@ Phase 1 of V1.5 multi-agent delegate ships:
 | 6 | 14 OH-2 byte-stability tests pass | ✅ | 14/14 pass; +5 new advisory byte-stability tests pass |
 | 7 | Ship report with evidence | ✅ | This document |
 
-**All 7 acceptance criteria pass.** AC4 + AC5 verified on 2026-05-22 via Mify-proxied Anthropic Claude Sonnet 4.6 ($PYCLAW_LLM_API_BASE=http://model.mify.ai.srv/anthropic).
+**All 7 acceptance criteria pass.** AC4 + AC5 verified on 2026-05-22 via Mify-proxied Anthropic Claude Sonnet 4.6 ($PYCLAW_LLM_API_BASE=http://gateway.example.com/anthropic).
 
 **E2E smoke output (verbatim)**:
 

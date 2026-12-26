@@ -13,11 +13,11 @@
 ## 0. 启动前准备（3 分钟）
 
 ```bash
-cd /Users/timeriver/CascadeProjects/Project/zeyi
+cd ~/zeyi
 
 # 确认配置（已有，不要动）
 grep -A3 '"feishu"' configs/zeyi.json | head -6
-#   ✅ 应看到 "enabled": true, "appId": "cli_a938d17de2b85cc1"
+#   ✅ 应看到 "enabled": true, "appId": "cli_example_app_id"
 
 # 启动服务
 ./scripts/start.sh
@@ -42,7 +42,7 @@ INFO     curator cycle using RedisLockManager (key: zeyi:curator:cycle)
 
 ## 1. 用 Zeyi Feishu bot 打开聊天窗口
 
-飞书里找到你的 bot（appId `cli_a938d17de2b85cc1` 对应的 bot），打开 P2P 聊天窗口。
+飞书里找到你的 bot（appId `cli_example_app_id` 对应的 bot），打开 P2P 聊天窗口。
 
 ---
 

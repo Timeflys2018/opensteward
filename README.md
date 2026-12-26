@@ -2,12 +2,24 @@
 
 Muse 的开源复刻版，面向中国用户使用：一个会长期记住你、能定时替你盯事、能替你上网办事的个人助理。
 
-项目处于初始阶段。开发约定见 [AGENTS.md](AGENTS.md)。
+项目处于早期阶段，但已经能日常自用。开发约定见 [AGENTS.md](AGENTS.md)。
 
 ## 当前状态
 
-P0 阶段：合并引擎、打通产品层注入、统一 token 计量、建立记忆作用域与数据根、首次启动安全。
-变更的完整规格见 [`openspec/specs/`](openspec/specs/)，P0 的提案、设计与任务见 [`openspec/changes/archive/`](openspec/changes/archive/)，设计决策见 [`docs/superpowers/specs/`](docs/superpowers/specs/)。
+已经落地的能力（每条都有对应的规格与测试）：
+
+- **对话与工具**：网页对话、内置工具（bash / read / write / edit / memory_* / 定时任务 / 浏览器 / 连接器检索）、审批钩子。
+- **记忆**：作用域化的长期记忆（`personal` / `guest` / `legacy`），后台把用户说过的话抽成事实，删除按 ID 或强匹配收敛。
+- **定时任务**：`cron_*` 工具与调度循环，运行历史可查；任务会话用 `web:{owner}:cron:{id}` 键，读得到用户记忆。
+- **浏览器**：系统 Chrome + CDP，惰性单实例；只读工具（browse / open / search / find / windows / screenshot）。
+- **连接器**：一个 CLI + 一份 `CONNECTOR.md`（飞书已接入），可用性每次实时探测。
+- **设置界面**：连接器配置写回、模型 API Key 自填（保存即生效，密钥只进 `secrets/`）。
+- **账号**：可自行设置管理员账号（首次设置页 / `opensteward credentials` 命令 / 环境变量），口令为 PBKDF2 摘要。
+- **Library**：只读文件浏览（截图 / 工作区 / 报告），按登记集合 + 相对路径解析。
+- **搜索**：消息全文搜索（SQLite FTS + 中文双字词分词），索引建在产品库。
+- **桌面壳**：Tauri v2，托管本地服务、托盘常驻、关窗不退出。
+
+变更的完整规格见 [`openspec/specs/`](openspec/specs/)，提案、设计与任务见 [`openspec/changes/archive/`](openspec/changes/archive/)，设计决策见 [`docs/superpowers/specs/`](docs/superpowers/specs/)，各阶段的实测报告见 [`docs/reports/`](docs/reports/)。
 
 ## 安装
 
@@ -37,6 +49,16 @@ python -m venv .venv
 
 完成首次设置之前不要把服务暴露到公网：账号尚未由人设置时，设置接口对任何能访问到页面的人开放（默认只监听 `127.0.0.1` 就是为此）。
 
+模型密钥不用手改配置：打开「设置 → 模型」填自己的 API Key（保存后立刻生效，密钥存在 `~/.opensteward/secrets/`，权限 0600，不写进主配置）。也可以先 `export DEEPSEEK_API_KEY=sk-...` 再启动。**没有密钥服务也能起来**，界面上会提示去填——失败只发生在真正发起对话时。
+
+忘记登录口令时没有网页入口，回到终端重置：
+
+```bash
+.venv/bin/opensteward credentials set --user admin   # 交互输入新口令，至少 8 位
+```
+
+删掉 `~/.opensteward/credentials/web.json` 会让下次启动重新走「创建管理员账号」。
+
 ## 仓库结构
 
 ```
@@ -48,6 +70,10 @@ docs/            设计文档、事实审计、审查记录
 ```
 
 上游引擎的详细架构文档在 [`docs/zh/`](docs/zh/) 与 [`docs/en/`](docs/en/)（随合并带入）。
+
+## 参与
+
+贡献方式与本地开发步骤见 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题请走 [SECURITY.md](SECURITY.md) 里说的私下通道。
 
 ## 与上游的关系
 

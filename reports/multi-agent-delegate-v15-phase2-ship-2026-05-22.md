@@ -164,7 +164,7 @@ The following AC must be verified on real running infrastructure. Pytest cannot 
 
 ```bash
 PYCLAW_LLM_API_KEY=<from-config> \
-PYCLAW_LLM_API_BASE=http://model.mify.ai.srv/anthropic \
+PYCLAW_LLM_API_BASE=http://gateway.example.com/anthropic \
 PYCLAW_LLM_MODEL=anthropic/ppio/pa/claude-sonnet-4-6 \
 .venv/bin/pytest tests/e2e/test_subagent_v15_phase2_live.py -v --no-header
 ```
