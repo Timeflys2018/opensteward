@@ -20,7 +20,6 @@ from fastapi import FastAPI
 
 from opensteward.browser.ops import BrowserOps
 from opensteward.browser.session import BrowserSession
-from opensteward.config import require_model_key
 from opensteward.config_write import ConfigWriteError, read_raw
 from opensteward.connector_config import declared_paths, flat_config
 from opensteward.connectors.registry import load_connectors
@@ -82,7 +81,7 @@ def build_extensions(
     proactive_interval_seconds: int = 300,
     scheduling: SchedulingRuntime | None = None,
 ) -> AppExtensions:
-    require_model_key(settings)
+    # 没有模型密钥也照常装配：用户要在界面里填自己的 key，服务起不来就无从填起。
     state = runtime or SkillRuntime()
     provider, mirror = _build_skill_provider(settings, skills_dirs, state)
     # 外部可传入同一份 runtime：`_assemble` 要拿它的 store 去挂状态面板路由。

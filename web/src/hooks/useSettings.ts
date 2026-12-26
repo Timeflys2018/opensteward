@@ -38,17 +38,18 @@ export interface ConnectorView {
   fields: ConnectorField[]
 }
 
-async function getJson<T>(path: string, token: string | null): Promise<T> {
+export async function getJson<T>(path: string, token: string | null): Promise<T> {
   const res = await fetch(path, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
   if (!res.ok) {
-    throw new Error(await _message(res))
+    throw new Error(await readApiErrorMessage(res))
   }
   return (await res.json()) as T
 }
 
-async function _message(res: Response): Promise<string> {
+/** 后端 400/500 的 detail 原样给用户看；非 JSON 响应退回状态码，至少让人知道失败了。 */
+export async function readApiErrorMessage(res: Response): Promise<string> {
   try {
     const body = (await res.json()) as { detail?: unknown }
     if (typeof body.detail === 'string') return body.detail
@@ -96,7 +97,7 @@ export function useSettings(token: string | null, active: boolean) {
           body: JSON.stringify({ values }),
         })
         if (!res.ok) {
-          const message = await _message(res)
+          const message = await readApiErrorMessage(res)
           setError(message)
           return message
         }

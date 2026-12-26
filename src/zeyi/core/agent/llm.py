@@ -26,6 +26,40 @@ class LLMError(Exception):
         self.original = original
 
 
+#: 本机部署、不需要密钥的 litellm 供应商（Ollama 等）。
+_KEYLESS_PROVIDERS = frozenset({"ollama", "ollama_chat", "lm_studio", "llamafile"})
+
+
+def _is_keyless(litellm_provider: str | None) -> bool:
+    return (litellm_provider or "").lower() in _KEYLESS_PROVIDERS
+
+
+def provider_needs_api_key(name: str | None, ps: ProviderSettings) -> bool:
+    """这个供应商是不是非配密钥不可（本机 Ollama 这类不需要）。"""
+    if ps.api_key:
+        return False
+    return not _is_keyless(ps.litellm_provider if ps.litellm_provider is not None else name)
+
+
+def _require_api_key(
+    api_key: str | None, litellm_provider: str | None, provider_name: str | None
+) -> None:
+    """供应商没配密钥时当场说清楚。
+
+    放过去 litellm 会拿它自己的环境变量名（``OPENAI_API_KEY``）报认证失败——
+    用户既不知道是哪个供应商，也不知道该去哪里填。
+    """
+    if api_key:
+        return
+    if _is_keyless(litellm_provider):
+        return
+    label = f"（供应商 {provider_name}）" if provider_name else ""
+    raise LLMError(
+        LLMErrorCode.AUTH_ERROR,
+        f"尚未配置模型密钥{label}：请在设置里填写 API Key。",
+    )
+
+
 @dataclass
 class LLMUsage:
     input_tokens: int = 0
@@ -189,9 +223,11 @@ class LLMClient:
         self._default_provider = default_provider
         self._unknown_prefix_policy: Literal["fail", "default"] = unknown_prefix_policy
 
-    def _resolve_credentials(self, model: str) -> tuple[str | None, str | None, str | None]:
+    def _resolve_credentials(
+        self, model: str
+    ) -> tuple[str | None, str | None, str | None, str | None]:
         if not self._providers:
-            return self._fallback_key, self._fallback_base, None
+            return self._fallback_key, self._fallback_base, None, None
         name, ps = resolve_provider_for_model(
             model,
             self._providers,
@@ -199,7 +235,7 @@ class LLMClient:
             unknown_prefix_policy=self._unknown_prefix_policy,
         )
         litellm_provider = ps.litellm_provider if ps.litellm_provider is not None else name
-        return ps.api_key, ps.base_url, litellm_provider
+        return ps.api_key, ps.base_url, litellm_provider, name
 
     async def stream(
         self,
@@ -223,7 +259,10 @@ class LLMClient:
         effective_model = model or self.default_model
         payload_messages = _prepend_system(messages, system)
 
-        api_key, api_base, litellm_provider = self._resolve_credentials(effective_model)
+        api_key, api_base, litellm_provider, provider_name = self._resolve_credentials(
+            effective_model
+        )
+        _require_api_key(api_key, litellm_provider, provider_name)
 
         if self._providers and messages_have_user_image_content(payload_messages):
             if not model_supports_input(

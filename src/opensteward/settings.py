@@ -135,7 +135,8 @@ def validate_engine(data: Mapping[str, object]) -> Settings:
     settings = Settings.model_validate(body)
     # 与 `_read_with_skills` 走同一条流水线，只省掉会写盘的 `apply_credentials` 与
     # 只提示不判断的 `warn_about_legacy_data`。少做一步就是放过一个"保存时不说、
-    # 启动时必炸"的配置：导入来源不存在、密钥引用解不开、默认模型没被声明都属此类。
+    # 启动时必炸"的配置：导入来源不存在、默认模型没被声明都属此类。密钥引用解不开
+    # 不在其内——那按未配置处理，服务照样能起来让人在界面里填。
     _apply_provider_import(settings, provider_import)
     _resolve_provider_keys(settings)
     _apply_product_defaults(settings, body)
@@ -311,6 +312,10 @@ def _resolve_provider_keys(settings: Settings) -> None:
 
     只让导入路径认这种写法的话，想用自己的端点的用户就只能把明文密钥写进数据根，
     正好与"密钥不落盘"冲突。明文写法仍然原样接受。
+
+    解析失败**置空不抛**：抛就是 E14 那个"填错凭据连设置界面都打不开"复活——
+    配置里写着 ``{env:VAR}`` 而当前 shell 没 export 时，用户连进来填密钥的界面都没有。
+    缺失的密钥由 ``missing_model_key`` 报给界面、由 ``LLMClient.stream`` 在对话时报出。
     """
     for name, provider in settings.agent.providers.items():
         spec = provider.api_key
@@ -319,7 +324,8 @@ def _resolve_provider_keys(settings: Settings) -> None:
         try:
             provider.api_key = resolve_secret(spec)
         except ConfigError as exc:
-            raise ConfigError(f"供应商 {name} 的密钥无法解析：{exc}") from exc
+            logger.warning("供应商 %s 的密钥无法解析（%s），按未配置处理", name, exc)
+            provider.api_key = None
 
 
 def _resolve_channel_secrets(settings: Settings) -> None:

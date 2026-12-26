@@ -75,8 +75,9 @@ git merge upstream/main                     # 同步（通常只有 .gitignore/R
 | E15 | `src/zeyi/channels/web/passwords.py`（新增） | PBKDF2-SHA256 口令摘要（`pbkdf2_sha256$迭代$salt$digest`）与 `verify_password`：摘要按算法常量时间校验；**旧明文**仍按常量时间比较（兼容直接写在配置 `channels.web.users` 里的账号）；空值与格式损坏的摘要一律不通过 |
 | E15 | `src/zeyi/channels/web/auth_routes.py` | 登录校验从 `hmac.compare_digest(user.password, ...)` 改为 `verify_password(user.password, ...)`：产品层写进 `web.users` 的是摘要而不是明文（旧明文账号照常能登） |
 | E15 | `src/zeyi/memory_scope.py` | `OwnerSpec` 去掉 `frozen=True` 并新增 `set_web_user_ids()`：首次设置页改了用户名后要**原地**更新唯一的 `OwnerSpec` 实例（工具、上下文引擎、巡检循环持有的是同一个引用）；换新对象改不到它们手里的引用，新名字的记忆会掉进 `guest:` |
+| E16 | `src/zeyi/core/agent/llm.py` | `LLMClient.stream` 在调 litellm 之前校验供应商 `apiKey`：缺失抛 `LLMError(AUTH_ERROR)` 并点名供应商（不然 litellm 拿它自己的 `OPENAI_API_KEY` 报认证失败，用户不知道填哪）；`ollama`/`lm_studio`/`llamafile` 这类本机无密钥供应商放行。`_resolve_credentials` 多返回 provider 名供报错用 |
 
-`src/zeyi/` 下共 **25 个文件**（19 个既有 + 3 个新增：`tokens.py`、`memory_scope.py`，以及 E13 抽出的 `spa_dist_dir()` 仍在 `app.py` 内；另加 E14 改到的 `channels/feishu/webhook.py`）。`channels/feishu/*` 原先**不在表内**（P0 不改它的任何文件：`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）；**P6 起是例外**——E14 改了 `webhook.py` 的启动容错，理由是该缺陷会让填错凭据的用户连设置界面都打不开。
+`src/zeyi/` 下共 **26 个文件**（19 个既有 + 3 个新增：`tokens.py`、`memory_scope.py`，以及 E13 抽出的 `spa_dist_dir()` 仍在 `app.py` 内；另加 E14 改到的 `channels/feishu/webhook.py` 与 E16 改到的 `core/agent/llm.py`）。`channels/feishu/*` 原先**不在表内**（P0 不改它的任何文件：`handler.py:138`/`webhook.py:65` 的默认值在装配时已被 `app.py` 注入覆盖，见对应 change 的 design D6）；**P6 起是例外**——E14 改了 `webhook.py` 的启动容错，理由是该缺陷会让填错凭据的用户连设置界面都打不开。
 
 ## 技能导出与镜像（P1 起）
 
@@ -263,6 +264,31 @@ P2 报告里"真正带来翻转的是 browser 族"的预测。
 密钥名由 `连接器 id + 配置路径末段` 拼出，**不允许 yaml 决定写哪个文件**，且拒绝
 `/ \ { } ..` 与空——否则一份自定义 `connector.yaml` 就能往数据根外写文件，或让
 `{file:...}` 匹配不上而把引用串当密钥用。
+
+## 模型密钥（用户自填，不能依赖作者的网关）
+
+别人用这个产品时要填**自己的**模型密钥，不能沿用开发机上的 `MIFY_GATEWAY_KEY`。四条：
+
+- **启动不再因为缺密钥而失败**。缺密钥时 `missing_model_key(settings)` 只给一句可操作的话；
+  服务起得来，界面才有地方填（旧行为 `require_model_key` 在 `build_extensions` 里抛
+  `ConfigError`，等于把唯一的配置入口关在门外）。失败提前到**发起对话**：`LLMClient.stream`
+  先校验 `apiKey`，缺失抛 `LLMError(AUTH_ERROR)` 并点名供应商（E16）——不然 litellm
+  会拿它自己的 `OPENAI_API_KEY` 报认证失败。Ollama 这类本机无密钥供应商放行。
+- **`{env:VAR}` / `{file:path}` 解不开不许把服务挡在门外**（`_resolve_provider_keys`
+  置空 + 告警）。真机踩到：配置里是 `{env:MIFY_GATEWAY_KEY}`，在没 export 的 shell 里
+  `scripts/desktop.sh` 整个起不来、界面打不开，也就无从把密钥填进去。`load_with_skills`
+  与 `validate_engine` 同判"按未配置"；缺的那把由 `missing_model_key` 报给界面。
+- **密钥只进 secrets 文件**：`POST /api/settings/model` 把 key 写进
+  `secrets/<provider>-apiKey`（0600），主配置里是 `{file:...}` 引用；响应只回 `api_key_set`，
+  永不回显；空 key 表示不改。
+- **保存后立刻生效**：`settings` 与 `runner_deps.llm` 共享同一批 `ProviderSettings`
+  对象（`LLMClient` 浅拷贝了 providers 字典），所以只能原地改属性、不能换新对象——
+  换新对象时 LLM 客户端手里的仍是旧的。默认模型同理要同步改 `llm.default_model`。
+- **写回前把 `ModelEntry` 转成 JSON**（`model_dump(mode="json")`）：`modalities` 是 `set`，
+  直接 dump 写盘会 `TypeError`（保存接口 500）。模态集合排序后再写，文件才稳定。
+
+`scripts/desktop.sh` 不再从本机 opencode 配置里取 `MIFY_GATEWAY_KEY`——那是开发机的密钥，
+发布给别人的壳里不能带。
 
 ## Library 文件浏览（P7 起）
 

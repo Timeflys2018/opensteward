@@ -26,7 +26,6 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     (spa / "index.html").write_text("<html>SPA</html>", encoding="utf-8")
     monkeypatch.setattr(zeyi.app, "spa_dist_dir", lambda: spa)
 
-    from opensteward import app as product_app
     from opensteward.app import _assemble, _build_scheduling
     from opensteward.settings import SkillsExport
 
@@ -35,7 +34,6 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     # 或者"必须读开发者本机的 ~/.opensteward"才能跑。
     from zeyi.infra.settings import Settings
 
-    monkeypatch.setattr(product_app, "require_model_key", lambda _settings: None)
     settings = Settings()
     settings.channels.web.enabled = True
     settings.data_root = tmp_path / "data"

@@ -17,6 +17,7 @@ import ToolApprovalModal from '../components/ToolApproval'
 import ErrorBanner from '../components/ErrorBanner'
 import CommandPalette, { type PaletteSelection } from '../components/CommandPalette'
 import { useMessageSearch } from '../hooks/useMessageSearch'
+import { useModelSettings } from '../hooks/useModelSettings'
 import type { PanelTab } from '../hooks/useStatus'
 import StatusPanel from '../components/StatusPanel'
 import SettingsDialog from '../components/SettingsDialog'
@@ -73,6 +74,7 @@ export default function Chat() {
   const [statusOpen, setStatusOpen] = useState(false)
   const [statusTab, setStatusTab] = useState<PanelTab>('activity')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const { model: modelView, reload: reloadModel } = useModelSettings(token, true)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [paletteQuery, setPaletteQuery] = useState('')
   const [sessionError, setSessionError] = useState<string | null>(null)
@@ -493,6 +495,15 @@ export default function Chat() {
             )
           })()}
 
+          {modelView && !modelView.ready && (
+            <ErrorBanner
+              visible
+              message={modelView.missing_reason ?? undefined}
+              actionLabel="去设置"
+              onReconnect={() => setSettingsOpen(true)}
+            />
+          )}
+
           <ChatArea
             messages={currentMessages}
             streamingText={streamingText}
@@ -526,7 +537,13 @@ export default function Chat() {
         }}
       />
 
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => {
+          setSettingsOpen(false)
+          void reloadModel()
+        }}
+      />
 
       <LibraryDialog open={libraryOpen} onClose={() => setLibraryOpen(false)} />
 

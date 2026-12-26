@@ -12,10 +12,12 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from opensteward.config import DEEPSEEK_PROVIDER, missing_model_key
 from opensteward.config_write import (
     ConfigWriteError,
     read_raw,
@@ -31,6 +33,7 @@ from opensteward.connectors.registry import (
     load_connectors,
 )
 from zeyi.channels.web.auth import get_current_user
+from zeyi.infra.settings import ModelEntry, ProviderSettings, Settings
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -218,3 +221,191 @@ def _secret_name(spec: ConnectorSpec, field: ConfigField) -> str:
     """`channels.feishu.appSecret` → `feishu-appSecret`：一眼能看出属于谁。"""
     leaf = field.path.rsplit(".", 1)[-1]
     return f"{spec.id}-{leaf}"
+
+
+class ModelView(BaseModel):
+    provider: str
+    base_url: str | None = None
+    default_model: str
+    models: list[str]
+    api_key_set: bool
+    ready: bool
+    missing_reason: str | None = None
+
+
+class SaveModelRequest(BaseModel):
+    api_key: str | None = None
+    base_url: str | None = None
+    default_model: str | None = None
+    models: list[str] | None = None
+
+
+def _settings(request: Request) -> Settings:
+    settings: Settings | None = getattr(request.app.state, "settings", None)
+    if settings is None:
+        raise HTTPException(status_code=503, detail="配置尚未加载")
+    return settings
+
+
+def _model_provider(settings: Settings) -> str:
+    agent = settings.agent
+    if agent.default_provider and agent.default_provider in agent.providers:
+        return agent.default_provider
+    if agent.providers:
+        return next(iter(agent.providers))
+    return DEEPSEEK_PROVIDER
+
+
+def _model_view(settings: Settings) -> ModelView:
+    agent = settings.agent
+    name = _model_provider(settings)
+    ps = agent.providers.get(name)
+    missing = missing_model_key(settings)
+    return ModelView(
+        provider=name,
+        base_url=ps.base_url if ps is not None else None,
+        default_model=agent.default_model,
+        models=list(ps.models) if ps is not None else [],
+        api_key_set=bool(ps is not None and ps.api_key),
+        ready=missing is None,
+        missing_reason=missing,
+    )
+
+
+def _validated_base_url(value: str) -> str:
+    text = value.strip()
+    parsed = urlparse(text)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise HTTPException(status_code=400, detail=f"Base URL 必须是 http(s) 地址：{value!r}")
+    return text
+
+
+def _validated_models(value: list[str]) -> list[str]:
+    cleaned = [item.strip() for item in value if isinstance(item, str) and item.strip()]
+    if not cleaned:
+        raise HTTPException(status_code=400, detail="可用模型列表不能为空")
+    return list(dict.fromkeys(cleaned))
+
+
+def _models_payload(ps: ProviderSettings | None, models: list[str]) -> dict[str, Any]:
+    """写回用的模型声明：已声明的保住模态，新加的用默认值。
+
+    `model_dump(mode="json")`：`ModelEntry.modalities` 是 `set`，直接 dump 出来
+    不能 JSON 序列化（保存接口会 500）。模态集合再排序一次，让写出的文件稳定。
+    """
+    existing: dict[str, Any] = {}
+    if ps is not None:
+        for model_id, entry in ps.models.items():
+            dumped = entry.model_dump(mode="json", by_alias=True)
+            modalities = dumped.get("modalities")
+            if isinstance(modalities, dict):
+                for key, values in modalities.items():
+                    if isinstance(values, list):
+                        modalities[key] = sorted(values)
+            existing[model_id] = dumped
+    return {model_id: existing.get(model_id, {}) for model_id in models}
+
+
+def _apply_live_model(
+    request: Request,
+    *,
+    provider: str,
+    base_url: str | None,
+    default_model: str,
+    models: list[str],
+    api_key: str | None,
+) -> None:
+    """让当前进程立刻认到新配置。
+
+    `LLMClient` 启动时把 providers 字典做了浅拷贝，但字典里的 `ProviderSettings`
+    是同一个对象——改它的属性才能被它看到；换字典项不行。
+    """
+    settings = _settings(request)
+    agent = settings.agent
+    ps = agent.providers.get(provider)
+    new_models = {
+        model_id: (ps.models.get(model_id) if ps is not None else None) or ModelEntry()
+        for model_id in models
+    }
+    if ps is None:
+        ps = ProviderSettings(base_url=base_url, models=new_models)
+        agent.providers[provider] = ps
+    else:
+        ps.base_url = base_url
+        ps.models = new_models
+    if api_key:
+        ps.api_key = api_key
+    agent.default_provider = provider
+    agent.default_model = default_model
+
+    llm = getattr(getattr(request.app.state, "runner_deps", None), "llm", None)
+    if llm is not None:
+        llm.default_model = default_model
+
+
+@router.get("/model", response_model=ModelView)
+async def get_model(request: Request, user: str = Depends(get_current_user)) -> ModelView:
+    return _model_view(_settings(request))
+
+
+@router.post("/model", response_model=ModelView)
+async def save_model(
+    body: SaveModelRequest,
+    request: Request,
+    user: str = Depends(get_current_user),
+) -> ModelView:
+    settings = _settings(request)
+    agent = settings.agent
+    provider = _model_provider(settings)
+    ps = agent.providers.get(provider)
+
+    base_url = ps.base_url if ps is not None else None
+    if body.base_url is not None:
+        base_url = _validated_base_url(body.base_url)
+    models = list(ps.models) if ps is not None else []
+    if body.models is not None:
+        models = _validated_models(body.models)
+    default_model = (body.default_model or agent.default_model).strip()
+    if not default_model:
+        raise HTTPException(status_code=400, detail="默认模型不能为空")
+    if default_model not in models:
+        raise HTTPException(
+            status_code=400,
+            detail=f"默认模型 {default_model!r} 不在可用模型列表里：{models}",
+        )
+
+    data_root = Path(request.app.state.data_root)
+    config_path = Path(request.app.state.config_path)
+    patch: dict[str, Any] = {
+        "agent.default_provider": provider,
+        "agent.default_model": default_model,
+        f"agent.providers.{provider}.models": _models_payload(ps, models),
+    }
+    if base_url:
+        patch[f"agent.providers.{provider}.baseURL"] = base_url
+    if ps is not None and ps.litellm_provider:
+        patch[f"agent.providers.{provider}.litellmProvider"] = ps.litellm_provider
+
+    api_key = (body.api_key or "").strip() or None
+    if api_key:
+        try:
+            patch[f"agent.providers.{provider}.apiKey"] = write_secret(
+                data_root, f"{provider}-apiKey", api_key
+            )
+        except ConfigWriteError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        write_patch(config_path, patch)
+    except ConfigWriteError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    _apply_live_model(
+        request,
+        provider=provider,
+        base_url=base_url,
+        default_model=default_model,
+        models=models,
+        api_key=api_key,
+    )
+    return _model_view(settings)

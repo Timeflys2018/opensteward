@@ -18,6 +18,11 @@ import re
 from pathlib import Path
 from typing import Any
 
+from zeyi.core.agent.llm import (
+    LLMError,
+    provider_needs_api_key,
+    resolve_provider_for_model,
+)
 from zeyi.infra.settings import AgentSettings, ModelEntry, ProviderSettings, Settings
 
 logger = logging.getLogger(__name__)
@@ -259,20 +264,40 @@ def require_default_key() -> str:
     return raw.strip()
 
 
-def require_model_key(settings: Settings) -> None:
-    """启动前置检查：至少有一个供应商带着可用密钥。
+def missing_model_key(settings: Settings) -> str | None:
+    """模型密钥是否缺失：``None`` 表示已配置，否则返回给用户看的一句话。
 
-    没有密钥时服务能起来，但第一句话必然失败，而 litellm 的报错会指向它自己的变量名
-    （``OPENAI_API_KEY``）而不是用户该设的那个。把这个失败提前到启动，并把变量名说对。
-    密钥内容一律不进消息。
+    启动不再因为没密钥而失败——用户要靠这个界面进「设置 → 模型」填自己的 key，
+    把服务挡在门外就等于把唯一的配置入口关掉了。密钥内容一律不进消息。
+
+    看的是**默认模型所属的那个供应商**，不是"随便哪个供应商有 key"：另一个供应商
+    有 key 而默认模型那家没配，服务端说"已就绪"、用户一说话仍然认证失败。
     """
-    if any(provider.api_key for provider in settings.agent.providers.values()):
-        return
-    raise ConfigError(
-        f"缺少模型密钥：请设置环境变量 {DEEPSEEK_ENV_VAR}"
-        f"（DeepSeek 官方端点的 API key）后重试；"
-        f"或在配置文件里为某个供应商显式提供 apiKey"
+    agent = settings.agent
+    if not agent.providers:
+        return _missing_key_message(DEEPSEEK_PROVIDER)
+    try:
+        name, ps = resolve_provider_for_model(
+            agent.default_model,
+            agent.providers,
+            default_provider=agent.default_provider,
+            unknown_prefix_policy=agent.unknown_prefix_policy,
+        )
+    except LLMError:
+        # 模型解析不了（未声明）是另一类配置错误，这里不冒充"已就绪"。
+        return None
+    if not provider_needs_api_key(name, ps):
+        return None
+    return _missing_key_message(name)
+
+
+def _missing_key_message(provider: str) -> str:
+    hint = (
+        f"，或设置环境变量 {DEEPSEEK_ENV_VAR}（DeepSeek 官方端点的 API key）"
+        if provider == DEEPSEEK_PROVIDER
+        else "，或检查配置文件里引用的环境变量/密钥文件"
     )
+    return f"尚未配置模型密钥（供应商 {provider}）：请在「设置 → 模型」填写 API Key{hint}"
 
 
 def default_agent_settings(*, api_key: str | None = None) -> AgentSettings:
@@ -305,9 +330,9 @@ __all__ = [
     "default_agent_settings",
     "import_providers",
     "mask_secret",
+    "missing_model_key",
     "parse_jsonc",
     "require_default_key",
-    "require_model_key",
     "resolve_secret",
     "validate_default_model",
 ]

@@ -57,7 +57,7 @@ class TestJsoncParsing:
   "provider": {
     "Mify-DeepSeek": {
       "npm": "@ai-sdk/openai-compatible",
-      "options": { "baseURL": "http://model.mify.ai.srv/v1/", "apiKey": "sk-x" },
+      "options": { "baseURL": "http://gateway.example.com/v1/", "apiKey": "sk-x" },
       "models": { "deepseek/deepseek-v4-pro": {} },
     },
   },
@@ -420,16 +420,21 @@ class TestConfigFileKeyForms:
 
         assert agent.providers["gateway"].api_key == "sk-from-env"
 
-    def test_missing_env_names_the_variable(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    def test_missing_env_names_the_variable_in_a_warning_and_loads_without_key(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
     ) -> None:
+        """解不开的引用按未配置处理：服务要起得来，告警里点名是哪个变量。"""
+        from opensteward.config import missing_model_key
         from opensteward.settings import load
 
         monkeypatch.delenv("ABSENT_KEY_VAR", raising=False)
-        with pytest.raises(ConfigError) as exc:
-            load(_provider_config(tmp_path, "{env:ABSENT_KEY_VAR}"))
+        with caplog.at_level(logging.WARNING):
+            settings = load(_provider_config(tmp_path, "{env:ABSENT_KEY_VAR}"))
 
-        assert "ABSENT_KEY_VAR" in str(exc.value)
+        assert settings.agent.providers["gateway"].api_key is None
+        assert "ABSENT_KEY_VAR" in caplog.text
+        message = missing_model_key(settings)
+        assert message is not None and "gateway" in message
 
     def test_file_form_in_config_is_resolved(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -458,25 +463,73 @@ class TestMissingKeyIsActionable:
     def test_no_key_anywhere_names_the_environment_variable(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from opensteward.config import require_model_key
+        from opensteward.config import missing_model_key
         from opensteward.settings import load
 
         monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
         settings = load(_minimal(tmp_path))
 
-        with pytest.raises(ConfigError) as exc:
-            require_model_key(settings)
+        message = missing_model_key(settings)
 
-        assert "DEEPSEEK_API_KEY" in str(exc.value)
+        assert message is not None
+        assert "DEEPSEEK_API_KEY" in message
 
-    def test_a_keyed_provider_passes(
+    def test_a_keyed_provider_is_ready(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from opensteward.config import require_model_key
+        from opensteward.config import missing_model_key
         from opensteward.settings import load
 
         monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env-wired")
-        require_model_key(load(_minimal(tmp_path)))
+
+        assert missing_model_key(load(_minimal(tmp_path))) is None
+
+    def test_other_provider_with_a_key_does_not_mask_the_default_model_provider(
+        self, tmp_path: Path
+    ) -> None:
+        """默认模型那家没 key、另一家有 key：不能报"已就绪"（一说话仍然认证失败）。"""
+        from opensteward.config import missing_model_key
+        from zeyi.infra.settings import Settings
+
+        settings = Settings.model_validate(
+            {
+                "agent": {
+                    "default_provider": "deepseek",
+                    "default_model": "deepseek-chat",
+                    "providers": {
+                        "deepseek": {"models": {"deepseek-chat": {}}},
+                        "other": {"apiKey": "sk-other", "models": {"m": {}}},
+                    },
+                }
+            }
+        )
+
+        message = missing_model_key(settings)
+
+        assert message is not None
+        assert "deepseek" in message
+
+    def test_local_keyless_provider_is_ready(self, tmp_path: Path) -> None:
+        from opensteward.config import missing_model_key
+        from zeyi.infra.settings import Settings
+
+        settings = Settings.model_validate(
+            {
+                "agent": {
+                    "default_provider": "ollama",
+                    "default_model": "llama3",
+                    "providers": {
+                        "ollama": {
+                            "baseURL": "http://127.0.0.1:11434",
+                            "litellmProvider": "ollama",
+                            "models": {"llama3": {}},
+                        }
+                    },
+                }
+            }
+        )
+
+        assert missing_model_key(settings) is None
 
     def test_loading_without_a_key_still_succeeds(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -490,10 +543,13 @@ class TestMissingKeyIsActionable:
         assert settings.agent.default_model == "deepseek-chat"
 
 
-class TestStartupRefusesWithoutAKey:
-    """没有密钥就起服务，等于发布一个第一句话必然失败的界面。"""
+class TestStartupWithoutAKey:
+    """没配密钥也能起服务：用户要靠这个界面进「设置 → 模型」填自己的 key。
 
-    def test_serve_does_not_reach_uvicorn(
+    旧行为是启动时硬失败——那等于把"首次配置"唯一入口关在门外。
+    """
+
+    def test_serve_reaches_uvicorn_without_a_key(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         import opensteward.app as app_module
@@ -507,11 +563,9 @@ class TestStartupRefusesWithoutAKey:
         )
         monkeypatch.setattr(app_module.uvicorn, "run", lambda *a, **k: started.append(a))
 
-        with pytest.raises(ConfigError) as exc:
-            app_module.serve()
+        app_module.serve()
 
-        assert "DEEPSEEK_API_KEY" in str(exc.value)
-        assert not started, "没有密钥时不应启动服务"
+        assert started, "没有密钥时也应启动服务，界面才能引导用户填写密钥"
 
     def test_serve_reaches_uvicorn_with_a_key(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

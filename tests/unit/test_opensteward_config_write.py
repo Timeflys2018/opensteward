@@ -276,11 +276,17 @@ class TestChannelOnlyLoad:
 
         assert settings.channels.feishu.app_id == "cli_x"
 
-    def test_load_still_fails_on_unresolvable_provider_key(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    def test_load_starts_even_when_provider_key_is_unresolvable(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
     ) -> None:
-        """放松的只能是"不需要模型"的路径；配置里写了 {env:VAR} 而变量没设时，
-        普通装载必须继续报错——那是真实部署会炸的地方，不能一起放过。"""
+        """`{env:VAR}` 没设时装载不许抛：抛了用户就进不去填密钥的界面。
+
+        真机踩到：配置里写着 `{env:MIFY_GATEWAY_KEY}`，在没 export 的 shell 里
+        `scripts/desktop.sh` 直接起不来，界面都打不开，也就无从把密钥填进去。
+        """
+        from opensteward.config import missing_model_key
+        from opensteward.settings import load_channels
+
         monkeypatch.delenv("MIFY_GATEWAY_KEY", raising=False)
         path = _dump(
             tmp_path / "chan2",
@@ -300,11 +306,12 @@ class TestChannelOnlyLoad:
             },
         )
 
-        with pytest.raises(Exception):
-            load_with_skills(path)
-        # 同一条配置走 feishu 的入口必须能过
-        from opensteward.settings import load_channels
+        loaded, _sk = load_with_skills(path)
 
+        assert loaded.agent.providers["mify"].api_key is None
+        message = missing_model_key(loaded)
+        assert message is not None and "mify" in message
+        assert "MIFY_GATEWAY_KEY" in caplog.text
         assert load_channels(path).channels.feishu.app_id == "cli_x"
 
 
@@ -366,38 +373,6 @@ class TestValidateMatchesLoaderOnProviderKeys:
                 {
                     "agent": {
                         "default_provider": "mify",
-                        "default_model": "deepseek/deepseek-v4-pro",
-                        "providers": {
-                            "mify": {
-                                "api_key": "{env:OPENSTEWARD_TEST_UNSET_KEY}",
-                                "base_url": "http://x/v1",
-                                "models": {"deepseek/deepseek-v4-pro": {}},
-                            }
-                        },
-                    }
-                },
-                id="unresolvable-key",
-            ),
-            pytest.param(
-                {
-                    "agent": {
-                        "default_provider": "mify",
-                        "default_model": "deepseek/deepseek-v4-pro",
-                        "providers": {
-                            "mify": {
-                                "api_key": "{file:/nonexistent/key}",
-                                "base_url": "http://x/v1",
-                                "models": {"deepseek/deepseek-v4-pro": {}},
-                            }
-                        },
-                    }
-                },
-                id="missing-key-file",
-            ),
-            pytest.param(
-                {
-                    "agent": {
-                        "default_provider": "mify",
                         "default_model": "not/declared-model",
                         "providers": {
                             "mify": {
@@ -421,3 +396,33 @@ class TestValidateMatchesLoaderOnProviderKeys:
             validate_engine(payload)
         with pytest.raises(Exception):
             load_with_skills(_dump(tmp_path / "bad", payload))
+
+    @pytest.mark.parametrize(
+        "api_key",
+        ["{env:OPENSTEWARD_TEST_UNSET_KEY}", "{file:/nonexistent/key}"],
+        ids=["unset-env", "missing-file"],
+    )
+    def test_unresolvable_key_is_accepted_by_both(
+        self, tmp_path: Path, api_key: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """两边都按"未配置"处理：说不可用由界面/对话报，不在装载时把人挡在外面。"""
+        monkeypatch.delenv("OPENSTEWARD_TEST_UNSET_KEY", raising=False)
+        payload = {
+            "agent": {
+                "default_provider": "mify",
+                "default_model": "deepseek/deepseek-v4-pro",
+                "providers": {
+                    "mify": {
+                        "api_key": api_key,
+                        "base_url": "http://x/v1",
+                        "models": {"deepseek/deepseek-v4-pro": {}},
+                    }
+                },
+            }
+        }
+
+        validated = validate_engine(payload)
+        loaded, _sk = load_with_skills(_dump(tmp_path / "ok", payload))
+
+        assert validated.agent.providers["mify"].api_key is None
+        assert loaded.agent.providers["mify"].api_key is None

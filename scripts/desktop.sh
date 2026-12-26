@@ -25,27 +25,7 @@ if [ ! -f "web/dist/index.html" ]; then
   (cd web && npm install && npm run build)
 fi
 
-# 引擎启动时校验模型密钥，没有就起不来。没 export 时尝试从本机 opencode 配置里取，
-# 取不到就明确告诉他怎么办——这比让服务在日志里抛 ConfigError 好排查。
-if [ -z "${MIFY_GATEWAY_KEY:-}" ]; then
-  KEY="$(
-    .venv/bin/python - <<'PY' 2>/dev/null || true
-import json, pathlib
-p = pathlib.Path.home() / ".config" / "opencode" / "opencode.json"
-try:
-    data = json.loads(p.read_text())
-    print(data["provider"]["Mify-DeepSeek"]["options"]["apiKey"])
-except Exception:
-    print("")
-PY
-  )"
-  if [ -n "$KEY" ]; then
-    export MIFY_GATEWAY_KEY="${KEY}"
-    echo "已从 opencode 配置读取 MIFY_GATEWAY_KEY"
-  else
-    fail "未设置 MIFY_GATEWAY_KEY，且无法从 opencode 配置读取。请先 export MIFY_GATEWAY_KEY=<你的模型密钥>。"
-  fi
-fi
+# 模型密钥不再在启动前检查：没有密钥也能起服务，界面的「设置 → 模型」里填。
 
 BIN=""
 for candidate in desktop/target/release/opensteward-desktop desktop/target/debug/opensteward-desktop; do

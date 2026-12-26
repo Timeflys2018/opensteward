@@ -992,3 +992,59 @@ class TestLLMClientSecondaryVisionPreflight:
             async for _ in client.stream(messages=msgs, model="azure_openai/gpt-5.3-codex"):
                 pass
         assert classify_error(excinfo.value) == LLMErrorCode.VISION_NOT_SUPPORTED
+
+
+class TestMissingKeyIsActionable:
+    """供应商没配密钥时，报错要说"没配密钥"，不能把 litellm 的 OPENAI_API_KEY 甩给用户。"""
+
+    @staticmethod
+    def _client(api_key: str | None, *, litellm_provider: str | None = None):
+        from zeyi.core.agent.llm import LLMClient
+
+        ps = ProviderSettings(
+            api_key=api_key,
+            base_url="https://api.example/v1",
+            models={"m": {}},
+            litellm_provider=litellm_provider,
+        )
+        return LLMClient(default_model="m", providers={"gateway": ps})
+
+    @pytest.mark.asyncio
+    async def test_stream_without_key_raises_before_calling_litellm(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        called: list[bool] = []
+
+        async def fake_acompletion(**kwargs):
+            called.append(True)
+            return TestLLMClientMultiProvider._empty_stream()
+
+        monkeypatch.setattr("litellm.acompletion", fake_acompletion)
+        client = self._client(None)
+
+        with pytest.raises(LLMError) as exc_info:
+            async for _ in client.stream(messages=[{"role": "user", "content": "x"}]):
+                pass
+
+        assert exc_info.value.code == LLMErrorCode.AUTH_ERROR
+        assert "gateway" in str(exc_info.value)
+        assert "密钥" in str(exc_info.value)
+        assert called == [], "没密钥不应去调 litellm（它的报错会指向 OPENAI_API_KEY）"
+
+    @pytest.mark.asyncio
+    async def test_keyless_local_provider_is_allowed_through(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        called: list[bool] = []
+
+        async def fake_acompletion(**kwargs):
+            called.append(True)
+            return TestLLMClientMultiProvider._empty_stream()
+
+        monkeypatch.setattr("litellm.acompletion", fake_acompletion)
+        client = self._client(None, litellm_provider="ollama")
+
+        async for _ in client.stream(messages=[{"role": "user", "content": "x"}]):
+            pass
+
+        assert called == [True], "本机 Ollama 这类不需要密钥的供应商不能被拦下"
