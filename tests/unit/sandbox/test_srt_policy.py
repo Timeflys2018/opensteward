@@ -23,6 +23,15 @@ from zeyi.sandbox.srt import SrtBinaryNotFound, SrtPolicy
 
 
 @pytest.fixture
+def srt_bin(tmp_path: Path) -> Path:
+    """一个真实存在的可执行文件，代替本机安装的 srt（测试不依赖 macOS 路径）。"""
+    path = tmp_path / "srt"
+    path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
+@pytest.fixture
 def ctx(tmp_path: Path) -> MagicMock:
     c = MagicMock()
     c.workspace_path = tmp_path
@@ -49,8 +58,8 @@ def sandbox_settings() -> SandboxSettings:
 
 
 class TestBackend:
-    def test_backend_is_srt(self, sandbox_settings: SandboxSettings) -> None:
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+    def test_backend_is_srt(self, sandbox_settings: SandboxSettings, srt_bin: Path) -> None:
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=sandbox_settings)
             assert policy.backend == "srt"
 
@@ -80,13 +89,12 @@ class TestBinaryDetection:
 
 class TestWrapBashCommand:
     def test_returns_srt_settings_then_command(
-        self, sandbox_settings: SandboxSettings, ctx: MagicMock
-    ) -> None:
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        self, sandbox_settings: SandboxSettings, ctx: MagicMock, srt_bin: Path) -> None:
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=sandbox_settings)
             executable, args = policy.wrap_bash_command("echo hello", ctx)
 
-        assert executable == "/opt/homebrew/bin/srt"
+        assert executable == str(srt_bin)
         assert args[0] == "--settings"
         assert args[1].endswith(".json")
         assert Path(args[1]).exists()
@@ -97,9 +105,8 @@ class TestSettingsJsonGeneration:
     """spike S0.2 findings: srt 1.0.0 schema enforces required fields."""
 
     def test_all_required_filesystem_fields_present(
-        self, sandbox_settings: SandboxSettings, ctx: MagicMock
-    ) -> None:
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        self, sandbox_settings: SandboxSettings, ctx: MagicMock, srt_bin: Path) -> None:
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=sandbox_settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -112,9 +119,8 @@ class TestSettingsJsonGeneration:
         assert "denyRead" in cfg["filesystem"]
 
     def test_all_required_network_fields_present(
-        self, sandbox_settings: SandboxSettings, ctx: MagicMock
-    ) -> None:
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        self, sandbox_settings: SandboxSettings, ctx: MagicMock, srt_bin: Path) -> None:
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=sandbox_settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -126,10 +132,9 @@ class TestSettingsJsonGeneration:
         assert "deniedDomains" in cfg["network"]
 
     def test_network_allowed_domains_does_not_contain_wildcard(
-        self, sandbox_settings: SandboxSettings, ctx: MagicMock
-    ) -> None:
+        self, sandbox_settings: SandboxSettings, ctx: MagicMock, srt_bin: Path) -> None:
         """srt 1.0.0 rejects ['*']; spec scenario asserts this explicitly."""
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=sandbox_settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -139,11 +144,10 @@ class TestSettingsJsonGeneration:
         assert "*" not in cfg["network"]["allowedDomains"]
 
     def test_imds_protection_in_denied_domains_default(
-        self, ctx: MagicMock
-    ) -> None:
+        self, ctx: MagicMock, srt_bin: Path) -> None:
         """169.254.169.254 (cloud metadata) MUST be in deniedDomains by default."""
         settings = SandboxSettings(policy="srt")
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -152,7 +156,7 @@ class TestSettingsJsonGeneration:
 
         assert "169.254.169.254" in cfg["network"]["deniedDomains"]
 
-    def test_per_user_sandbox_overrides_merge(self, ctx: MagicMock) -> None:
+    def test_per_user_sandbox_overrides_merge(self, ctx: MagicMock, srt_bin: Path) -> None:
         from zeyi.auth.profile import UserProfile
 
         settings = SandboxSettings(
@@ -165,7 +169,7 @@ class TestSettingsJsonGeneration:
             sandbox_overrides={"filesystem": {"allowWrite": ["/tmp/alice"]}},
         )
 
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=settings)
             _, args = policy.wrap_bash_command("echo x", ctx)
 
@@ -183,34 +187,31 @@ class TestArgTooLongFailClosed:
     """
 
     def test_oversized_command_raises_srt_command_too_long(
-        self, sandbox_settings: SandboxSettings, ctx: MagicMock
-    ) -> None:
+        self, sandbox_settings: SandboxSettings, ctx: MagicMock, srt_bin: Path) -> None:
         from zeyi.sandbox.srt import ARG_MAX_FALLBACK_THRESHOLD, SrtCommandTooLong
 
         long_cmd = "echo " + "a" * (ARG_MAX_FALLBACK_THRESHOLD + 1)
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=sandbox_settings)
             with pytest.raises(SrtCommandTooLong) as exc_info:
                 policy.wrap_bash_command(long_cmd, ctx)
             assert "exceeds maximum" in str(exc_info.value)
 
     def test_command_at_threshold_succeeds(
-        self, sandbox_settings: SandboxSettings, ctx: MagicMock
-    ) -> None:
+        self, sandbox_settings: SandboxSettings, ctx: MagicMock, srt_bin: Path) -> None:
         from zeyi.sandbox.srt import ARG_MAX_FALLBACK_THRESHOLD
 
         cmd = "a" * ARG_MAX_FALLBACK_THRESHOLD
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=sandbox_settings)
             executable, args = policy.wrap_bash_command(cmd, ctx)
-        assert executable == "/opt/homebrew/bin/srt"
+        assert executable == str(srt_bin)
         assert args[0] == "--settings"
 
 
 class TestWrapMcpStdio:
     def test_wraps_with_srt_settings_prefix(
-        self, sandbox_settings: SandboxSettings
-    ) -> None:
+        self, sandbox_settings: SandboxSettings, srt_bin: Path) -> None:
         from mcp import StdioServerParameters
 
         params = StdioServerParameters(
@@ -218,13 +219,13 @@ class TestWrapMcpStdio:
             args=["/tmp"],
         )
 
-        with patch("zeyi.sandbox.srt.shutil.which", return_value="/opt/homebrew/bin/srt"):
+        with patch("zeyi.sandbox.srt.shutil.which", return_value=str(srt_bin)):
             policy = SrtPolicy(settings=sandbox_settings)
             wrapped = policy.wrap_mcp_stdio(
                 params, server_name="fs", sandbox_config=None
             )
 
-        assert wrapped.command == "/opt/homebrew/bin/srt"
+        assert wrapped.command == str(srt_bin)
         assert wrapped.args[0] == "--settings"
         assert wrapped.args[1].endswith(".json")
         assert wrapped.args[2:] == ["/usr/local/bin/mcp-server-fs", "/tmp"]

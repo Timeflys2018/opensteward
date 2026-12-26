@@ -39,7 +39,7 @@ capabilities: [send, read]
 class TestLoading:
     def test_valid_entry_is_listed(self, tmp_path: Path) -> None:
         bundled = tmp_path / "bundled"
-        _write(bundled, "feishu", ACTIVE.format(cid="feishu", bin="true"))
+        _write(bundled, "feishu", ACTIVE.format(cid="feishu", bin="sh"))
 
         specs, problems = load_connectors(bundled_root=bundled, user_root=None)
 
@@ -59,7 +59,7 @@ class TestLoading:
 
     def test_id_must_match_directory(self, tmp_path: Path) -> None:
         bundled = tmp_path / "bundled"
-        _write(bundled, "feishu", ACTIVE.format(cid="other", bin="true"))
+        _write(bundled, "feishu", ACTIVE.format(cid="other", bin="sh"))
 
         specs, problems = load_connectors(bundled_root=bundled, user_root=None)
 
@@ -68,7 +68,7 @@ class TestLoading:
 
     def test_invalid_status_is_reported(self, tmp_path: Path) -> None:
         bundled = tmp_path / "bundled"
-        _write(bundled, "typo", ACTIVE.format(cid="typo", bin="true").replace("active", "activee"))
+        _write(bundled, "typo", ACTIVE.format(cid="typo", bin="sh").replace("active", "activee"))
 
         specs, problems = load_connectors(bundled_root=bundled, user_root=None)
 
@@ -87,7 +87,7 @@ class TestLoading:
     def test_non_connector_directories_are_ignored(self, tmp_path: Path) -> None:
         """`__pycache__`、点目录这类不是连接器，不该被报成"缺 yaml"。"""
         bundled = tmp_path / "bundled"
-        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="true"))
+        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="sh"))
         (bundled / "__pycache__").mkdir()
         (bundled / ".git").mkdir()
 
@@ -99,8 +99,8 @@ class TestLoading:
     def test_user_root_overrides_bundled(self, tmp_path: Path) -> None:
         bundled = tmp_path / "bundled"
         user = tmp_path / "user"
-        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="true"), doc="# bundled\n")
-        _write(user, "mico", ACTIVE.format(cid="mico", bin="true"), doc="# user\n")
+        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="sh"), doc="# bundled\n")
+        _write(user, "mico", ACTIVE.format(cid="mico", bin="sh"), doc="# user\n")
 
         specs, _ = load_connectors(bundled_root=bundled, user_root=user)
 
@@ -135,7 +135,7 @@ class TestProbe:
     def test_missing_env_names_it(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("OM_TEST_TOKEN", raising=False)
         bundled = tmp_path / "bundled"
-        body = ACTIVE.format(cid="feishu", bin="true").replace("env: []", "env: [OM_TEST_TOKEN]")
+        body = ACTIVE.format(cid="feishu", bin="sh").replace("env: []", "env: [OM_TEST_TOKEN]")
         _write(bundled, "feishu", body)
         specs, _ = load_connectors(bundled_root=bundled, user_root=None)
 
@@ -147,7 +147,7 @@ class TestProbe:
     def test_empty_env_counts_as_missing(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("OM_TEST_TOKEN", "   ")
         bundled = tmp_path / "bundled"
-        body = ACTIVE.format(cid="feishu", bin="true").replace("env: []", "env: [OM_TEST_TOKEN]")
+        body = ACTIVE.format(cid="feishu", bin="sh").replace("env: []", "env: [OM_TEST_TOKEN]")
         _write(bundled, "feishu", body)
         specs, _ = load_connectors(bundled_root=bundled, user_root=None)
 
@@ -158,8 +158,8 @@ class TestProbe:
 
     def test_planned_is_unavailable_even_without_bins(self, tmp_path: Path) -> None:
         bundled = tmp_path / "bundled"
-        body = ACTIVE.format(cid="gmail", bin="true").replace("active", "planned").replace(
-            "bins: [true]", "bins: []"
+        body = ACTIVE.format(cid="gmail", bin="sh").replace("active", "planned").replace(
+            "bins: [sh]", "bins: []"
         )
         _write(bundled, "gmail", body)
         specs, _ = load_connectors(bundled_root=bundled, user_root=None)
@@ -172,7 +172,7 @@ class TestProbe:
     def test_missing_required_config_names_it(self, tmp_path: Path) -> None:
         """飞书这类没有独立 CLI 的连接器：可用性取决于产品配置，不是二进制。"""
         bundled = tmp_path / "bundled"
-        body = ACTIVE.format(cid="feishu", bin="true").replace(
+        body = ACTIVE.format(cid="feishu", bin="sh").replace(
             "env: []", "env: []\nrequired_config: [channels.feishu.appId]"
         )
         _write(bundled, "feishu", body)
@@ -201,8 +201,8 @@ class TestProbe:
 class TestTool:
     def _tool(self, tmp_path: Path) -> ConnectorSearchTool:
         bundled = tmp_path / "bundled"
-        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="true"))
-        _write(bundled, "gmail", ACTIVE.format(cid="gmail", bin="true").replace("active", "planned"))
+        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="sh"))
+        _write(bundled, "gmail", ACTIVE.format(cid="gmail", bin="sh").replace("active", "planned"))
         specs, problems = load_connectors(bundled_root=bundled, user_root=None)
         return ConnectorSearchTool(specs, problems)
 
@@ -251,7 +251,7 @@ class TestCliField:
         _write(
             bundled,
             "feishu",
-            ACTIVE.format(cid="feishu", bin="true") + "cli: opensteward feishu\n",
+            ACTIVE.format(cid="feishu", bin="sh") + "cli: opensteward feishu\n",
         )
 
         specs, _ = load_connectors(bundled_root=bundled, user_root=None)
@@ -261,7 +261,7 @@ class TestCliField:
     def test_cli_defaults_to_empty_string(self, tmp_path: Path) -> None:
         """缺省是空串而不是 None：调用方不该有两套判空。"""
         bundled = tmp_path / "bundled"
-        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="true"))
+        _write(bundled, "mico", ACTIVE.format(cid="mico", bin="sh"))
 
         specs, _ = load_connectors(bundled_root=bundled, user_root=None)
 
@@ -273,7 +273,7 @@ class TestCliField:
         _write(
             bundled,
             "gmail",
-            ACTIVE.format(cid="gmail", bin="true") + "cli: [opensteward, gmail]\n",
+            ACTIVE.format(cid="gmail", bin="sh") + "cli: [opensteward, gmail]\n",
         )
 
         specs, problems = load_connectors(bundled_root=bundled, user_root=None)
